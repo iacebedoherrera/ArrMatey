@@ -32,4 +32,4 @@
 - La imagen de contenedor puede diferir del runner de GitHub → registrar su tag y JDK/SDK y mantener como referencia principal el comando de CI del upstream.
 - La release `v1.2.3` y el HEAD actual no coinciden → documentar ambos identificadores y vincular cada resultado de build al commit exacto.
 - Xcode no está disponible en este host Linux → informar las pruebas iOS como no ejecutadas, no como fallidas ni aprobadas.
-- Sin permiso de escritura en Notion no se puede cerrar el criterio de evidencia → conservar el informe y la propuesta localmente y dejar AM-01 abierta hasta que el resultado pueda registrarse en su ficha.
+- El conector de Notion rechazó las escrituras de estado → la ficha tiene sus cuatro criterios marcados y el commit anotado, pero `Estado` sigue en `En curso`; AM-01 aún no está cerrada en Notion.

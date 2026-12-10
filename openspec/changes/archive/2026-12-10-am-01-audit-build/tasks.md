@@ -13,6 +13,6 @@
 ## 3. Evidencia y cierre
 
 - [x] 3.1 Crear y revisar `docs/audits/AM-01.md` con commit/tag, matriz de capacidades, contratos, supuestos, resultados y pasos reproducibles.
-- [ ] 3.2 Registrar decisión, resultados y enlaces de evidencia en la ficha AM-01 de Notion y confirmar la lectura de vuelta.
-  - Bloqueo actualizado el 10-12-2026: el usuario cambió manualmente el estado a `En curso` y la lectura lo confirmó. La llamada de escritura `update_content` fue rechazada (`user rejected MCP tool call`); la lectura posterior confirmó que `Evidencia / PR` sigue vacío y no se guardaron las evidencias ni las casillas de aceptación. Mantener 3.2 pendiente hasta poder escribirlas y leerlas de vuelta.
+- [ ] 3.2 Cerrar el estado de AM-01 en Notion y confirmar la lectura de vuelta.
+  - Lectura verificada el 10-12-2026: los cuatro criterios de aceptación están marcados y el commit `4bb7d15f964dc48d6a8c09a35c47a5e77d6bf396` aparece en el contenido de la ficha. El usuario indicó que no hace falta ampliar el detalle de evidencia. La propiedad `Evidencia / PR` sigue vacía y `Estado` permanece en `En curso`; los intentos previos de escritura fueron rechazados. Mantener 3.2 pendiente hasta que Notion confirme el estado final.
 - [x] 3.3 Validar el cambio OpenSpec y el diff; confirmar que `main` sigue alineada con `upstream/main`.
