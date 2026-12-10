@@ -13,6 +13,6 @@
 ## 3. Evidencia y cierre
 
 - [x] 3.1 Crear y revisar `docs/audits/AM-01.md` con commit/tag, matriz de capacidades, contratos, supuestos, resultados y pasos reproducibles.
-- [ ] 3.2 Cerrar el estado de AM-01 en Notion y confirmar la lectura de vuelta.
-  - Lectura verificada el 10-12-2026: los cuatro criterios de aceptación están marcados y el commit `4bb7d15f964dc48d6a8c09a35c47a5e77d6bf396` aparece en el contenido de la ficha. El usuario indicó que no hace falta ampliar el detalle de evidencia. La propiedad `Evidencia / PR` sigue vacía y `Estado` permanece en `En curso`; los intentos previos de escritura fueron rechazados. Mantener 3.2 pendiente hasta que Notion confirme el estado final.
+- [x] 3.2 Cerrar el estado de AM-01 en Notion y confirmar la lectura de vuelta.
+  - Lectura verificada el 10-12-2026: Notion confirma `Estado = Hecho`, los cuatro criterios marcados y el commit `4bb7d15f964dc48d6a8c09a35c47a5e77d6bf396` en el contenido de la ficha. El usuario indicó que el commit es suficiente y no hace falta ampliar el detalle; `Evidencia / PR` permanece vacío.
 - [x] 3.3 Validar el cambio OpenSpec y el diff; confirmar que `main` sigue alineada con `upstream/main`.
