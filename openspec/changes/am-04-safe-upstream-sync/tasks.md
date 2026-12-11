@@ -6,13 +6,13 @@
 
 ## 2. Espejo y PR de sincronización
 
-- [ ] 2.1 Implementar el workflow diario y manual con modo de simulación; actualizar `main` y `sync/upstream-main` solo mediante fast-forward, sin escribir en `custom`; verificar con repositorios Git temporales que el avance upstream mueve `main`, que una divergencia detiene el espejo sin cambiar `main` y que un conflicto hacia `custom` deja `custom` intacta aunque `main` avance, sin ejecutar force-push.
+- [x] 2.1 Implementar el workflow diario y manual con modo de simulación; actualizar `main` y `sync/upstream-main` solo mediante fast-forward, sin escribir en `custom`; verificar con repositorios Git temporales que el avance upstream mueve `main`, que una divergencia detiene el espejo sin cambiar `main` y que un conflicto hacia `custom` deja `custom` intacta aunque `main` avance, sin ejecutar force-push.
 - [ ] 2.2 Crear o actualizar una única PR desde `sync/upstream-main` hacia `custom` con token de GitHub App de alcance mínimo; verificar que dos ejecuciones consecutivas no duplican ramas o PR y que los eventos de la PR inician CI sin aprobación manual.
-- [ ] 2.3 Documentar en README la configuración del scheduler, la GitHub App, el cambio de rama predeterminada, el modo de recuperación y los límites de seguridad; verificar que las instrucciones coinciden con los workflows y el flujo de ramas existente.
+- [x] 2.3 Documentar en README la configuración del scheduler, la GitHub App, el cambio de rama predeterminada, el modo de recuperación y los límites de seguridad; verificar que las instrucciones coinciden con los workflows y el flujo de ramas existente.
 
 ## 3. Reporte de fallos
 
-- [ ] 3.1 Añadir el reporte idempotente de fallos de sincronización como una incidencia identificable; verificar con fallos controlados que la segunda ejecución actualiza la misma incidencia e incluye fase, SHA upstream y URL del workflow.
+- [x] 3.1 Añadir el reporte idempotente de fallos de sincronización como una incidencia identificable; verificar con fallos controlados que la segunda ejecución actualiza la misma incidencia e incluye fase, SHA upstream y URL del workflow.
 - [ ] 3.2 Añadir un workflow de reporte para fallos de Android CI e iOS CI en la rama de sincronización, con permisos `actions: read` e `issues: write`, sin descargar ni ejecutar código de la PR; verificar que una ejecución fallida actualiza esa incidencia con PR y enlace a la ejecución y que no publica un GitHub Release ni un APK firmado.
 
 ## 4. Despliegue y aceptación

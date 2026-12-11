@@ -1,0 +1,97 @@
+name: Upstream Sync
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Simular la sincronización sin actualizar ramas ni abrir una PR
+        type: boolean
+        required: true
+        default: true
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-latest
+    environment: upstream-sync
+    permissions:
+      contents: read
+    outputs:
+      dry_run: ${{ steps.run-sync.outputs.dry_run || toJSON(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+      failure_phase: ${{ steps.run-sync.outputs.failure_phase }}
+      upstream_sha: ${{ steps.run-sync.outputs.upstream_sha }}
+      pr_number: ${{ steps.run-sync.outputs.pr_number }}
+      pr_url: ${{ steps.run-sync.outputs.pr_url }}
+    steps:
+      - name: Crear token de GitHub App
+        id: app-token
+        if: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.UPSTREAM_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.UPSTREAM_SYNC_APP_PRIVATE_KEY }}
+          owner: iacebedoherrera
+          repositories: ArrMatey
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout rama estable
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: custom
+          fetch-depth: 0
+          persist-credentials: true
+          token: ${{ steps.app-token.outputs.token || github.token }}
+
+      - name: Sincronizar upstream y preparar PR
+        id: run-sync
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          UPSTREAM_URL: https://github.com/owenlejeune/ArrMatey.git
+          SYNC_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/sync_upstream.py
+
+  report-failure:
+    needs: sync
+    if: >-
+      always() &&
+      needs.sync.result == 'failure' &&
+      needs.sync.outputs.dry_run == 'false'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: arrmatey-upstream-sync-report
+      queue: max
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout del código confiable de custom
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: custom
+          persist-credentials: false
+
+      - name: Crear o actualizar incidencia
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REPORT_KIND: sync
+          FAILURE_PHASE: ${{ needs.sync.outputs.failure_phase || 'app-token-or-checkout' }}
+          UPSTREAM_SHA: ${{ needs.sync.outputs.upstream_sha }}
+          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PR_NUMBER: ${{ needs.sync.outputs.pr_number }}
+          PR_URL: ${{ needs.sync.outputs.pr_url }}
+        run: python3 scripts/report_sync_failure.py
