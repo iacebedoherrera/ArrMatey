@@ -4,7 +4,7 @@
   <p>A modern, all-in-one mobile client for managing your *arr stack. Built using KMP with native Jetpack Compose UI for Android and SwiftUI for iOS.</p>
 </div>
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 [![Android](https://img.shields.io/badge/Platform-Android-green.svg)](https://www.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin-purple.svg)](https://kotlinlang.org)
 [![iOS](https://img.shields.io/badge/Platform-iOS-purple.svg)](https://www.apple.com/ios)
@@ -258,6 +258,18 @@ Any new strings should be added to strings.xml, or plurals.xml for plural string
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
+### Flujo de ramas de este fork
+
+- `main` refleja `main` del repositorio oficial [`owenlejeune/ArrMatey`](https://github.com/owenlejeune/ArrMatey). Se actualiza desde `upstream` y no recibe commits personalizados ni force-push.
+- `custom` es la rama estable de este fork y contiene sus cambios propios.
+- `feature/<slug>` son ramas de trabajo breves que parten de `custom`; se integran en `custom` mediante Pull Requests revisables.
+
+Para sincronizar cambios oficiales, actualiza `main` desde `upstream/main`, crea una rama `sync/<slug>` desde `main` y abre un Pull Request hacia `custom`. Revisa los cambios y resuelve los conflictos en esa rama antes de integrar; conserva `main` como espejo y no integres sincronizaciones directamente en `custom`.
+
+### Contribuir al proyecto oficial
+
+Mantén las contribuciones upstream separadas de los cambios exclusivos de `custom`: crea una rama basada en `main` y sigue [`CONTRIBUTING.md`](CONTRIBUTING.md). Allí se pide una incidencia aprobada salvo para cambios triviales de documentación; las correcciones y cambios pequeños apuntan a `main`, las funcionalidades grandes usan una rama dedicada y los cambios de interfaz deben cubrir Android e iOS antes de integrarse en `main`. Usa commits convencionales y solicita revisión de los mantenedores.
+
 ### Development Guidelines
 
 1. **Code Style**: Follow [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html)
@@ -267,11 +279,10 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ### How to Contribute
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Crea `feature/<slug>` desde `custom` para los cambios propios de este fork.
+2. Usa commits convencionales y publica la rama en `origin`.
+3. Abre un Pull Request desde `feature/<slug>` hacia `custom` y solicita revisión.
+4. Para proponer cambios al proyecto oficial, sigue las reglas de la sección anterior y usa una rama separada basada en `main`.
 
 ## Bug Reports
 Found a bug? Please [open an issue](https://github.com/owenlejeune/ArrMatey/issues) with:
@@ -283,7 +294,7 @@ Found a bug? Please [open an issue](https://github.com/owenlejeune/ArrMatey/issu
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see [LICENSE.md](LICENSE.md) for details.
 
 ## AI Disclaimer
 
