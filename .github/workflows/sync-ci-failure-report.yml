@@ -1,7 +1,7 @@
 name: Report upstream sync CI failures
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] Solo reporta CI de sync/upstream-main del mismo repo; consulta metadatos de API, hace checkout de custom y no ejecuta código de la PR.
     workflows: ["Android CI", "iOS CI"]
     types: [completed]
     branches: ["sync/upstream-main"]
