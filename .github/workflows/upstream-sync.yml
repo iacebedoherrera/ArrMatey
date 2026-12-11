@@ -58,9 +58,9 @@ jobs:
           GITHUB_API_URL: ${{ github.api_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           UPSTREAM_URL: https://github.com/owenlejeune/ArrMatey.git
-          SYNC_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/sync_upstream.py
+        run: python3 scripts/upstream_sync.py
 
   report-failure:
     needs: sync
