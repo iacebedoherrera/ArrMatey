@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "custom" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "custom" ]
   workflow_dispatch:
 
 concurrency:
@@ -130,4 +130,8 @@ jobs:
             echo "Android build failed or was cancelled."
             exit 1
           fi
-          echo "Android CI passed or was skipped (build: $build_res)."
+          if [[ "$build_res" == "skipped" ]]; then
+            echo "Android CI passed; the build was intentionally skipped by Android path filters."
+          else
+            echo "Android CI passed (build: $build_res)."
+          fi
