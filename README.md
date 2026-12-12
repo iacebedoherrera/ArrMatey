@@ -266,6 +266,27 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 Para sincronizar cambios oficiales, actualiza `main` desde `upstream/main`, crea una rama `sync/<slug>` desde `main` y abre un Pull Request hacia `custom`. Revisa los cambios y resuelve los conflictos en esa rama antes de integrar; conserva `main` como espejo y no integres sincronizaciones directamente en `custom`.
 
+### Sincronización automática de upstream
+
+El workflow `Upstream Sync` revisa `upstream/main` cada día a las 05:17 UTC. También puede iniciarse manualmente en modo de simulación, que muestra el plan sin escribir ramas ni crear Pull Requests. Para una ejecución real deben estar configurados los permisos y credenciales descritos abajo.
+
+La sincronización solo avanza `main` y `sync/upstream-main` mediante fast-forward. Nunca escribe en `custom` ni usa force-push. Antes de avanzar `sync/upstream-main`, comprueba que la actualización se puede integrar con `custom`: si hay conflicto, `main` puede avanzar, pero la rama de sincronización y `custom` conservan sus SHA y no se abre ni actualiza la PR. Si `main` diverge o la actualización incluye archivos de `.github/workflows` que requieren permisos adicionales, el workflow se detiene antes de escribir referencias y registra el motivo. Cuando la integración es limpia, mantiene una única Pull Request revisable de `sync/upstream-main` hacia `custom`; la fusión sigue siendo manual.
+
+Para habilitar las ejecuciones con escritura:
+
+1. Instala una GitHub App solo en este repositorio con permisos de escritura `Contents` y `Pull requests`.
+2. Crea el Environment `upstream-sync`, limítalo a la rama `custom` y guarda allí la clave privada como `UPSTREAM_SYNC_APP_PRIVATE_KEY`. Define `UPSTREAM_SYNC_APP_CLIENT_ID` como variable del Environment. El token de instalación se restringe a este repositorio y a los permisos necesarios para actualizar ramas y Pull Requests.
+3. Habilita Issues en el repositorio para que los fallos de sincronización y de CI puedan crear o actualizar una incidencia trazable. Los reportes usan permisos separados y no descargan ni ejecutan el código de la Pull Request.
+4. Después de integrar y revisar los workflows en `custom`, establece `custom` como rama predeterminada. GitHub ejecuta desde ella el scheduler diario y el workflow de reporte de CI.
+
+La App no recibe permiso `Workflows`. Cuando upstream cambie archivos de `.github/workflows`, la sincronización se detendrá antes de escribir referencias y pedirá intervención mediante una incidencia. Revisa primero una ejecución manual en modo de simulación; después, la agenda diaria ejecuta la sincronización real. Los workflows Android e iOS pueden conservar sus artefactos Debug temporales de CI, pero este proceso no firma ni publica APK ni crea Releases.
+
+#### Recuperación manual
+
+- **Divergencia de `main`:** el workflow conserva las referencias y crea o actualiza la incidencia. Revisa `main` y `upstream/main`; no uses force-push. Reanuda la automatización solo cuando `upstream/main` vuelva a ser descendiente del `main` publicado. Si upstream reescribió su historial, un mantenedor debe decidir y documentar cómo realinear el espejo antes de reactivar la sincronización.
+- **Conflicto con `custom`:** `main` puede avanzar al SHA upstream, mientras `sync/upstream-main` permanece en su valor anterior y `custom` no cambia. Crea una rama de recuperación `sync/recovery/<slug>` desde `main`, integra `custom` en ella y resuelve allí los conflictos; después abre una PR revisable hacia `custom`. La automatización volverá a preparar su rama cuando la integración con `custom` sea limpia.
+- **Cambios de `.github/workflows` en upstream:** revisa primero `git diff main upstream/main -- .github/workflows`. La App no tiene permiso `Workflows` y el workflow no actualiza ninguna referencia en este caso. Tras aprobar esos cambios, un mantenedor debe adelantar `main` y `sync/upstream-main` al SHA upstream mediante fast-forward con una identidad autorizada para publicar workflows; no amplíes los permisos de la App automática. Ejecuta de nuevo la simulación antes de permitir que la automatización abra o actualice la PR.
+
 ### Contribuir al proyecto oficial
 
 Mantén las contribuciones upstream separadas de los cambios exclusivos de `custom`: crea una rama basada en `main` y sigue [`CONTRIBUTING.md`](CONTRIBUTING.md). Allí se pide una incidencia aprobada salvo para cambios triviales de documentación; las correcciones y cambios pequeños apuntan a `main`, las funcionalidades grandes usan una rama dedicada y los cambios de interfaz deben cubrir Android e iOS antes de integrarse en `main`. Usa commits convencionales y solicita revisión de los mantenedores.
