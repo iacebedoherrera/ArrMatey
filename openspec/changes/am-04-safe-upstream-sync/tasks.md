@@ -2,7 +2,7 @@
 
 ## 1. CI de la rama estable
 
-- [ ] 1.1 Añadir `custom` a los filtros `push` y `pull_request` de los workflows Android e iOS, conservando los filtros por rutas y los checks de estado; verificar en una PR hacia `custom` que ambos workflows se ejecutan y que sus checks reflejan correctamente los cambios incluidos.
+- [x] 1.1 Añadir `custom` a los filtros `push` y `pull_request` de los workflows Android e iOS, conservando los filtros por rutas y los checks de estado; verificar en una PR hacia `custom` que ambos workflows se ejecutan y que sus checks reflejan correctamente los cambios incluidos.
 
 ## 2. Espejo y PR de sincronización
 
