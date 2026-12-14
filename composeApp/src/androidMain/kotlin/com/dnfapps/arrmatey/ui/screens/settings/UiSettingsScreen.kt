@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MiscellaneousServices
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Palette
@@ -61,6 +62,7 @@ import com.dnfapps.arrmatey.arr.viewmodel.MoreScreenViewModel
 import com.dnfapps.arrmatey.datastore.PreferenceDefaults
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.IconSource
 import com.dnfapps.arrmatey.model.SettingItem
@@ -132,10 +134,19 @@ fun UiSettingsScreen(
         }
 
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
+    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val appColor by viewModel.appColor.collectAsStateWithLifecycle()
 
     var showThemeDropdown by remember { mutableStateOf(false) }
+    var showLanguageDropdown by remember { mutableStateOf(false) }
     var showColorDropdown by remember { mutableStateOf(false) }
+
+    val appLanguageLabel =
+        when (appLanguage) {
+            AppLanguage.System -> MR.strings.app_language_system
+            AppLanguage.SpanishEs -> MR.strings.app_language_spanish_es
+            AppLanguage.English -> MR.strings.app_language_english
+        }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -182,6 +193,36 @@ fun UiSettingsScreen(
                                             onClick = {
                                                 viewModel.setAppTheme(theme)
                                                 showThemeDropdown = false
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                    ),
+                    SettingItem(
+                        icon = IconSource.Vector(Icons.Default.Language),
+                        title = mokoString(MR.strings.app_language),
+                        subtitle = mokoString(appLanguageLabel),
+                        onClick = { showLanguageDropdown = true },
+                        trailingContent = {
+                            Box {
+                                DropdownMenu(
+                                    expanded = showLanguageDropdown,
+                                    onDismissRequest = { showLanguageDropdown = false },
+                                ) {
+                                    AppLanguage.entries.forEach { language ->
+                                        val label =
+                                            when (language) {
+                                                AppLanguage.System -> MR.strings.app_language_system
+                                                AppLanguage.SpanishEs -> MR.strings.app_language_spanish_es
+                                                AppLanguage.English -> MR.strings.app_language_english
+                                            }
+                                        DropdownMenuItem(
+                                            text = { Text(mokoString(label)) },
+                                            onClick = {
+                                                viewModel.setAppLanguage(language)
+                                                showLanguageDropdown = false
                                             },
                                         )
                                     }

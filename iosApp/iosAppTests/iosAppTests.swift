@@ -46,4 +46,18 @@ struct iosAppTests {
         #expect(date2.daysBetween(date1) == -9)
     }
 
+    @Test func testAppLanguageKeepsBasePlaceholdersAndPluralResources() async throws {
+        defer { AppLanguageLocalization.shared.apply(language: .system) }
+
+        AppLanguageLocalization.shared.apply(language: .english)
+        #expect(MR.strings().app_language.localized() == "App language")
+        #expect(MR.strings().version_label.formatted(args: ["1.2.3"]) == "Version 1.2.3")
+        #expect(MR.plurals().episodes.localized(2) == "2 episodes")
+
+        // AM-05 exposes Spanish as a preference but intentionally ships no partial catalog.
+        AppLanguageLocalization.shared.apply(language: .spanishEs)
+        #expect(MR.strings().app_language.localized() == "App language")
+        #expect(MR.plurals().episodes.localized(1) == "1 episode")
+    }
+
 }

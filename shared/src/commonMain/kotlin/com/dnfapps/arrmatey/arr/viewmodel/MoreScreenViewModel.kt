@@ -16,6 +16,7 @@ import com.dnfapps.arrmatey.instances.usecase.TestInstanceConnectionUseCase
 import com.dnfapps.arrmatey.instances.usecase.UpdateAllPreferencesUseCase
 import com.dnfapps.arrmatey.instances.usecase.UpdateInstancePreferencesUseCase
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
@@ -133,6 +134,14 @@ class MoreScreenViewModel(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = AppTheme.System,
+            )
+
+    val appLanguage =
+        preferencesStore.appLanguage
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = AppLanguage.System,
             )
 
     val appColor =
@@ -434,6 +443,10 @@ class MoreScreenViewModel(
 
     fun setAppTheme(theme: AppTheme) {
         preferencesStore.setAppTheme(theme)
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        preferencesStore.setAppLanguage(language)
     }
 
     fun setAppColor(color: AppColor) {

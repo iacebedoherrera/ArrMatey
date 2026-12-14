@@ -39,6 +39,9 @@ jobs:
             shared:
               - 'shared/**'
               - 'networking/**'
+              - 'scripts/localization_inventory.py'
+              - 'scripts/validate_localization_catalogs.py'
+              - 'scripts/tests/test_validate_localization_catalogs.py'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -59,6 +62,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Validate MOKO localization catalogs
+        run: python3 scripts/validate_localization_catalogs.py
+
+      - name: Test localization catalog validator
+        run: python3 -m unittest scripts.tests.test_validate_localization_catalogs
 
       - name: Remove NDK
         run: |

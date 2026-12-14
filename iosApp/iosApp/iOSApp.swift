@@ -22,8 +22,15 @@ struct iOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if preferences.hasLoadedAppLanguage {
+                    ContentView(preferences: preferences)
+                } else {
+                    ProgressView()
+                }
+            }
                 .environmentObject(navigationManager)
+                .environmentObject(preferences)
                 .onAppear {
                     UNUserNotificationCenter.current().delegate = navigationManager
                 }

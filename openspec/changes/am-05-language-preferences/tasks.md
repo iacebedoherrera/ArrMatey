@@ -1,0 +1,29 @@
+# Tasks
+
+## 1. Inventario de internacionalización
+
+- [x] 1.1 Crear una herramienta repetible que inventaríe recursos MOKO, plurales, placeholders y candidatos a literales visibles en Compose/SwiftUI; verificar que el resultado coincide con el árbol actual y distingue datos dinámicos de texto traducible.
+- [x] 1.2 Documentar el inventario en `docs/audits/AM-05-localization-inventory.md`, incluyendo cobertura por plataforma, cadenas incrustadas y alcance que queda para AM-06; verificar que otra ejecución de la herramienta reproduce los datos documentados.
+
+## 2. Preferencia común y resolución de recursos
+
+- [ ] 2.1 Añadir `System`, `SpanishEs` y `English` a las preferencias comunes, con valor predeterminado `System` para claves ausentes o inválidas; verificar valores predeterminados, persistencia tras recrear el store y conservación de las demás preferencias con pruebas de `PreferencesStore`.
+- [ ] 2.2 Implementar el adaptador común entre la preferencia y la resolución MOKO (`System`, `es`, `en`); verificar el mapeo de los tres valores, su aplicación antes de mostrar la interfaz y la actualización de cadenas tras un cambio sin reiniciar la navegación.
+
+## 3. Selector Android
+
+- [ ] 3.1 Añadir el selector Sistema / Español (España) / English a `UiSettingsScreen` y sus etiquetas al catálogo inglés; verificar selección, lectura del valor guardado y actualización inmediata con una prueba Compose que conserve el estado de navegación/formulario.
+
+## 4. Selector iOS
+
+- [ ] 4.1 Añadir el selector equivalente a `UiSettingsView` y enlazarlo con `PreferencesViewModel`; declarar el catálogo base inglés en la configuración del bundle y verificar el cambio, la persistencia tras relanzar y la actualización de la vista con pruebas iOS.
+
+## 5. Integridad de recursos y regresión
+
+- [x] 5.1 Añadir una validación de catálogos que compare claves, placeholders y cantidades plurales contra `base`; probar que detecta recursos ausentes o incompatibles y que los catálogos incompletos no se distribuyen.
+- [ ] 5.2 Añadir pruebas de regresión para una cadena formateada y recursos plurales existentes; verificar que English explícito conserva el texto base aunque el sistema esté en español y que una selección sin catálogo muestra inglés sin claves internas.
+- [ ] 5.3 Verificar que cambiar la preferencia de interfaz no altera el idioma/región de metadatos ni los perfiles de idioma de servicios; cubrirlo con una prueba de preferencias o de construcción de solicitudes.
+
+## 6. Integración multiplataforma
+
+- [ ] 6.1 Ejecutar las pruebas comunes y Android (`:shared:testAndroidHostTest`, `:composeApp:testDebugUnitTest` y build Debug), y la matriz iOS de CI; verificar los tres modos, persistencia, plurales/placeholders, ausencia de regresiones y evidencias de las pantallas de ajustes.

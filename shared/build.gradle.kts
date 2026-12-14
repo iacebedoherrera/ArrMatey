@@ -138,6 +138,7 @@ kotlin {
 
         getByName("androidHostTest").dependencies {
             implementation(libs.mockk)
+            implementation(libs.robolectric)
         }
     }
 }
@@ -157,6 +158,18 @@ configure<MultiplatformResourcesPluginExtension> {
     resourcesPackage.set("com.dnfapps.arrmatey.shared")
     resourcesClassName.set("MR")
     iosBaseLocalizationRegion.set("en")
+}
+
+val validateLocalizationCatalogs by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Validates localized MOKO catalogs before resource generation."
+    workingDir(rootProject.projectDir)
+    executable(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3")
+    args("scripts/validate_localization_catalogs.py")
+}
+
+tasks.matching { it.name.startsWith("generateMR") }.configureEach {
+    dependsOn(validateLocalizationCatalogs)
 }
 
 aboutLibraries {

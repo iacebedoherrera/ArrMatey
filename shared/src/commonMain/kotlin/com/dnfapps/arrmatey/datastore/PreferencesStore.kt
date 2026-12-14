@@ -16,6 +16,8 @@ import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
 import com.dnfapps.arrmatey.features.ReleaseNotes
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +39,7 @@ interface PreferencesStore {
     val httpLogLevel: Flow<LoggerLevel>
 
     val appTheme: Flow<AppTheme>
+    val appLanguage: Flow<AppLanguage>
     val appColor: Flow<AppColor>
 
     val unifiedLibrarySearchAllInstances: Flow<Boolean>
@@ -88,6 +91,8 @@ interface PreferencesStore {
     fun setLogLevel(level: LoggerLevel)
 
     fun setAppTheme(theme: AppTheme)
+
+    fun setAppLanguage(language: AppLanguage)
 
     fun setAppColor(color: AppColor)
 
@@ -239,6 +244,11 @@ class DefaultPreferencesStore(
             preferences[PreferenceKeys.APP_THEME]?.let {
                 runCatching { AppTheme.valueOf(it) }.getOrNull()
             } ?: PreferenceDefaults.APP_THEME
+        }
+
+    override val appLanguage: Flow<AppLanguage> =
+        dataStore.data.map { preferences ->
+            AppLanguage.fromStorageCode(preferences[PreferenceKeys.APP_LANGUAGE])
         }
 
     override val appColor: Flow<AppColor> =
@@ -394,6 +404,15 @@ class DefaultPreferencesStore(
         scope.launch {
             dataStore.edit { preferences ->
                 preferences[PreferenceKeys.APP_THEME] = theme.name
+            }
+        }
+    }
+
+    override fun setAppLanguage(language: AppLanguage) {
+        AppLanguageLocalization.apply(language)
+        scope.launch {
+            dataStore.edit { preferences ->
+                preferences[PreferenceKeys.APP_LANGUAGE] = language.storageCode
             }
         }
     }

@@ -9,6 +9,7 @@ import SwiftUI
 import Shared
 
 struct UiSettingsView: View {
+    @EnvironmentObject private var languagePreferences: PreferencesViewModel
     @StateObject private var viewModel = MoreScreenViewModelS()
     @State private var showLibraryCustomizationSheet = false
     @State private var showDiscoverCustomizationSheet = false
@@ -19,6 +20,17 @@ struct UiSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Picker(selection: Binding(
+                    get: { languagePreferences.appLanguage },
+                    set: { languagePreferences.setAppLanguage($0) }
+                )) {
+                    Text(MR.strings().app_language_system.localized()).tag(AppLanguage.system)
+                    Text(MR.strings().app_language_spanish_es.localized()).tag(AppLanguage.spanishEs)
+                    Text(MR.strings().app_language_english.localized()).tag(AppLanguage.english)
+                } label: {
+                    Text(MR.strings().app_language.localized())
+                }
+
                 Toggle(isOn: Binding(
                     get: { viewModel.useServiceNavLogos },
                     set: { _ in viewModel.toggleUseServiceNavLogos() }
