@@ -34,3 +34,5 @@ dependencyResolutionManagement {
 include(":composeApp")
 include(":shared")
 include(":networking")
+
+error("AM-04: fallo controlado para comprobar el reporter; commit temporal")
