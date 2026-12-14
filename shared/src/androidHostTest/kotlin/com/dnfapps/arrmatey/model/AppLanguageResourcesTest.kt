@@ -13,11 +13,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class AppLanguageResourcesTest {
     @Test
     fun explicitEnglishResolvesBaseEvenWhenSystemLocaleIsSpanish() {
