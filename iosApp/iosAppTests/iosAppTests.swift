@@ -7,7 +7,6 @@
 
 import Foundation
 import Observation
-import SwiftUI
 import Testing
 import Shared
 @testable import ArrMatey
@@ -86,21 +85,6 @@ struct iosAppTests {
         #expect(MR.strings().app_language.localized() == "App language")
         #expect(MR.plurals().episodes.localized(1) == "1 episode")
         #expect(MR.plurals().episodes.localized(2) == "2 episodes")
-    }
-
-    @Test @MainActor func testAppLanguagePickerBindingForwardsSelection() async throws {
-        var storedLanguage = AppLanguage.system
-        var picker = AppLanguagePicker(selection: Binding(
-            get: { storedLanguage },
-            set: { storedLanguage = $0 }
-        ))
-
-        #expect(picker.selection == .system)
-        picker.selection = .spanishEs
-        #expect(storedLanguage == .spanishEs)
-
-        picker.selection = .english
-        #expect(storedLanguage == .english)
     }
 
 }

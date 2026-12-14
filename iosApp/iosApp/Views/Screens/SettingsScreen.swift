@@ -61,6 +61,7 @@ struct SettingsScreen: View {
                             .foregroundStyle(Color.accentColor)
                     }
                 }
+                .accessibilityIdentifier("open-interface-settings")
 
                 NavigationLink(value: SettingsRoute.integrations) {
                     Label {

@@ -111,6 +111,8 @@ struct DashboardTabContent: View {
                     } label: {
                         Image(systemName: "line.3.horizontal")
                     }
+                    .accessibilityLabel(MR.strings().navigation_items_drawer.localized())
+                    .accessibilityIdentifier("open-app-drawer")
                 }
             }
 

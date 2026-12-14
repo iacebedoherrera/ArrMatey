@@ -35,6 +35,8 @@ NON_TRANSLATABLE = re.compile(
     r"#[0-9A-Fa-f]{3,8}$|[-+]?\d+(?:\.\d+)?$)"
 )
 CODE_LIKE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9]*[_./-][A-Za-z0-9_./-]*|[A-Z0-9_]{2,})$")
+GENERATED_END = "<!-- Fin del inventario generado -->"
+LEGACY_IMPLEMENTATION_HEADING = "\n## Implementación de la preferencia de idioma en AM-05\n"
 
 
 def classify_literal(value: str) -> str:
@@ -126,6 +128,7 @@ def inventory(root: Path) -> str:
         "Generado por `python3 scripts/localization_inventory.py --output docs/audits/AM-05-localization-inventory.md`. "
         "El inventario es determinista; la herramienta lee el catálogo MOKO y busca literales en los argumentos de los "
         "componentes de texto conocidos de Compose y SwiftUI.",
+        "Las notas que siguen al marcador de fin se conservan al regenerar el archivo.",
         "",
         "## Recursos MOKO en inglés",
         "",
@@ -194,8 +197,18 @@ def inventory(root: Path) -> str:
         "accesibilidad y confirmaciones; después deberá ejecutarse `scripts/validate_localization_catalogs.py` "
         "para comprobar claves, placeholders y cantidades plurales.",
         "",
+        GENERATED_END,
+        "",
     ])
     return "\n".join(lines)
+
+
+def _manual_notes(previous_report: str) -> str:
+    _, marker, notes = previous_report.partition(f"\n{GENERATED_END}\n")
+    if marker:
+        return notes
+    _, heading, notes = previous_report.partition(LEGACY_IMPLEMENTATION_HEADING)
+    return heading + notes
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -205,15 +218,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         report = inventory(args.root.resolve())
+        if args.output:
+            output = args.root / args.output
+            if output.is_file():
+                report += _manual_notes(output.read_text(encoding="utf-8"))
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(report, encoding="utf-8")
+        else:
+            sys.stdout.write(report)
     except (OSError, ET.ParseError) as error:
         print(f"No se pudo generar el inventario: {error}", file=sys.stderr)
         return 2
-    if args.output:
-        output = args.output if args.output.is_absolute() else args.root / args.output
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(report, encoding="utf-8")
-    else:
-        sys.stdout.write(report)
     return 0
 
 

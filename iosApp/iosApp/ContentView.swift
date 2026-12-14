@@ -376,6 +376,8 @@ struct AppLauncherGrid: View {
                     } label: {
                         Image(systemName: "gearshape.fill")
                     }
+                    .accessibilityLabel(MR.strings().settings.localized())
+                    .accessibilityIdentifier("open-app-settings")
                 }
             }
             .withAppDestinations()

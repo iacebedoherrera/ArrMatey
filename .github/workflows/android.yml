@@ -41,6 +41,7 @@ jobs:
               - 'networking/**'
               - 'scripts/localization_inventory.py'
               - 'scripts/validate_localization_catalogs.py'
+              - 'scripts/tests/test_localization_inventory.py'
               - 'scripts/tests/test_validate_localization_catalogs.py'
               - 'gradle/**'
               - 'build.gradle.kts'
@@ -66,8 +67,8 @@ jobs:
       - name: Validate MOKO localization catalogs
         run: python3 scripts/validate_localization_catalogs.py
 
-      - name: Test localization catalog validator
-        run: python3 -m unittest scripts.tests.test_validate_localization_catalogs
+      - name: Test localization tools
+        run: python3 -m unittest scripts.tests.test_localization_inventory scripts.tests.test_validate_localization_catalogs
 
       - name: Remove NDK
         run: |

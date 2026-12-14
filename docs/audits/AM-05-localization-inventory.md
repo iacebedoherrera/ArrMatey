@@ -1,6 +1,7 @@
 # Inventario de internacionalización AM-05
 
 Generado por `python3 scripts/localization_inventory.py --output docs/audits/AM-05-localization-inventory.md`. El inventario es determinista; la herramienta lee el catálogo MOKO y busca literales en los argumentos de los componentes de texto conocidos de Compose y SwiftUI.
+Las notas que siguen al marcador de fin se conservan al regenerar el archivo.
 
 ## Recursos MOKO en inglés
 
@@ -1858,8 +1859,8 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:283` | candidato estático traducible | `Manual Token` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:300` | candidato estático traducible | `Log In` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/ServicesSettingsView.swift:65` | candidato estático traducible | `Add custom webpage` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/SettingsScreen.swift:115` | candidato estático traducible | `Simulate crash` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/SettingsScreen.swift:122` | candidato estático traducible | `Dev settings` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Screens/SettingsScreen.swift:116` | candidato estático traducible | `Simulate crash` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Screens/SettingsScreen.swift:123` | candidato estático traducible | `Dev settings` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/TabConfigurationScreen.swift:101` | candidato estático traducible | `Drop here` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/TabConfigurationScreen.swift:154` | candidato estático traducible | `Drop here` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/TautulliStatsScreen.swift:131` | texto mixto con interpolación | `\(index + 1)` |
@@ -1904,21 +1905,21 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Sheets/TracearrStreamDetailsSheet.swift:213` | texto mixto con interpolación | `\(progressPercent)%` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sheets/TracearrStreamDetailsSheet.swift:301` | texto mixto con interpolación | `· \(sName)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/BazarrTab.swift:228` | texto mixto con interpolación | `\(title) (\(year))` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:808` | candidato estático traducible | `No Wake on Lan devices configured` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:974` | texto mixto con interpolación | `\(totalDownloadSpeed.bytesAsFileSizeString())/s` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1007` | texto mixto con interpolación | `\(clientState.activeDownloadsCount) \(MR.strings().downloads.localized())` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1024` | texto mixto con interpolación | `↓ \(transfer.downloadSpeed.bytesAsFileSizeString())/s` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1030` | texto mixto con interpolación | `↑ \(transfer.uploadSpeed.bytesAsFileSizeString())/s` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1059` | texto mixto con interpolación | `\(Int(download.progress * 100))%` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1069` | texto mixto con interpolación | `\(download.downloaded.bytesAsFileSizeString()) / \(download.size.bytesAsFileSizeString())` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1074` | texto mixto con interpolación | `\(download.downloadSpeed.bytesAsFileSizeString())/s` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1141` | texto mixto con interpolación | `\(instanceName) •` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1243` | texto mixto con interpolación | `\(sName) •` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1586` | texto mixto con interpolación | `\(instanceState.totalItems) Items • \(instanceState.sizeOnDisk.bytesAsFileSizeString()) • \(Int(completion * 100))% Downloaded` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1614` | texto mixto con interpolación | `\(usedSpace.bytesAsFileSizeString()) / \(disk.totalSpace.bytesAsFileSizeString())` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1620` | texto mixto con interpolación | `\(Int(disk.usedPercentage * 100))% full` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1681` | texto mixto con interpolación | `\(serviceCards.count)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:2097` | texto mixto con interpolación | `\(season) • \(episode)` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:810` | candidato estático traducible | `No Wake on Lan devices configured` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:976` | texto mixto con interpolación | `\(totalDownloadSpeed.bytesAsFileSizeString())/s` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1009` | texto mixto con interpolación | `\(clientState.activeDownloadsCount) \(MR.strings().downloads.localized())` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1026` | texto mixto con interpolación | `↓ \(transfer.downloadSpeed.bytesAsFileSizeString())/s` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1032` | texto mixto con interpolación | `↑ \(transfer.uploadSpeed.bytesAsFileSizeString())/s` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1061` | texto mixto con interpolación | `\(Int(download.progress * 100))%` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1071` | texto mixto con interpolación | `\(download.downloaded.bytesAsFileSizeString()) / \(download.size.bytesAsFileSizeString())` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1076` | texto mixto con interpolación | `\(download.downloadSpeed.bytesAsFileSizeString())/s` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1143` | texto mixto con interpolación | `\(instanceName) •` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1245` | texto mixto con interpolación | `\(sName) •` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1588` | texto mixto con interpolación | `\(instanceState.totalItems) Items • \(instanceState.sizeOnDisk.bytesAsFileSizeString()) • \(Int(completion * 100))% Downloaded` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1616` | texto mixto con interpolación | `\(usedSpace.bytesAsFileSizeString()) / \(disk.totalSpace.bytesAsFileSizeString())` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1622` | texto mixto con interpolación | `\(Int(disk.usedPercentage * 100))% full` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1683` | texto mixto con interpolación | `\(serviceCards.count)` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:2099` | texto mixto con interpolación | `\(season) • \(episode)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DiscoverTab.swift:243` | texto mixto con interpolación | `No \(filterTitle(for: selectedFilter)) Results` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DiscoverTab.swift:245` | candidato estático traducible | `No results match the selected media type filter.` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DiscoverTab.swift:545` | texto mixto con interpolación | `Known for: \(knownFor)` |
@@ -1950,6 +1951,8 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 
 Este cambio conserva el catálogo inglés como base y no añade traducciones españolas parciales. AM-06 debe traducir la interfaz completa, incluidos navegación, ajustes, filtros, calendario, estados, errores, accesibilidad y confirmaciones; después deberá ejecutarse `scripts/validate_localization_catalogs.py` para comprobar claves, placeholders y cantidades plurales.
 
+<!-- Fin del inventario generado -->
+
 ## Implementación de la preferencia de idioma en AM-05
 
 La preferencia compartida ofrece Sistema, Español (España) e English y se guarda como `system`, `es-ES` o `en` en DataStore. Los valores ausentes o desconocidos vuelven a Sistema. El idioma de la interfaz se mantiene separado del idioma/región de metadatos y de los perfiles de idioma de los servicios.
@@ -1958,6 +1961,10 @@ Android aplica la preferencia antes de mostrar la interfaz principal y la propag
 
 AM-05 no distribuye un catálogo español incompleto. Por tanto, elegir Español (España) guarda la preferencia y actualiza la interfaz, pero las cadenas siguen usando la base inglesa hasta que AM-06 incorpore y valide el catálogo completo. English siempre apunta al catálogo base `en`; Sistema sigue la configuración del dispositivo.
 
-La validación de la implementación se cubre con `AppLanguageTest`, `PreferencesStoreTest.testAppLanguageDefaultsPersistsAndFallsBackForInvalidValues`, `AppLanguageResourcesTest`, `AppLanguageServiceIndependenceTest`, `AppLanguageComposeTest.languageChangeRecomposesResourcesAndPreservesFormState` y las pruebas iOS `testAppLanguageKeepsBasePlaceholdersAndPluralResources` / `testAppLanguagePickerBindingForwardsSelection`. La matriz CI ejecuta pruebas comunes y Android, `xcodebuild test` en iOS y la compilación Android Debug.
+Las pruebas `AppLanguageTest`, `PreferencesStoreTest.testAppLanguageDefaultsPersistsAndFallsBackForInvalidValues`, `AppLanguageResourcesTest` y `AppLanguageServiceIndependenceTest` cubren el mapeo, la persistencia, los recursos ingleses y la separación de metadatos y perfiles.
+
+`AppLanguageComposeTest` abre los ajustes con `App` y la inyección de dependencias de la aplicación. La prueba parte de un valor guardado, selecciona los tres modos y comprueba la navegación y el tema del formulario. Después lee el idioma y el tema desde otra instancia de DataStore abierta sobre una copia del archivo guardado.
+
+El esquema iOS ejecuta `testAppLanguageKeepsBasePlaceholdersAndPluralResources` y `AppLanguageUITests`. Las pruebas de interfaz recorren el selector de SwiftUI con el sistema configurado en español, comprueban la navegación y el valor del formulario, y verifican la lectura de la selección al relanzar el proceso.
 
 Las pruebas Android Robolectric fijan API 35 y resuelven `android-all-instrumented` como dependencia Gradle, la copian al directorio de build local de cada módulo y configuran Robolectric en modo offline para evitar que descargue el SDK durante la ejecución de los tests. La versión del artefacto (`15-robolectric-13954326-i7`) está alineada con Robolectric 4.17.

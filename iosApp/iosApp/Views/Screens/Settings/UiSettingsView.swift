@@ -13,11 +13,21 @@ struct AppLanguagePicker: View {
 
     var body: some View {
         Picker(selection: $selection) {
-            Text(MR.strings().app_language_system.localized()).tag(AppLanguage.system)
-            Text(MR.strings().app_language_spanish_es.localized()).tag(AppLanguage.spanishEs)
-            Text(MR.strings().app_language_english.localized()).tag(AppLanguage.english)
+            Text(title(for: .system)).tag(AppLanguage.system)
+            Text(title(for: .spanishEs)).tag(AppLanguage.spanishEs)
+            Text(title(for: .english)).tag(AppLanguage.english)
         } label: {
             Text(MR.strings().app_language.localized())
+        }
+        .accessibilityValue(Text(title(for: selection)))
+        .accessibilityIdentifier("app-language-picker")
+    }
+
+    private func title(for language: AppLanguage) -> String {
+        switch language {
+        case .spanishEs: return MR.strings().app_language_spanish_es.localized()
+        case .english: return MR.strings().app_language_english.localized()
+        default: return MR.strings().app_language_system.localized()
         }
     }
 }
@@ -57,6 +67,7 @@ struct UiSettingsView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                .accessibilityIdentifier("start-week-on-monday")
             } header: {
                 Text(MR.strings().appearance.localized())
             }
