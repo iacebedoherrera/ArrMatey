@@ -43,6 +43,7 @@ class PreferencesViewModel: ObservableObject {
         }
         preferenceStore.appLanguage.observeAsync(on: self) { owner, language in
             AppLanguageLocalization.shared.apply(language: language)
+            AppLocalizationState.shared.didApply(language: language)
             owner.appLanguage = language
             owner.hasLoadedAppLanguage = true
         }
@@ -119,6 +120,10 @@ class PreferencesViewModel: ObservableObject {
 
     func setAppLanguage(_ language: AppLanguage) {
         preferenceStore.setAppLanguage(language: language)
+        // Apply before publishing the new observable revision so any re-evaluated view
+        // resolves MOKO strings using the matching locale.
+        AppLanguageLocalization.shared.apply(language: language)
+        AppLocalizationState.shared.didApply(language: language)
         appLanguage = language
     }
 

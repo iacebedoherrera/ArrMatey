@@ -1473,7 +1473,7 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 
 | Plataforma | Ubicación | Clase | Literal |
 | --- | --- | --- | --- |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/App.kt:86` | candidato estático traducible | `AppEntryTransition` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/App.kt:80` | candidato estático traducible | `AppEntryTransition` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/calendar/CalendarDaySection.kt:83` | texto mixto con interpolación | `${date.month.name.take(3)} ${date.day}, ${date.year}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/calendar/CalendarMonthView.kt:213` | texto mixto con interpolación | `${currentMonth.month.name} ${currentMonth.year}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/calendar/EpisodeCalendarItem.kt:128` | texto mixto con interpolación | `S${episode.seasonNumber}E${episode.episodeNumber} • ${episode.title}` |

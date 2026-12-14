@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.model
 import dev.icerock.moko.resources.desc.StringDesc
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class AppLanguageTest {
     @Test
@@ -23,10 +24,12 @@ class AppLanguageTest {
         val originalLocale = StringDesc.localeType
         try {
             AppLanguageLocalization.apply(AppLanguage.English)
-            assertEquals(AppLanguage.English.toMokoLocaleType(), StringDesc.localeType)
+            assertIs<StringDesc.LocaleType.Custom>(StringDesc.localeType)
+            assertEquals("en", AppLanguage.English.mokoLanguageCode)
 
             AppLanguageLocalization.apply(AppLanguage.SpanishEs)
-            assertEquals(AppLanguage.SpanishEs.toMokoLocaleType(), StringDesc.localeType)
+            assertIs<StringDesc.LocaleType.Custom>(StringDesc.localeType)
+            assertEquals("es", AppLanguage.SpanishEs.mokoLanguageCode)
 
             AppLanguageLocalization.apply(AppLanguage.System)
             assertEquals(StringDesc.LocaleType.System, StringDesc.localeType)

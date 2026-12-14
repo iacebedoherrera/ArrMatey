@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.utils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.dnfapps.arrmatey.model.AppLanguage
@@ -20,14 +21,15 @@ val LocalAppLanguage = compositionLocalOf { AppLanguage.System }
 @Composable
 fun mokoString(resource: StringResource): String {
     val appLanguage = LocalAppLanguage.current
+    val configuration = LocalConfiguration.current
     if (LocalInspectionMode.current) {
         val context = LocalContext.current
-        return remember(resource, appLanguage, context) {
+        return remember(resource, appLanguage, configuration, context) {
             StringDesc.Resource(resource).toString(context)
         }
     }
     val moko: MokoStrings = koinInject()
-    return remember(resource, appLanguage) { moko.getString(resource) }
+    return remember(resource, appLanguage, configuration) { moko.getString(resource) }
 }
 
 @Composable
@@ -36,16 +38,17 @@ fun mokoString(
     vararg formatArgs: Any,
 ): String {
     val appLanguage = LocalAppLanguage.current
+    val configuration = LocalConfiguration.current
     if (LocalInspectionMode.current) {
         val context = LocalContext.current
         val args = formatArgs.toList()
-        return remember(resource, appLanguage, args, context) {
+        return remember(resource, appLanguage, configuration, args, context) {
             StringDesc.ResourceFormatted(resource, args).toString(context)
         }
     }
     val moko: MokoStrings = koinInject()
     val args = formatArgs.toList()
-    return remember(resource, appLanguage, args) { moko.getString(resource, args) }
+    return remember(resource, appLanguage, configuration, args) { moko.getString(resource, args) }
 }
 
 @Composable
@@ -54,14 +57,17 @@ fun mokoPlural(
     quantity: Int,
 ): String {
     val appLanguage = LocalAppLanguage.current
+    val configuration = LocalConfiguration.current
     if (LocalInspectionMode.current) {
         val context = LocalContext.current
-        return remember(resource, appLanguage, quantity, context) {
+        return remember(resource, appLanguage, configuration, quantity, context) {
             StringDesc.Plural(resource, quantity).toString(context)
         }
     }
     val moko: MokoStrings = koinInject()
-    return remember(resource, appLanguage, quantity) { moko.getPlural(resource, quantity, listOf(quantity)) }
+    return remember(resource, appLanguage, configuration, quantity) {
+        moko.getPlural(resource, quantity, listOf(quantity))
+    }
 }
 
 @Composable
@@ -70,14 +76,15 @@ fun mokoPlural(
     quantity: Long,
 ): String {
     val appLanguage = LocalAppLanguage.current
+    val configuration = LocalConfiguration.current
     if (LocalInspectionMode.current) {
         val context = LocalContext.current
-        return remember(resource, appLanguage, quantity, context) {
+        return remember(resource, appLanguage, configuration, quantity, context) {
             StringDesc.Plural(resource, quantity.toInt()).toString(context)
         }
     }
     val moko: MokoStrings = koinInject()
-    return remember(resource, appLanguage, quantity) {
+    return remember(resource, appLanguage, configuration, quantity) {
         moko.getPlural(resource, quantity.toInt(), listOf(quantity.toInt()))
     }
 }
@@ -89,14 +96,17 @@ fun mokoPlural(
     vararg formatArgs: Any,
 ): String {
     val appLanguage = LocalAppLanguage.current
+    val configuration = LocalConfiguration.current
     if (LocalInspectionMode.current) {
         val context = LocalContext.current
         val args = formatArgs.toList()
-        return remember(resource, appLanguage, quantity, args, context) {
+        return remember(resource, appLanguage, configuration, quantity, args, context) {
             StringDesc.PluralFormatted(resource, quantity, args).toString(context)
         }
     }
     val moko: MokoStrings = koinInject()
     val args = formatArgs.toList()
-    return remember(resource, appLanguage, quantity, args) { moko.getPlural(resource, quantity, args) }
+    return remember(resource, appLanguage, configuration, quantity, args) {
+        moko.getPlural(resource, quantity, args)
+    }
 }

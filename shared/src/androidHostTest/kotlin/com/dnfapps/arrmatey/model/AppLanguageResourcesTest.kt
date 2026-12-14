@@ -3,7 +3,11 @@ package com.dnfapps.arrmatey.model
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
+import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import dev.icerock.moko.resources.desc.PluralFormatted
+import dev.icerock.moko.resources.desc.Resource
+import dev.icerock.moko.resources.desc.ResourceFormatted
 import dev.icerock.moko.resources.desc.StringDesc
 import org.junit.Test
 import org.junit.runner.RunWith

@@ -35,6 +35,7 @@ import com.dnfapps.arrmatey.utils.LocalAppLanguage
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -48,10 +49,11 @@ fun App(
     val showReleaseNotesSheet by preferences.shouldShowReleaseNotes.collectAsStateWithLifecycle(false)
     val appLanguageFlow =
         remember(preferences) {
-            preferences.appLanguage.map { language -> language as AppLanguage? }
+            preferences.appLanguage
+                .onEach(AppLanguageLocalization::apply)
+                .map { language -> language as AppLanguage? }
         }
     val appLanguage by appLanguageFlow.collectAsStateWithLifecycle(initialValue = null)
-    var isInitialLanguageApplied by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     val localNetworkPermissionHandler = rememberLocalNetworkPermissionHandler()
@@ -68,14 +70,6 @@ fun App(
         }
     }
 
-    LaunchedEffect(appLanguage) {
-        appLanguage?.let { language ->
-            AppLanguageLocalization.apply(language)
-            isInitialLanguageApplied = true
-        }
-    }
-
-    if (!isInitialLanguageApplied) return
     val selectedAppLanguage = appLanguage ?: return
 
     CompositionLocalProvider(LocalAppLanguage provides selectedAppLanguage) {
