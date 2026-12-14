@@ -55,12 +55,12 @@ class AppLanguageComposeTest {
                     Column {
                         SettingsGroup(
                             items =
-                                listOf(
-                                    AppLanguageSelectorItem(language.value) { selectedLanguage ->
-                                        AppLanguageLocalization.apply(selectedLanguage)
-                                        language.value = selectedLanguage
-                                    },
-                                ),
+                            listOf(
+                                AppLanguageSelectorItem(language.value) { selectedLanguage ->
+                                    AppLanguageLocalization.apply(selectedLanguage)
+                                    language.value = selectedLanguage
+                                },
+                            ),
                         )
                         TextField(
                             value = formValue,
