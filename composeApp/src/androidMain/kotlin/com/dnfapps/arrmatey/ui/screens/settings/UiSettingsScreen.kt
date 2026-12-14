@@ -138,15 +138,7 @@ fun UiSettingsScreen(
     val appColor by viewModel.appColor.collectAsStateWithLifecycle()
 
     var showThemeDropdown by remember { mutableStateOf(false) }
-    var showLanguageDropdown by remember { mutableStateOf(false) }
     var showColorDropdown by remember { mutableStateOf(false) }
-
-    val appLanguageLabel =
-        when (appLanguage) {
-            AppLanguage.System -> MR.strings.app_language_system
-            AppLanguage.SpanishEs -> MR.strings.app_language_spanish_es
-            AppLanguage.English -> MR.strings.app_language_english
-        }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -200,35 +192,9 @@ fun UiSettingsScreen(
                             }
                         },
                     ),
-                    SettingItem(
-                        icon = IconSource.Vector(Icons.Default.Language),
-                        title = mokoString(MR.strings.app_language),
-                        subtitle = mokoString(appLanguageLabel),
-                        onClick = { showLanguageDropdown = true },
-                        trailingContent = {
-                            Box {
-                                DropdownMenu(
-                                    expanded = showLanguageDropdown,
-                                    onDismissRequest = { showLanguageDropdown = false },
-                                ) {
-                                    AppLanguage.entries.forEach { language ->
-                                        val label =
-                                            when (language) {
-                                                AppLanguage.System -> MR.strings.app_language_system
-                                                AppLanguage.SpanishEs -> MR.strings.app_language_spanish_es
-                                                AppLanguage.English -> MR.strings.app_language_english
-                                            }
-                                        DropdownMenuItem(
-                                            text = { Text(mokoString(label)) },
-                                            onClick = {
-                                                viewModel.setAppLanguage(language)
-                                                showLanguageDropdown = false
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        },
+                    AppLanguageSelectorItem(
+                        appLanguage = appLanguage,
+                        onLanguageChange = viewModel::setAppLanguage,
                     ),
                     SettingItem(
                         icon = IconSource.Vector(Icons.Default.Palette),
@@ -518,4 +484,49 @@ fun UiSettingsScreen(
             onApplyGloballyChanged = { viewModel.updateCustomizationApplyGlobally(it) },
         )
     }
+}
+
+@Composable
+internal fun AppLanguageSelectorItem(
+    appLanguage: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+): SettingItem {
+    var showLanguageDropdown by remember { mutableStateOf(false) }
+    val appLanguageLabel =
+        when (appLanguage) {
+            AppLanguage.System -> MR.strings.app_language_system
+            AppLanguage.SpanishEs -> MR.strings.app_language_spanish_es
+            AppLanguage.English -> MR.strings.app_language_english
+        }
+
+    return SettingItem(
+        icon = IconSource.Vector(Icons.Default.Language),
+        title = mokoString(MR.strings.app_language),
+        subtitle = mokoString(appLanguageLabel),
+        onClick = { showLanguageDropdown = true },
+        trailingContent = {
+            Box {
+                DropdownMenu(
+                    expanded = showLanguageDropdown,
+                    onDismissRequest = { showLanguageDropdown = false },
+                ) {
+                    AppLanguage.entries.forEach { language ->
+                        val label =
+                            when (language) {
+                                AppLanguage.System -> MR.strings.app_language_system
+                                AppLanguage.SpanishEs -> MR.strings.app_language_spanish_es
+                                AppLanguage.English -> MR.strings.app_language_english
+                            }
+                        DropdownMenuItem(
+                            text = { Text(mokoString(label)) },
+                            onClick = {
+                                onLanguageChange(language)
+                                showLanguageDropdown = false
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    )
 }

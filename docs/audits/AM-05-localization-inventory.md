@@ -1949,3 +1949,13 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 ## Cobertura pendiente para AM-06
 
 Este cambio conserva el catálogo inglés como base y no añade traducciones españolas parciales. AM-06 debe traducir la interfaz completa, incluidos navegación, ajustes, filtros, calendario, estados, errores, accesibilidad y confirmaciones; después deberá ejecutarse `scripts/validate_localization_catalogs.py` para comprobar claves, placeholders y cantidades plurales.
+
+## Implementación de la preferencia de idioma en AM-05
+
+La preferencia compartida ofrece Sistema, Español (España) e English y se guarda como `system`, `es-ES` o `en` en DataStore. Los valores ausentes o desconocidos vuelven a Sistema. El idioma de la interfaz se mantiene separado del idioma/región de metadatos y de los perfiles de idioma de los servicios.
+
+Android aplica la preferencia antes de mostrar la interfaz principal y la propaga por `LocalAppLanguage`; el selector está en Ajustes > Interfaz de usuario. iOS espera a leer la preferencia antes de presentar la vista principal; `UiSettingsView` enlaza el selector con `PreferencesViewModel`, que actualiza MOKO y la observación de SwiftUI al guardar.
+
+AM-05 no distribuye un catálogo español incompleto. Por tanto, elegir Español (España) guarda la preferencia y actualiza la interfaz, pero las cadenas siguen usando la base inglesa hasta que AM-06 incorpore y valide el catálogo completo. English siempre apunta al catálogo base `en`; Sistema sigue la configuración del dispositivo.
+
+La validación de la implementación se cubre con `AppLanguageTest`, `PreferencesStoreTest.testAppLanguageDefaultsPersistsAndFallsBackForInvalidValues`, `AppLanguageResourcesTest`, `AppLanguageServiceIndependenceTest`, `AppLanguageComposeTest.languageChangeRecomposesResourcesAndPreservesFormState` y las pruebas iOS `testAppLanguageKeepsBasePlaceholdersAndPluralResources` / `testAppLanguagePickerBindingForwardsSelection`. La matriz CI ejecuta pruebas comunes y Android, `xcodebuild test` en iOS y la compilación Android Debug.

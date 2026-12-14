@@ -2,7 +2,7 @@ package com.dnfapps.arrmatey.utils
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -17,11 +17,12 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppLanguageLocalization
-import com.dnfapps.arrmatey.shared.*
-import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.components.SettingsGroup
+import com.dnfapps.arrmatey.ui.screens.settings.AppLanguageSelectorItem
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,32 +48,40 @@ class AppLanguageComposeTest {
                 LocalAppLanguage provides language.value,
                 LocalInspectionMode provides true,
             ) {
-                var formValue by remember { mutableStateOf("") }
-                val label = mokoString(MR.strings.app_language)
-                SideEffect { recompositions.incrementAndGet() }
+                MaterialTheme {
+                    var formValue by remember { mutableStateOf("") }
+                    SideEffect { recompositions.incrementAndGet() }
 
-                Column {
-                    Text(label)
-                    TextField(
-                        value = formValue,
-                        onValueChange = { formValue = it },
-                        modifier = Modifier.testTag("language-form-field"),
-                    )
+                    Column {
+                        SettingsGroup(
+                            items =
+                                listOf(
+                                    AppLanguageSelectorItem(language.value) { selectedLanguage ->
+                                        AppLanguageLocalization.apply(selectedLanguage)
+                                        language.value = selectedLanguage
+                                    },
+                                ),
+                        )
+                        TextField(
+                            value = formValue,
+                            onValueChange = { formValue = it },
+                            modifier = Modifier.testTag("language-form-field"),
+                        )
+                    }
                 }
             }
         }
 
-        composeRule.onNodeWithText("App language").assertExists()
+        composeRule.onNodeWithText("English").assertExists()
         composeRule.onNodeWithTag("language-form-field").performTextInput("retained value")
         composeRule.waitForIdle()
         val recompositionsBeforeChange = recompositions.get()
 
-        composeRule.runOnUiThread {
-            AppLanguageLocalization.apply(AppLanguage.SpanishEs)
-            language.value = AppLanguage.SpanishEs
-        }
+        composeRule.onNodeWithText("App language").performClick()
+        composeRule.onNodeWithText("Español (España)").performClick()
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText("Español (España)").assertExists()
         composeRule.onNodeWithText("App language").assertExists()
         composeRule.onNodeWithTag("language-form-field").assertTextEquals("retained value")
         assertTrue(recompositions.get() > recompositionsBeforeChange)

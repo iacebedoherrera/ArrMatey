@@ -8,6 +8,20 @@
 import SwiftUI
 import Shared
 
+struct AppLanguagePicker: View {
+    @Binding var selection: AppLanguage
+
+    var body: some View {
+        Picker(selection: $selection) {
+            Text(MR.strings().app_language_system.localized()).tag(AppLanguage.system)
+            Text(MR.strings().app_language_spanish_es.localized()).tag(AppLanguage.spanishEs)
+            Text(MR.strings().app_language_english.localized()).tag(AppLanguage.english)
+        } label: {
+            Text(MR.strings().app_language.localized())
+        }
+    }
+}
+
 struct UiSettingsView: View {
     @EnvironmentObject private var languagePreferences: PreferencesViewModel
     @StateObject private var viewModel = MoreScreenViewModelS()
@@ -20,16 +34,10 @@ struct UiSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker(selection: Binding(
+                AppLanguagePicker(selection: Binding(
                     get: { languagePreferences.appLanguage },
                     set: { languagePreferences.setAppLanguage($0) }
-                )) {
-                    Text(MR.strings().app_language_system.localized()).tag(AppLanguage.system)
-                    Text(MR.strings().app_language_spanish_es.localized()).tag(AppLanguage.spanishEs)
-                    Text(MR.strings().app_language_english.localized()).tag(AppLanguage.english)
-                } label: {
-                    Text(MR.strings().app_language.localized())
-                }
+                ))
 
                 Toggle(isOn: Binding(
                     get: { viewModel.useServiceNavLogos },
