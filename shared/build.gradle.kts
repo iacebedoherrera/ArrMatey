@@ -23,10 +23,11 @@ plugins {
 
 apply(plugin = "dev.icerock.mobile.multiplatform-resources")
 
-val robolectricSdkArtifacts = configurations.create("robolectricSdkArtifacts") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
+val robolectricSdkArtifacts =
+    configurations.create("robolectricSdkArtifacts") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
 val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdk")
 val stageRobolectricSdk by tasks.registering(Copy::class) {
     from(robolectricSdkArtifacts)
