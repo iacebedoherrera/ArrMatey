@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.FileInputStream
 import java.util.Properties
@@ -16,6 +18,22 @@ val keystoreProperties =
             load(FileInputStream(keystorePropertiesFile))
         }
     }
+
+val robolectricSdkArtifacts = configurations.create("robolectricSdkArtifacts") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdk")
+val stageRobolectricSdk by tasks.registering(Copy::class) {
+    from(robolectricSdkArtifacts)
+    into(robolectricSdkDirectory)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(stageRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
+}
 
 kotlin {
     compilerOptions {
@@ -196,6 +214,7 @@ dependencies {
     testImplementation(libs.koin.test)
     testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
+    add(robolectricSdkArtifacts.name, libs.robolectric.android.sdk35)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.monitor)
 }

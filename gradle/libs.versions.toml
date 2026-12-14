@@ -37,6 +37,7 @@ kmp-logger = "2.0.0"
 adaptive = "1.2.0"
 turbine = "1.2.1"
 robolectric = "4.17"
+robolectricAndroidSdk35 = "15-robolectric-13954326-i7"
 spotless = "8.12.0"
 ktlint = "1.5.0"
 vico = "3.3.1"
@@ -99,6 +100,7 @@ mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 koin-test = { module = "io.insert-koin:koin-test" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+robolectric-android-sdk35 = { module = "org.robolectric:android-all-instrumented", version.ref = "robolectricAndroidSdk35" }
 androidx-test-monitor = { module = "androidx.test:monitor", version.ref = "androidx-test-monitor" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }

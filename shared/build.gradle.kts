@@ -1,4 +1,6 @@
 import dev.icerock.gradle.MultiplatformResourcesPluginExtension
+import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 buildscript {
@@ -20,6 +22,22 @@ plugins {
 }
 
 apply(plugin = "dev.icerock.mobile.multiplatform-resources")
+
+val robolectricSdkArtifacts = configurations.create("robolectricSdkArtifacts") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdk")
+val stageRobolectricSdk by tasks.registering(Copy::class) {
+    from(robolectricSdkArtifacts)
+    into(robolectricSdkDirectory)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(stageRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
+}
 
 skie {
     features {
@@ -144,6 +162,7 @@ kotlin {
 }
 
 dependencies {
+    add(robolectricSdkArtifacts.name, libs.robolectric.android.sdk35)
     "androidRuntimeClasspath"(compose.uiTooling)
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
