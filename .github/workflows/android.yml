@@ -43,6 +43,8 @@ jobs:
               - 'scripts/validate_localization_catalogs.py'
               - 'scripts/tests/test_localization_inventory.py'
               - 'scripts/tests/test_validate_localization_catalogs.py'
+              - 'scripts/tests/test_android_language_relaunch_test.py'
+              - 'scripts/android_language_relaunch_test.py'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -67,8 +69,11 @@ jobs:
       - name: Validate MOKO localization catalogs
         run: python3 scripts/validate_localization_catalogs.py
 
-      - name: Test localization tools
-        run: python3 -m unittest scripts.tests.test_localization_inventory scripts.tests.test_validate_localization_catalogs
+      - name: Test localization and Android relaunch helpers
+        run: >
+          python3 -m unittest scripts.tests.test_localization_inventory
+          scripts.tests.test_validate_localization_catalogs
+          scripts.tests.test_android_language_relaunch_test
 
       - name: Remove NDK
         run: |
@@ -121,6 +126,35 @@ jobs:
         with:
           name: app-debug
           path: composeApp/build/outputs/apk/debug/composeApp-debug.apk
+
+      - name: Verify language preference after a real Android process relaunch
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          AM05_TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          AM05_CI_RUN_ID: ${{ github.run_id }}
+          AM05_CI_ATTEMPT: ${{ github.run_attempt }}
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          disable-animations: true
+          script: |
+            python3 scripts/android_language_relaunch_test.py \
+              --apk composeApp/build/outputs/apk/debug/composeApp-debug.apk \
+              --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence" \
+              --source-sha "$AM05_TEST_SOURCE_SHA" \
+              --ci-run-id "$AM05_CI_RUN_ID" \
+              --ci-attempt "$AM05_CI_ATTEMPT"
+
+      - name: Upload Android language relaunch evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-language-relaunch-evidence
+          path: ${{ runner.temp }}/am05-language-relaunch-evidence/
+          if-no-files-found: ignore
 
   android-status:
     name: Android Status Check
