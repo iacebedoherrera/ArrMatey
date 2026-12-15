@@ -141,13 +141,8 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           disable-animations: true
-          script: |
-            python3 scripts/android_language_relaunch_test.py \
-              --apk composeApp/build/outputs/apk/debug/composeApp-debug.apk \
-              --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence" \
-              --source-sha "$AM05_TEST_SOURCE_SHA" \
-              --ci-run-id "$AM05_CI_RUN_ID" \
-              --ci-attempt "$AM05_CI_ATTEMPT"
+          script: >-
+            python3 scripts/android_language_relaunch_test.py --apk composeApp/build/outputs/apk/debug/composeApp-debug.apk --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence" --source-sha "$AM05_TEST_SOURCE_SHA" --ci-run-id "$AM05_CI_RUN_ID" --ci-attempt "$AM05_CI_ATTEMPT"
 
       - name: Upload Android language relaunch evidence
         if: always()
