@@ -29,3 +29,5 @@ La tarea 4.1 queda fuera de la aceptación de AM-05. El selector existente en `U
 ## 6. Integración Android
 
 - [ ] 6.1 Ejecutar las pruebas comunes y Android (`:shared:testAndroidHostTest` y `:composeApp:testDebugUnitTest`) y ensamblar el APK Debug (`:composeApp:assembleDebug`). Verificar en Android los tres modos, la persistencia, los plurales y placeholders, la ausencia de regresiones y las evidencias de las pantallas de ajustes.
+
+Android CI ejecutó las tres tareas para el head `f5ec618a`, aprobó 526 pruebas y publicó el APK Debug. La prueba Compose aporta evidencia funcional de Ajustes y del valor escrito en disco. Queda pendiente comprobar en Ajustes que se conserva el idioma elegido después de cerrar y volver a abrir la aplicación Android. [Evidencia de la ejecución 49535177603](../../../docs/audits/AM-05-localization-inventory.md#evidencia-android-para-61).

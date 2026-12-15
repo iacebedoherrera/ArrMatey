@@ -1965,6 +1965,22 @@ Las pruebas `AppLanguageTest`, `PreferencesStoreTest.testAppLanguageDefaultsPers
 
 `AppLanguageComposeTest` abre los ajustes con `App` y la inyección de dependencias de la aplicación. La prueba parte de un valor guardado, selecciona los tres modos y comprueba la navegación y el tema del formulario. Después lee el idioma y el tema desde otra instancia de DataStore abierta sobre una copia del archivo guardado.
 
-El esquema iOS ejecuta `testAppLanguageKeepsBasePlaceholdersAndPluralResources` y `AppLanguageUITests`. Las pruebas de interfaz recorren el selector de SwiftUI con el sistema configurado en español, comprueban la navegación y el valor del formulario, y verifican la lectura de la selección al relanzar el proceso.
+La aceptación de AM-05 se limita a Android. Se conserva la aplicación iOS existente con `testAppLanguageKeepsBasePlaceholdersAndPluralResources` y `AppLanguageUITests` en su esquema. Las pruebas de interfaz están previstas para comprobar el selector SwiftUI con el sistema en español, la navegación, el valor del formulario y la lectura de la selección al relanzar. La ejecución y la validación de iOS quedan diferidas y fuera de la aceptación de AM-05.
 
 Las pruebas Android Robolectric fijan API 35 y resuelven `android-all-instrumented` como dependencia Gradle, la copian al directorio de build local de cada módulo y configuran Robolectric en modo offline para evitar que descargue el SDK durante la ejecución de los tests. La versión del artefacto (`15-robolectric-13954326-i7`) está alineada con Robolectric 4.17.
+
+### Evidencia Android para 6.1
+
+Android CI completó la ejecución de la PR #8 hacia `custom` con head `f5ec618a870ffed3953ba610e7e2677bd61ca86d`. El checkout de CI fue el commit de integración `d0776a329bb6f584fe074f1278d1c363b42003b7`, con las mismas fuentes y configuración Android que ese head. [Ejecución Android CI 49535177603](https://github.com/iacebedoherrera/ArrMatey/actions/runs/49535177603)
+
+| Criterio | Evidencia comprobada |
+| --- | --- |
+| Matriz Android y APK | Se ejecutaron `:shared:testAndroidHostTest`, `:composeApp:testDebugUnitTest` y `:composeApp:assembleDebug`. El artefacto contiene `composeApp-debug.apk`. |
+| Tres modos y pantalla de ajustes | `AppLanguageComposeTest` abrió Ajustes > Interfaz de usuario con el sistema en español, seleccionó Sistema, English y Español (España), y comprobó el selector, la navegación y el tema del formulario. |
+| Persistencia | Compose leyó un idioma guardado al iniciar y, tras cambiar la selección, otra instancia de DataStore leyó Español (España) y el tema desde una copia del archivo guardado. `PreferencesStoreTest` verificó el valor por defecto ante claves ausentes o inválidas. |
+| Plurales y placeholders | `AppLanguageResourcesTest` comprobó `Version 1.2.3`, `1 episode`, `2 episodes` y la reserva en inglés con el sistema en español o al elegir Español (España) sin catálogo. |
+| Regresiones | Los XML JUnit registraron 526 pruebas aprobadas de 526 (503 de `shared`, 18 de `composeApp` y 5 de `networking`). `AppLanguageServiceIndependenceTest` comprobó la separación del idioma y la región de metadatos y de los perfiles de los servicios. Spotless, lint y las siete pruebas de herramientas de localización también pasaron. |
+
+La evidencia de Ajustes en esta ejecución son las aserciones de interfaz de Compose registradas en JUnit durante la sesión. Los artefactos publicados son los informes XML y el APK Debug. [Informes JUnit](https://github.com/iacebedoherrera/ArrMatey/actions/runs/49535177603/artifacts/16878285962) y [APK Debug](https://github.com/iacebedoherrera/ArrMatey/actions/runs/49535177603/artifacts/16878800841)
+
+La tarea 6.1 queda pendiente de verificar el escenario de persistencia tras reiniciar. Falta evidencia de cerrar la app Android después de elegir un idioma, volver a abrirla y comprobar en Ajustes que sigue seleccionada esa misma opción.
