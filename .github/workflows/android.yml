@@ -133,6 +133,7 @@ jobs:
           AM05_TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           AM05_CI_RUN_ID: ${{ github.run_id }}
           AM05_CI_ATTEMPT: ${{ github.run_attempt }}
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           target: default
