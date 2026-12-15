@@ -24,20 +24,22 @@ final class AppLanguageUITests: XCTestCase {
         startWeekOnMonday.tap()
         assertValue(changedValue, of: startWeekOnMonday)
 
-        let interfaceNavigationBar = app.navigationBars["User Interface"]
         for language in [Language.english, .spanish, .system] {
             select(language, using: picker, in: app)
-            // Changing the binding dismisses the Picker and SwiftUI updates the
-            // accessibility snapshot asynchronously. Wait for the settings route
-            // to return before asserting that navigation was preserved.
-            XCTAssertTrue(interfaceNavigationBar.waitForExistence(timeout: 10))
+            // Wait for controls unique to this route. Its navigation title is
+            // localized and can change while SwiftUI applies the new language.
+            assertInterfaceSettingsVisible(in: app)
             assertValue(changedValue, of: startWeekOnMonday)
         }
 
         startWeekOnMonday.tap()
         assertValue(initialValue, of: startWeekOnMonday)
-        interfaceNavigationBar.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        let backButton = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(backButton.waitForExistence(timeout: 10))
+        backButton.tap()
+        let interfaceSettingsLink = app.descendants(matching: .any)
+            .matching(identifier: "open-interface-settings").firstMatch
+        XCTAssertTrue(interfaceSettingsLink.waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -46,14 +48,14 @@ final class AppLanguageUITests: XCTestCase {
         let picker = openInterfaceSettings(in: app)
         select(.english, using: picker, in: app)
         select(.spanish, using: picker, in: app)
-        XCTAssertTrue(app.navigationBars["User Interface"].exists)
+        assertInterfaceSettingsVisible(in: app)
 
         app.terminate()
         app.launch()
 
         let relaunchedPicker = openInterfaceSettings(in: app)
         assertValue(Language.spanish.rawValue, of: relaunchedPicker)
-        XCTAssertTrue(app.navigationBars["User Interface"].exists)
+        assertInterfaceSettingsVisible(in: app)
         select(.system, using: relaunchedPicker, in: app)
     }
 
@@ -88,6 +90,14 @@ final class AppLanguageUITests: XCTestCase {
         let picker = app.descendants(matching: .any).matching(identifier: "app-language-picker").firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10))
         return picker
+    }
+
+    @MainActor
+    private func assertInterfaceSettingsVisible(in app: XCUIApplication) {
+        let picker = app.descendants(matching: .any).matching(identifier: "app-language-picker").firstMatch
+        let startWeekOnMonday = app.switches["start-week-on-monday"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        XCTAssertTrue(startWeekOnMonday.waitForExistence(timeout: 10))
     }
 
     @MainActor
