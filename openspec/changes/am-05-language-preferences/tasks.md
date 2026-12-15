@@ -8,7 +8,7 @@
 ## 2. Preferencia común y resolución de recursos
 
 - [x] 2.1 Añadir `System`, `SpanishEs` y `English` a las preferencias comunes, con valor predeterminado `System` para claves ausentes o inválidas; verificar valores predeterminados, persistencia tras recrear el store y conservación de las demás preferencias con pruebas de `PreferencesStore`.
-- [ ] 2.2 Implementar el adaptador común entre la preferencia y la resolución MOKO (`System`, `es`, `en`); verificar el mapeo de los tres valores, su aplicación antes de mostrar la interfaz y la actualización de cadenas tras un cambio sin reiniciar la navegación.
+- [x] 2.2 Implementar el adaptador común entre la preferencia y la resolución MOKO (`System`, `es`, `en`); verificar el mapeo de los tres valores, su aplicación antes de mostrar la interfaz y la actualización de cadenas tras un cambio sin reiniciar la navegación.
 
 ## 3. Selector Android
 

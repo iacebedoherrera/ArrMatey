@@ -27,7 +27,10 @@ final class AppLanguageUITests: XCTestCase {
         let interfaceNavigationBar = app.navigationBars["User Interface"]
         for language in [Language.english, .spanish, .system] {
             select(language, using: picker, in: app)
-            XCTAssertTrue(interfaceNavigationBar.exists)
+            // Changing the binding dismisses the Picker and SwiftUI updates the
+            // accessibility snapshot asynchronously. Wait for the settings route
+            // to return before asserting that navigation was preserved.
+            XCTAssertTrue(interfaceNavigationBar.waitForExistence(timeout: 10))
             assertValue(changedValue, of: startWeekOnMonday)
         }
 
