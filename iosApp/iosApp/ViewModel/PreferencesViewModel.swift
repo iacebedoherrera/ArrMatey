@@ -139,4 +139,8 @@ class PreferencesViewModel: ObservableObject {
         preferenceStore.toggleStartOfWeekMonday()
     }
 
+    func setStartOfWeekMonday(_ value: Bool) {
+        preferenceStore.setStartOfWeekMonday(value: value)
+    }
+
 }
