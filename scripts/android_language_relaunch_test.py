@@ -20,6 +20,24 @@ PACKAGE = "com.dnfapps.arrmatey.dev"
 ACTIVITY = f"{PACKAGE}/com.dnfapps.arrmatey.MainActivity"
 LANGUAGE_CHOICES = ("System default", "Español (España)", "English")
 DEVICE_UI_XML = "/sdcard/am05-language-relaunch-window.xml"
+UI_XML_DIAGNOSTIC_LIMIT = 240
+
+
+class UiHierarchyParseError(RuntimeError):
+    def __init__(self, raw_xml: str, parse_error: ET.ParseError) -> None:
+        content = raw_xml.strip()
+        if not content:
+            content_excerpt = "<vacío>"
+        else:
+            content_excerpt = content[:UI_XML_DIAGNOSTIC_LIMIT]
+            if len(content) > UI_XML_DIAGNOSTIC_LIMIT:
+                content_excerpt += "…"
+
+        self.content_excerpt = content_excerpt
+        super().__init__(
+            f"la jerarquía UI no es XML válido ({parse_error}); "
+            f"contenido recibido: {content_excerpt!r}",
+        )
 
 
 class AndroidDevice:
@@ -45,7 +63,10 @@ class AndroidDevice:
     def dump_ui(self) -> ET.Element:
         self.shell("uiautomator", "dump", DEVICE_UI_XML, timeout=60)
         raw_xml = self.adb("exec-out", "cat", DEVICE_UI_XML)
-        return ET.fromstring(raw_xml)
+        try:
+            return ET.fromstring(raw_xml)
+        except ET.ParseError as error:
+            raise UiHierarchyParseError(raw_xml, error) from error
 
     def screenshot(self, path: Path) -> None:
         result = subprocess.run(
@@ -66,6 +87,19 @@ def visible_strings(root: ET.Element) -> set[str]:
     }
 
 
+def try_dump_ui(device: AndroidDevice) -> tuple[ET.Element | None, UiHierarchyParseError | None]:
+    try:
+        return device.dump_ui(), None
+    except UiHierarchyParseError as error:
+        return None, error
+
+
+def last_hierarchy_diagnostic(error: UiHierarchyParseError | None) -> str:
+    if error is None:
+        return ""
+    return f"; última jerarquía inválida: {error}"
+
+
 def label_is_visible(root: ET.Element, label: str) -> bool:
     return any(label == value or label in value for value in visible_strings(root))
 
@@ -83,8 +117,14 @@ def bounds(node: ET.Element) -> tuple[int, int, int, int] | None:
 def tap_label(device: AndroidDevice, label: str, timeout: float = 25) -> ET.Element:
     deadline = time.monotonic() + timeout
     last_root: ET.Element | None = None
+    last_hierarchy_error: UiHierarchyParseError | None = None
     while time.monotonic() < deadline:
-        root = device.dump_ui()
+        root, hierarchy_error = try_dump_ui(device)
+        if hierarchy_error is not None:
+            last_hierarchy_error = hierarchy_error
+            time.sleep(0.5)
+            continue
+        assert root is not None
         last_root = root
         parent_by_id = {id(child): parent for parent in root.iter() for child in parent}
         candidates: list[tuple[int, int, int, tuple[int, int, int, int]]] = []
@@ -130,7 +170,10 @@ def tap_label(device: AndroidDevice, label: str, timeout: float = 25) -> ET.Elem
         time.sleep(0.5)
 
     strings = sorted(visible_strings(last_root)) if last_root is not None else []
-    raise AssertionError(f"No se encontró el control Android {label!r}; visibles: {strings}")
+    raise AssertionError(
+        f"No se encontró el control Android {label!r}; visibles: {strings}"
+        f"{last_hierarchy_diagnostic(last_hierarchy_error)}",
+    )
 
 
 def wait_for(
@@ -141,13 +184,23 @@ def wait_for(
 ) -> ET.Element:
     deadline = time.monotonic() + timeout
     last_root: ET.Element | None = None
+    last_hierarchy_error: UiHierarchyParseError | None = None
     while time.monotonic() < deadline:
-        last_root = device.dump_ui()
+        root, hierarchy_error = try_dump_ui(device)
+        if hierarchy_error is not None:
+            last_hierarchy_error = hierarchy_error
+            time.sleep(0.75)
+            continue
+        assert root is not None
+        last_root = root
         if predicate(last_root):
             return last_root
         time.sleep(0.75)
     strings = sorted(visible_strings(last_root)) if last_root is not None else []
-    raise AssertionError(f"Tiempo agotado esperando {description}; visibles: {strings}")
+    raise AssertionError(
+        f"Tiempo agotado esperando {description}; visibles: {strings}"
+        f"{last_hierarchy_diagnostic(last_hierarchy_error)}",
+    )
 
 
 def app_process_identity(device: AndroidDevice) -> tuple[str, str] | None:
@@ -221,13 +274,22 @@ def navigate_to_language_row(device: AndroidDevice) -> ET.Element:
         return label_is_visible(item, "App language")
 
     deadline = time.monotonic() + 30
+    last_hierarchy_error: UiHierarchyParseError | None = None
     while time.monotonic() < deadline:
-        root = device.dump_ui()
+        root, hierarchy_error = try_dump_ui(device)
+        if hierarchy_error is not None:
+            last_hierarchy_error = hierarchy_error
+            time.sleep(0.5)
+            continue
+        assert root is not None
         if visible_app_language(root):
             return root
         device.shell("input", "swipe", "540", "1550", "540", "650", "350")
         time.sleep(0.5)
-    raise AssertionError("No se encontró App language en Ajustes > User Interface")
+    raise AssertionError(
+        "No se encontró App language en Ajustes > User Interface"
+        f"{last_hierarchy_diagnostic(last_hierarchy_error)}",
+    )
 
 
 def main() -> int:
