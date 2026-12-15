@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Permite elegir y recordar el idioma de la interfaz de ArrMatey en todas las plataformas, conservando el idioma del sistema como opción predeterminada y aislando esta preferencia de los idiomas de contenido.
+Permite elegir y recordar el idioma de la interfaz de ArrMatey en Android, conservando el idioma del sistema como opción predeterminada y aislando esta preferencia de los idiomas de contenido. Los requisitos y escenarios de este cambio se aplican únicamente a Android. La aceptación y las pruebas de iOS quedan diferidas.
 
 ## ADDED Requirements
 
 ### Requirement: Selección del idioma de la interfaz
 
-La aplicación SHALL ofrecer Sistema, Español (España) e English como idiomas de la interfaz en Android e iOS. Sistema SHALL seguir el idioma del dispositivo; los idiomas explícitos SHALL prevalecer cuando existan recursos traducidos. Una instalación sin preferencia SHALL usar Sistema.
+La aplicación Android SHALL ofrecer Sistema, Español (España) e English como idiomas de la interfaz. Sistema SHALL seguir el idioma del dispositivo. Los idiomas explícitos SHALL prevalecer cuando existan recursos traducidos. Una instalación sin preferencia SHALL usar Sistema.
 
 #### Scenario: Selección explícita del idioma de interfaz
 - **GIVEN** que la aplicación está abierta en cualquier idioma del dispositivo
@@ -22,7 +22,7 @@ La aplicación SHALL ofrecer Sistema, Español (España) e English como idiomas 
 
 ### Requirement: Persistencia e independencia del idioma de contenido
 
-La preferencia de idioma SHALL persistir entre reinicios y SHALL mantenerse separada del idioma de metadatos, la región de contenido y los perfiles de idioma de los servicios conectados.
+La preferencia de idioma de la interfaz de Android SHALL persistir entre reinicios y SHALL mantenerse separada del idioma de metadatos, la región de contenido y los perfiles de idioma de los servicios conectados.
 
 #### Scenario: Preferencia conservada tras reiniciar
 - **GIVEN** que el usuario ha seleccionado un idioma explícito
@@ -36,7 +36,7 @@ La preferencia de idioma SHALL persistir entre reinicios y SHALL mantenerse sepa
 
 ### Requirement: Recursos y formato seguros para cada idioma
 
-La aplicación SHALL resolver cadenas, placeholders y plurales desde recursos localizados y SHALL mostrar el idioma base en inglés cuando no haya catálogo para el idioma seleccionado. Cada catálogo incluido SHALL conservar las claves y placeholders del idioma base; la interfaz MUST NOT mostrar claves internas ni omitir valores interpolados.
+La aplicación Android SHALL resolver cadenas, placeholders y plurales desde recursos localizados y SHALL mostrar el idioma base en inglés cuando no haya catálogo para el idioma seleccionado. Cada catálogo incluido SHALL conservar las claves y placeholders del idioma base. La interfaz MUST NOT mostrar claves internas ni omitir valores interpolados.
 
 #### Scenario: Cadena con placeholders
 - **GIVEN** una cadena localizada con uno o más placeholders
