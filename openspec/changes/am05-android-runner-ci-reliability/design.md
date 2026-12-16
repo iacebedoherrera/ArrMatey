@@ -20,7 +20,7 @@ El workflow obtiene `soloturn/android-emulator-runner` en un checkout temporal f
 
 ## Decisions
 
-1. **Guardar el XML en `/data/local/tmp`.** Es almacenamiento temporal interno al emulador y evita depender del montaje de almacenamiento compartido usado por `/sdcard`. El script elimina el archivo anterior antes de cada volcado, comprueba los resultados de `uiautomator dump` y `cat`, y no parsea ni acepta respuestas de error como jerarquías válidas. Se conserva el timeout y la condición de éxito existentes. Se descarta suprimir el test porque dejaría sin comprobar el escenario de persistencia tras reiniciar.
+1. **Guardar una jerarquía comprimida en `/data/local/tmp`.** Es almacenamiento temporal interno al emulador y evita depender del montaje de almacenamiento compartido usado por `/sdcard`. `uiautomator dump --compressed` reduce los nodos expuestos antes de serializarlos, evitando recorridos recursivos innecesarios en pantallas Compose. El script elimina el archivo anterior, comprueba los resultados de `uiautomator dump` y `cat`, y no acepta respuestas de error como jerarquías válidas. Si el dumper termina con SIGKILL, recoge errores de Android relevantes de `logcat` para distinguir un fallo del volcado de uno de transporte. Se descarta suprimir el test porque dejaría sin comprobar el escenario de persistencia tras reiniciar.
 
 2. **Versionar una copia de la acción en el repositorio.** Incorporar el código y los manifiestos de producción del pin `ab495a9b42f2af30f5222bd978136f9b0a85b68a`, conservar su licencia y registrar procedencia. Cambiar solo el entrypoint a un bootstrap que instala mediante `npm ci --omit=dev` usando el lockfile desde el directorio real de la acción y luego carga `lib/main.js`. El workflow prepara Node 24 con una acción fijada por SHA y carga la acción versionada mediante `uses: $/.github/actions/am05-emulator-runner`.
 
@@ -31,7 +31,7 @@ El workflow obtiene `soloturn/android-emulator-runner` en un checkout temporal f
 ## Risks / Trade-offs
 
 - [La instalación del runner falla por red o por incompatibilidad de Node] → Preparar Node 24, usar exclusivamente el lockfile y hacer que el bootstrap propague el código de salida; cubrir la resolución de dependencias con una prueba de arranque controlada.
-- [El emulador presenta otro fallo después de corregir `/sdcard`] → Conservar diagnósticos de ADB, logcat, captura y jerarquía; no aceptar como éxito una salida vacía o inválida.
+- [El emulador presenta otro fallo después de corregir `/sdcard`] → Comprimir la jerarquía, conservar diagnósticos filtrados de `logcat` para SIGKILL y no aceptar como éxito una salida vacía o inválida.
 - [La copia local del runner diverge de upstream] → Registrar URL, SHA y licencia; futuras actualizaciones deben revisar el diff y renovar explícitamente el pin documentado.
 
 ## Migration Plan

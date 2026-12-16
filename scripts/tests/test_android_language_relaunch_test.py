@@ -54,7 +54,7 @@ class WaitForUiHierarchyTest(unittest.TestCase):
             shell.call_args_list,
             [
                 call("rm", "-f", DEVICE_UI_XML),
-                call("uiautomator", "dump", DEVICE_UI_XML, timeout=60),
+                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60),
                 call("test", "-s", DEVICE_UI_XML),
             ],
         )
@@ -93,6 +93,32 @@ class WaitForUiHierarchyTest(unittest.TestCase):
 
         self.assertIn("Transport endpoint is not connected", str(raised.exception))
         self.assertNotIsInstance(raised.exception, UiHierarchyParseError)
+
+    def test_dump_ui_uses_compressed_hierarchy_and_captures_diagnostics_after_sigkill(self):
+        device = AndroidDevice()
+
+        with patch.object(
+            device,
+            "shell",
+            side_effect=[
+                "",
+                RuntimeError(f"adb shell uiautomator dump {DEVICE_UI_XML} failed (137): "),
+                "E AndroidRuntime: java.lang.StackOverflowError",
+            ],
+        ) as shell:
+            with self.assertRaises(RuntimeError) as raised:
+                device.dump_ui()
+
+        self.assertIn("failed (137)", str(raised.exception))
+        self.assertIn("StackOverflowError", str(raised.exception))
+        self.assertEqual(
+            shell.call_args_list,
+            [
+                call("rm", "-f", DEVICE_UI_XML),
+                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60),
+                call("logcat", "-d", "-t", "200", check=False),
+            ],
+        )
 
     def test_dump_ui_identifies_empty_hierarchy_output(self):
         device = AndroidDevice()

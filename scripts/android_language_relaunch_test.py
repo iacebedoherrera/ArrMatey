@@ -62,7 +62,21 @@ class AndroidDevice:
 
     def dump_ui(self) -> ET.Element:
         self.shell("rm", "-f", DEVICE_UI_XML)
-        dump_output = self.shell("uiautomator", "dump", DEVICE_UI_XML, timeout=60)
+        try:
+            dump_output = self.shell("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60)
+        except RuntimeError as error:
+            if "failed (137)" not in str(error):
+                raise
+            logcat = self.shell("logcat", "-d", "-t", "200", check=False)
+            relevant_lines = [
+                line
+                for line in logcat.splitlines()
+                if any(marker in line for marker in ("AndroidRuntime", "StackOverflowError", "lowmemorykiller"))
+            ]
+            diagnostic = "\n".join(relevant_lines[-8:]) or "<sin errores relevantes en logcat>"
+            raise RuntimeError(
+                f"{error}; diagnóstico de logcat: {diagnostic[:UI_XML_DIAGNOSTIC_LIMIT]}",
+            ) from error
         try:
             self.shell("test", "-s", DEVICE_UI_XML)
         except RuntimeError as error:
