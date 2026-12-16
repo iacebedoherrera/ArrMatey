@@ -26,6 +26,16 @@ SELECT_EVIDENCE = f"{EVIDENCE_DIRECTORY}/selectSpanish.json"
 VERIFY_EVIDENCE = f"{EVIDENCE_DIRECTORY}/verifyPersistedSpanish.json"
 INSTRUMENTATION_TIMEOUT_SECONDS = 420
 DIAGNOSTIC_LIMIT = 4_000
+INSTRUMENTATION_EXCERPT_LIMIT = 1_000
+ARTIFACT_EXCERPT_LIMIT = 600
+DIAGNOSTIC_CAPTURE_TIMEOUT_SECONDS = 30
+
+
+class InstrumentationPhaseError(RuntimeError):
+    def __init__(self, phase: str, message: str, artifacts: dict[str, dict[str, Any]]):
+        super().__init__(message)
+        self.phase = phase
+        self.artifacts = artifacts
 
 
 def process_identity_from_stat(pid: str, stat: str) -> tuple[str, str]:
@@ -113,12 +123,112 @@ class AndroidDevice:
             or not instrumentation_succeeded
             or "FAILURES!!!" in output
         ):
-            excerpt = output[-DIAGNOSTIC_LIMIT:] or "<sin salida de instrumentation>"
-            raise RuntimeError(
-                f"La fase instrumentada {phase} no terminó correctamente "
-                f"(adb exit {result.returncode}); salida: {excerpt}"
+            artifacts = self.capture_failure_diagnostics(output_path)
+            excerpt = output[-INSTRUMENTATION_EXCERPT_LIMIT:] or "<sin salida de instrumentation>"
+            details = [
+                f"{name}: {artifact['path']} (guardado={artifact['saved']}); "
+                f"extracto: {artifact['excerpt']}"
+                for name, artifact in artifacts.items()
+            ]
+            message = "\n".join(
+                [
+                    f"La fase instrumentada {phase} no terminó correctamente "
+                    f"(adb exit {result.returncode}); salida: {excerpt}",
+                    *details,
+                ],
             )
+            if len(message) > DIAGNOSTIC_LIMIT:
+                marker = "\n...[diagnóstico acotado]...\n"
+                content_limit = DIAGNOSTIC_LIMIT - len(marker)
+                leading_limit = content_limit // 2
+                message = (
+                    message[:leading_limit]
+                    + marker
+                    + message[-(content_limit - leading_limit) :]
+                )
+            raise InstrumentationPhaseError(phase, message, artifacts)
         return output
+
+    def capture_failure_diagnostics(self, output_path: Path) -> dict[str, dict[str, Any]]:
+        package_log = "files/logs/arrmatey.log"
+        artifacts = (
+            (
+                "logcat",
+                [
+                    "adb",
+                    "logcat",
+                    "-b",
+                    "main",
+                    "-b",
+                    "system",
+                    "-b",
+                    "crash",
+                    "-b",
+                    "events",
+                    "-d",
+                    "-v",
+                    "threadtime",
+                ],
+            ),
+            (
+                "arrmatey_app_log",
+                ["adb", "exec-out", "run-as", PACKAGE, "cat", package_log],
+            ),
+            (
+                "activity_exit_info",
+                ["adb", "shell", "dumpsys", "activity", "exit-info", PACKAGE],
+            ),
+            ("instrumentation_list", ["adb", "shell", "pm", "list", "instrumentation"]),
+        )
+        return {
+            name: self._capture_failure_artifact(output_path, name, command)
+            for name, command in artifacts
+        }
+
+    def _capture_failure_artifact(
+        self,
+        output_path: Path,
+        name: str,
+        command: list[str],
+    ) -> dict[str, Any]:
+        artifact_path = output_path.with_name(f"{output_path.stem}-{name}.txt")
+        try:
+            result = subprocess.run(
+                command,
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=DIAGNOSTIC_CAPTURE_TIMEOUT_SECONDS,
+            )
+            content = result.stdout or ""
+            if result.stderr:
+                if content and not content.endswith("\n"):
+                    content += "\n"
+                content += f"[adb stderr]\n{result.stderr}"
+            if result.returncode:
+                content = f"[comando exit {result.returncode}]\n{content}"
+            if not content:
+                content = "<sin salida>\n"
+        except (OSError, subprocess.SubprocessError) as error:
+            content = f"Captura no disponible: {type(error).__name__}: {error}"
+
+        saved = True
+        try:
+            artifact_path.write_text(
+                content if content.endswith("\n") else content + "\n",
+                encoding="utf-8",
+            )
+        except OSError as error:
+            saved = False
+            content += f"\nNo se pudo guardar {artifact_path}: {type(error).__name__}: {error}"
+
+        return {
+            "path": str(artifact_path),
+            "saved": saved,
+            "excerpt": content[-ARTIFACT_EXCERPT_LIMIT:],
+        }
 
     def read_app_evidence(self, relative_path: str) -> dict[str, Any]:
         raw = self.adb(
@@ -307,6 +417,11 @@ def main() -> int:
     except Exception as error:  # noqa: BLE001 - preserve partial evidence for CI artifacts.
         result["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
         result["failure"] = f"{type(error).__name__}: {error}"
+        if isinstance(error, InstrumentationPhaseError):
+            result["instrumentation_failure"] = {
+                "phase": error.phase,
+                "artifacts": error.artifacts,
+            }
         (args.output_dir / "result.json").write_text(
             json.dumps(result, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",

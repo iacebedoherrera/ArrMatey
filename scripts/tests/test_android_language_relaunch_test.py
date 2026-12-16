@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +14,7 @@ from scripts.android_language_relaunch_test import (
     TEST_RUNNER,
     VERIFY_EVIDENCE,
     AndroidDevice,
+    InstrumentationPhaseError,
     evidence_identity,
     main,
     process_identity_from_stat,
@@ -113,6 +115,142 @@ INSTRUMENTATION_CODE: -1
                         "verifyPersistedSpanish",
                         Path(temporary_directory) / "verify.txt",
                     )
+
+    def test_saves_full_failure_artifacts_and_adds_bounded_excerpts_to_diagnostics(self):
+        crash_output = "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0"
+        full_logcat = ("old buffer entry\n" * 20_000) + "FATAL EXCEPTION: test process\n"
+        command_results = [
+            Mock(stdout=crash_output, stderr="", returncode=0),
+            Mock(stdout=full_logcat, stderr="", returncode=0),
+            Mock(stdout="java.lang.RuntimeException: app crash", stderr="", returncode=0),
+            Mock(stdout="ApplicationExitInfo: crashed", stderr="", returncode=0),
+            Mock(stdout="instrumentation: com.dnfapps.arrmatey.dev/androidx.test.runner.AndroidJUnitRunner", stderr="", returncode=0),
+        ]
+        device = AndroidDevice()
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            phase_log = Path(temporary_directory) / "select-spanish-instrumentation.txt"
+            phase_log.write_text(crash_output, encoding="utf-8")
+            with patch(
+                "scripts.android_language_relaunch_test.subprocess.run",
+                side_effect=command_results,
+            ) as run:
+                with self.assertRaises(InstrumentationPhaseError) as raised:
+                    device.run_instrumented_phase("selectSpanish", phase_log)
+
+            error = raised.exception
+            diagnostics = error.artifacts
+            logcat = diagnostics["logcat"]
+            app_log = diagnostics["arrmatey_app_log"]
+            exit_info = diagnostics["activity_exit_info"]
+            instrumentation_list = diagnostics["instrumentation_list"]
+
+            self.assertEqual(Path(logcat["path"]).read_text(encoding="utf-8"), full_logcat)
+            self.assertIn("java.lang.RuntimeException", Path(app_log["path"]).read_text(encoding="utf-8"))
+            self.assertIn("ApplicationExitInfo", Path(exit_info["path"]).read_text(encoding="utf-8"))
+            self.assertIn("androidx.test.runner.AndroidJUnitRunner", Path(instrumentation_list["path"]).read_text(encoding="utf-8"))
+
+        self.assertEqual(error.phase, "selectSpanish")
+        self.assertLessEqual(len(str(error)), 4_000)
+        self.assertLessEqual(len(logcat["excerpt"]), 600)
+        self.assertIn("Process crashed", str(error))
+        self.assertIn("FATAL EXCEPTION", str(error))
+        self.assertEqual(run.call_args_list[1].args[0], [
+            "adb",
+            "logcat",
+            "-b",
+            "main",
+            "-b",
+            "system",
+            "-b",
+            "crash",
+            "-b",
+            "events",
+            "-d",
+            "-v",
+            "threadtime",
+        ])
+        self.assertEqual(run.call_count, 5)
+
+    def test_failure_diagnostics_keep_instrumentation_failure_when_artifact_capture_fails(self):
+        crash_output = "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0"
+        command_results = [
+            Mock(stdout=crash_output, stderr="", returncode=0),
+            subprocess.TimeoutExpired(cmd="adb logcat", timeout=30),
+            Mock(stdout="", stderr="run-as: permission denied", returncode=1),
+            OSError("adb is unavailable"),
+            Mock(stdout="", stderr="", returncode=0),
+        ]
+        device = AndroidDevice()
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            phase_log = Path(temporary_directory) / "verify-instrumentation.txt"
+            phase_log.write_text(crash_output, encoding="utf-8")
+            with patch(
+                "scripts.android_language_relaunch_test.subprocess.run",
+                side_effect=command_results,
+            ):
+                with self.assertRaises(InstrumentationPhaseError) as raised:
+                    device.run_instrumented_phase("verifyPersistedSpanish", phase_log)
+
+            error = raised.exception
+            self.assertIn("TimeoutExpired", Path(error.artifacts["logcat"]["path"]).read_text(encoding="utf-8"))
+            self.assertIn("permission denied", Path(error.artifacts["arrmatey_app_log"]["path"]).read_text(encoding="utf-8"))
+            self.assertIn("adb is unavailable", Path(error.artifacts["activity_exit_info"]["path"]).read_text(encoding="utf-8"))
+
+        self.assertIn("Process crashed", str(error))
+        self.assertTrue(error.artifacts["arrmatey_app_log"]["saved"])
+
+    def test_main_writes_bounded_instrumentation_artifacts_to_result_json_on_failure(self):
+        artifacts = {
+            "logcat": {
+                "path": "select-spanish-instrumentation-logcat.txt",
+                "saved": True,
+                "excerpt": "FATAL EXCEPTION",
+            },
+        }
+        failure = InstrumentationPhaseError(
+            "selectSpanish",
+            "La fase instrumentada selectSpanish falló; FATAL EXCEPTION",
+            artifacts,
+        )
+        fake_device = Mock()
+        fake_device.run_instrumented_phase.side_effect = failure
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            apk = root / "app.apk"
+            test_apk = root / "app-test.apk"
+            output = root / "evidence"
+            apk.write_bytes(b"debug apk")
+            test_apk.write_bytes(b"instrumentation apk")
+            arguments = [
+                "android_language_relaunch_test.py",
+                "--apk",
+                str(apk),
+                "--test-apk",
+                str(test_apk),
+                "--output-dir",
+                str(output),
+                "--source-sha",
+                "source-sha",
+            ]
+
+            with (
+                patch("scripts.android_language_relaunch_test.AndroidDevice", return_value=fake_device),
+                patch("scripts.android_language_relaunch_test.sys.argv", arguments),
+                patch("builtins.print"),
+            ):
+                with self.assertRaises(InstrumentationPhaseError):
+                    main()
+
+            result = json.loads((output / "result.json").read_text(encoding="utf-8"))
+
+        self.assertIn("FATAL EXCEPTION", result["failure"])
+        self.assertEqual(
+            result["instrumentation_failure"],
+            {"phase": "selectSpanish", "artifacts": artifacts},
+        )
 
     def test_rejects_unknown_instrumented_phase(self):
         with self.assertRaisesRegex(ValueError, "no permitida"):

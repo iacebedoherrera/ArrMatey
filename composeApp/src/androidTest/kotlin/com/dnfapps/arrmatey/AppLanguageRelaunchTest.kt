@@ -49,7 +49,7 @@ class AppLanguageRelaunchTest {
 
     @Test
     fun verifyPersistedSpanish() {
-        waitForText(OPEN_NAVIGATION_MENU_LABEL)
+        waitForNavigationMenu()
         openLanguageSettings()
         assertLanguageSettingVisible()
 
@@ -61,15 +61,14 @@ class AppLanguageRelaunchTest {
     }
 
     private fun openHomeIfOnboardingIsVisible() {
-        waitUntilAnyTextExists(
-            ONBOARDING_SKIP_LABEL,
-            OPEN_NAVIGATION_MENU_LABEL,
-        )
+        composeRule.waitUntil(timeoutMillis = UI_WAIT_TIMEOUT_MILLIS) {
+            hasText(ONBOARDING_SKIP_LABEL) || hasContentDescription(OPEN_NAVIGATION_MENU_LABEL)
+        }
         if (hasText(ONBOARDING_SKIP_LABEL)) {
             composeRule.onNodeWithText(ONBOARDING_SKIP_LABEL).performClick()
-            waitForText(OPEN_NAVIGATION_MENU_LABEL)
+            waitForNavigationMenu()
         }
-        waitForText(OPEN_NAVIGATION_MENU_LABEL)
+        waitForNavigationMenu()
     }
 
     private fun dismissReleaseNotesIfVisible() {
@@ -81,7 +80,7 @@ class AppLanguageRelaunchTest {
         composeRule.waitUntil(timeoutMillis = UI_WAIT_TIMEOUT_MILLIS) {
             !hasText(ReleaseNotes.latestUpdate.version)
         }
-        waitForText(OPEN_NAVIGATION_MENU_LABEL)
+        waitForNavigationMenu()
     }
 
     private fun openLanguageSettings() {
@@ -177,14 +176,19 @@ class AppLanguageRelaunchTest {
         composeRule.waitUntil(timeoutMillis = UI_WAIT_TIMEOUT_MILLIS) { hasText(text) }
     }
 
-    private fun waitUntilAnyTextExists(vararg labels: String) {
+    private fun waitForNavigationMenu() {
         composeRule.waitUntil(timeoutMillis = UI_WAIT_TIMEOUT_MILLIS) {
-            labels.any(::hasText)
+            hasContentDescription(OPEN_NAVIGATION_MENU_LABEL)
         }
     }
 
     private fun hasText(text: String) = composeRule
         .onAllNodesWithText(text)
+        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+        .isNotEmpty()
+
+    private fun hasContentDescription(description: String) = composeRule
+        .onAllNodesWithContentDescription(description)
         .fetchSemanticsNodes(atLeastOneRootRequired = false)
         .isNotEmpty()
 
