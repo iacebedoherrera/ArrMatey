@@ -100,6 +100,7 @@ export async function launchEmulator(
 
     // boot_completed doesn't guarantee every service is registered yet (#432)
     await waitForService(port, 'input');
+    await waitForService(port, 'accessibility');
     await adb(port, `shell input keyevent 82`);
 
     if (disableAnimations) {
@@ -174,7 +175,8 @@ async function waitForDevice(port: number, emulatorBootTimeout: number): Promise
 }
 
 /**
- * Wait for a ServiceManager-registered service (e.g. 'input') to be available.
+ * Wait for a ServiceManager-registered service (e.g. 'input' or
+ * 'accessibility') to be available.
  */
 async function waitForService(port: number, serviceName: string, maxAttempts = 15, retryIntervalSeconds = 1): Promise<void> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {

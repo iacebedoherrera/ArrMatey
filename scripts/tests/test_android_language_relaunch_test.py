@@ -6,6 +6,7 @@ from scripts.android_language_relaunch_test import (
     AndroidDevice,
     DEVICE_UI_XML,
     UI_XML_DIAGNOSTIC_LIMIT,
+    UiHierarchyUnavailableError,
     UiHierarchyParseError,
     app_language_is_selected,
     label_is_visible,
@@ -54,7 +55,7 @@ class WaitForUiHierarchyTest(unittest.TestCase):
             shell.call_args_list,
             [
                 call("rm", "-f", DEVICE_UI_XML),
-                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60),
+                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60, include_stderr=True),
                 call("test", "-s", DEVICE_UI_XML),
             ],
         )
@@ -115,10 +116,43 @@ class WaitForUiHierarchyTest(unittest.TestCase):
             shell.call_args_list,
             [
                 call("rm", "-f", DEVICE_UI_XML),
-                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60),
+                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60, include_stderr=True),
                 call("logcat", "-d", "-t", "200", check=False),
             ],
         )
+
+    def test_dump_ui_classifies_null_root_as_transient_unavailability(self):
+        device = AndroidDevice()
+
+        with patch.object(
+            device,
+            "shell",
+            side_effect=[
+                "",
+                "ERROR: null root node returned by UiTestAutomationBridge.",
+                RuntimeError("file is missing"),
+            ],
+        ):
+            with self.assertRaises(UiHierarchyUnavailableError) as raised:
+                device.dump_ui()
+
+        self.assertIn("null root node", str(raised.exception))
+
+    def test_adb_can_return_stderr_for_successful_commands_when_requested(self):
+        device = AndroidDevice()
+        stderr = "ERROR: null root node returned by UiTestAutomationBridge."
+
+        with patch(
+            "scripts.android_language_relaunch_test.subprocess.run",
+            return_value=Mock(
+                stdout="",
+                stderr=stderr,
+                returncode=0,
+            ),
+        ):
+            output = device.shell("uiautomator", "dump", include_stderr=True)
+
+        self.assertEqual(output, stderr)
 
     def test_dump_ui_identifies_empty_hierarchy_output(self):
         device = AndroidDevice()
@@ -167,6 +201,28 @@ class WaitForUiHierarchyTest(unittest.TestCase):
         self.assertIs(result, screen)
         self.assertEqual(device.dump_ui.call_count, 2)
 
+    def test_wait_for_retries_when_android_has_not_exposed_the_active_root_yet(self):
+        device = Mock()
+        screen = ET.fromstring('<hierarchy><node text="Open navigation menu"/></hierarchy>')
+        device.dump_ui.side_effect = [UiHierarchyUnavailableError("null root node"), screen]
+
+        with (
+            patch(
+                "scripts.android_language_relaunch_test.time.monotonic",
+                side_effect=[0.0, 0.1, 0.2],
+            ),
+            patch("scripts.android_language_relaunch_test.time.sleep"),
+        ):
+            result = wait_for(
+                device,
+                lambda root: label_is_visible(root, "Open navigation menu"),
+                "el inicio",
+                timeout=1,
+            )
+
+        self.assertIs(result, screen)
+        self.assertEqual(device.dump_ui.call_count, 2)
+
     def test_wait_for_times_out_with_last_invalid_hierarchy_and_never_matches_it(self):
         device = Mock()
         invalid_output = "not XML " * 100
@@ -187,7 +243,7 @@ class WaitForUiHierarchyTest(unittest.TestCase):
 
         diagnostic = str(raised.exception)
         self.assertIn("Tiempo agotado esperando la pantalla inicial", diagnostic)
-        self.assertIn("última jerarquía inválida", diagnostic)
+        self.assertIn("último error de jerarquía", diagnostic)
         self.assertIn("syntax error: line 1, column 0", diagnostic)
         self.assertIn("not XML", diagnostic)
         self.assertIn("…", diagnostic)

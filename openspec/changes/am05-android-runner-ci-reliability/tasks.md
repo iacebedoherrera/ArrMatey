@@ -7,7 +7,7 @@
 ## 2. Runner reproducible y compatible con zizmor
 
 - [x] 2.1 Incorporar el código de la acción del pin registrado, su licencia y procedencia, junto con un bootstrap que instale dependencias desde el lockfile en el directorio real de la acción y propague fallos; verificar la carga de `@actions/core` y que la acción conserve todos sus inputs y valores predeterminados.
-- [ ] 2.2 Actualizar el workflow para preparar Node 24, invocar la acción propia mediante `$/`, conservar TCG y la espera del servicio input, y registrar en la evidencia el SHA de origen; verificar que `zizmor` ya no informe `self-repository` ni se haya suprimido ninguna regla.
+- [ ] 2.2 Actualizar el workflow para preparar Node 24, invocar la acción propia mediante `$/`, conservar TCG y esperar los servicios `input` y `accessibility`, y registrar en la evidencia el SHA de origen; verificar que `zizmor` ya no informe `self-repository` ni se haya suprimido ninguna regla.
 
 ## 3. Validación de integración
 

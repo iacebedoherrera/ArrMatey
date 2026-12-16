@@ -23,7 +23,22 @@ DEVICE_UI_XML = "/data/local/tmp/am05-language-relaunch-window.xml"
 UI_XML_DIAGNOSTIC_LIMIT = 240
 
 
-class UiHierarchyParseError(RuntimeError):
+class UiHierarchyError(RuntimeError):
+    pass
+
+
+class UiHierarchyUnavailableError(UiHierarchyError):
+    def __init__(self, diagnostic: str) -> None:
+        content = diagnostic.strip() or "<sin salida del volcado>"
+        self.content_excerpt = content[:UI_XML_DIAGNOSTIC_LIMIT]
+        if len(content) > UI_XML_DIAGNOSTIC_LIMIT:
+            self.content_excerpt += "…"
+        super().__init__(
+            f"la jerarquía UI todavía no está disponible: {self.content_excerpt!r}",
+        )
+
+
+class UiHierarchyParseError(UiHierarchyError):
     def __init__(self, raw_xml: str, parse_error: ET.ParseError) -> None:
         content = raw_xml.strip()
         if not content:
@@ -41,7 +56,13 @@ class UiHierarchyParseError(RuntimeError):
 
 
 class AndroidDevice:
-    def adb(self, *args: str, check: bool = True, timeout: int = 45) -> str:
+    def adb(
+        self,
+        *args: str,
+        check: bool = True,
+        timeout: int = 45,
+        include_stderr: bool = False,
+    ) -> str:
         result = subprocess.run(
             ["adb", *args],
             check=False,
@@ -50,20 +71,40 @@ class AndroidDevice:
             timeout=timeout,
         )
         output = result.stdout.strip()
+        stderr = result.stderr.strip()
         if check and result.returncode:
             raise RuntimeError(
                 f"adb {' '.join(args)} failed ({result.returncode}): "
-                f"{result.stderr.strip() or output}"
+                f"{stderr or output}"
             )
-        return output
+        return output or (stderr if include_stderr else "")
 
-    def shell(self, *args: str, check: bool = True, timeout: int = 45) -> str:
-        return self.adb("shell", *args, check=check, timeout=timeout)
+    def shell(
+        self,
+        *args: str,
+        check: bool = True,
+        timeout: int = 45,
+        include_stderr: bool = False,
+    ) -> str:
+        return self.adb(
+            "shell",
+            *args,
+            check=check,
+            timeout=timeout,
+            include_stderr=include_stderr,
+        )
 
     def dump_ui(self) -> ET.Element:
         self.shell("rm", "-f", DEVICE_UI_XML)
         try:
-            dump_output = self.shell("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60)
+            dump_output = self.shell(
+                "uiautomator",
+                "dump",
+                "--compressed",
+                DEVICE_UI_XML,
+                timeout=60,
+                include_stderr=True,
+            )
         except RuntimeError as error:
             if "failed (137)" not in str(error):
                 raise
@@ -81,6 +122,13 @@ class AndroidDevice:
             self.shell("test", "-s", DEVICE_UI_XML)
         except RuntimeError as error:
             content = (dump_output or "").strip()[:UI_XML_DIAGNOSTIC_LIMIT] or "<vacío>"
+            lower_output = dump_output.lower()
+            if (
+                not dump_output.strip()
+                or "null root node" in lower_output
+                or "could not get idle state" in lower_output
+            ):
+                raise UiHierarchyUnavailableError(f"{dump_output}; {error}") from error
             raise RuntimeError(
                 f"uiautomator no creó un volcado legible en {DEVICE_UI_XML}; "
                 f"salida del volcado: {content!r}; {error}",
@@ -116,17 +164,17 @@ def visible_strings(root: ET.Element) -> set[str]:
     }
 
 
-def try_dump_ui(device: AndroidDevice) -> tuple[ET.Element | None, UiHierarchyParseError | None]:
+def try_dump_ui(device: AndroidDevice) -> tuple[ET.Element | None, UiHierarchyError | None]:
     try:
         return device.dump_ui(), None
-    except UiHierarchyParseError as error:
+    except UiHierarchyError as error:
         return None, error
 
 
-def last_hierarchy_diagnostic(error: UiHierarchyParseError | None) -> str:
+def last_hierarchy_diagnostic(error: UiHierarchyError | None) -> str:
     if error is None:
         return ""
-    return f"; última jerarquía inválida: {error}"
+    return f"; último error de jerarquía: {error}"
 
 
 def label_is_visible(root: ET.Element, label: str) -> bool:
@@ -146,7 +194,7 @@ def bounds(node: ET.Element) -> tuple[int, int, int, int] | None:
 def tap_label(device: AndroidDevice, label: str, timeout: float = 25) -> ET.Element:
     deadline = time.monotonic() + timeout
     last_root: ET.Element | None = None
-    last_hierarchy_error: UiHierarchyParseError | None = None
+    last_hierarchy_error: UiHierarchyError | None = None
     while time.monotonic() < deadline:
         root, hierarchy_error = try_dump_ui(device)
         if hierarchy_error is not None:
@@ -213,7 +261,7 @@ def wait_for(
 ) -> ET.Element:
     deadline = time.monotonic() + timeout
     last_root: ET.Element | None = None
-    last_hierarchy_error: UiHierarchyParseError | None = None
+    last_hierarchy_error: UiHierarchyError | None = None
     while time.monotonic() < deadline:
         root, hierarchy_error = try_dump_ui(device)
         if hierarchy_error is not None:
@@ -303,7 +351,7 @@ def navigate_to_language_row(device: AndroidDevice) -> ET.Element:
         return label_is_visible(item, "App language")
 
     deadline = time.monotonic() + 30
-    last_hierarchy_error: UiHierarchyParseError | None = None
+    last_hierarchy_error: UiHierarchyError | None = None
     while time.monotonic() < deadline:
         root, hierarchy_error = try_dump_ui(device)
         if hierarchy_error is not None:
