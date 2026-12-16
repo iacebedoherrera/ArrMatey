@@ -19,7 +19,7 @@ from pathlib import Path
 PACKAGE = "com.dnfapps.arrmatey.dev"
 ACTIVITY = f"{PACKAGE}/com.dnfapps.arrmatey.MainActivity"
 LANGUAGE_CHOICES = ("System default", "Español (España)", "English")
-DEVICE_UI_XML = "/sdcard/am05-language-relaunch-window.xml"
+DEVICE_UI_XML = "/data/local/tmp/am05-language-relaunch-window.xml"
 UI_XML_DIAGNOSTIC_LIMIT = 240
 
 
@@ -61,8 +61,23 @@ class AndroidDevice:
         return self.adb("shell", *args, check=check, timeout=timeout)
 
     def dump_ui(self) -> ET.Element:
-        self.shell("uiautomator", "dump", DEVICE_UI_XML, timeout=60)
+        self.shell("rm", "-f", DEVICE_UI_XML)
+        dump_output = self.shell("uiautomator", "dump", DEVICE_UI_XML, timeout=60)
+        try:
+            self.shell("test", "-s", DEVICE_UI_XML)
+        except RuntimeError as error:
+            content = (dump_output or "").strip()[:UI_XML_DIAGNOSTIC_LIMIT] or "<vacío>"
+            raise RuntimeError(
+                f"uiautomator no creó un volcado legible en {DEVICE_UI_XML}; "
+                f"salida del volcado: {content!r}; {error}",
+            ) from error
+
         raw_xml = self.adb("exec-out", "cat", DEVICE_UI_XML)
+        if raw_xml.lstrip().startswith("cat:"):
+            content = raw_xml.strip()[:UI_XML_DIAGNOSTIC_LIMIT]
+            if len(raw_xml.strip()) > UI_XML_DIAGNOSTIC_LIMIT:
+                content += "…"
+            raise RuntimeError(f"No se pudo leer el volcado UI de {DEVICE_UI_XML}: {content}")
         try:
             return ET.fromstring(raw_xml)
         except ET.ParseError as error:

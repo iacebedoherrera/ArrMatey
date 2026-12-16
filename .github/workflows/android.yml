@@ -47,6 +47,7 @@ jobs:
               - 'scripts/tests/test_android_relaunch_runner_evidence.py'
               - 'scripts/android_language_relaunch_test.py'
               - 'scripts/android_relaunch_runner_evidence.py'
+              - '.github/actions/am05-emulator-runner/**'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -130,21 +131,18 @@ jobs:
           name: app-debug
           path: composeApp/build/outputs/apk/debug/composeApp-debug.apk
 
-      - name: Check out Android emulator runner with input-service wait
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js 24 for Android emulator runner
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          repository: soloturn/android-emulator-runner
-          ref: ab495a9b42f2af30f5222bd978136f9b0a85b68a
-          path: .github/actions/android-emulator-runner
-          persist-credentials: false
+          node-version: '24'
+          package-manager-cache: false
 
-      - name: Install Android emulator runner production dependencies
-        run: npm ci --omit=dev
-        working-directory: .github/actions/android-emulator-runner
+      - name: Test Android emulator runner bootstrap
+        run: node --test .github/actions/am05-emulator-runner/bootstrap.test.js
 
       - name: Verify language preference after a real Android process relaunch
         id: android-relaunch
-        uses: ./.github/actions/android-emulator-runner
+        uses: $/.github/actions/am05-emulator-runner
         env:
           AM05_TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           AM05_CI_RUN_ID: ${{ github.run_id }}
@@ -168,7 +166,7 @@ jobs:
           AM05_CI_ATTEMPT: ${{ github.run_attempt }}
           AM05_CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           AM05_RUNNER_OUTCOME: ${{ steps.android-relaunch.outcome || 'unknown' }}
-          AM05_RUNNER_REF: soloturn/android-emulator-runner@ab495a9b42f2af30f5222bd978136f9b0a85b68a
+          AM05_RUNNER_REF: 'local:.github/actions/am05-emulator-runner;source=soloturn/android-emulator-runner@ab495a9b42f2af30f5222bd978136f9b0a85b68a'
         run: >-
           python3 scripts/android_relaunch_runner_evidence.py
           --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence"

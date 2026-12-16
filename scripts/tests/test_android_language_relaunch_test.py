@@ -1,9 +1,10 @@
 import unittest
 import xml.etree.ElementTree as ET
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from scripts.android_language_relaunch_test import (
     AndroidDevice,
+    DEVICE_UI_XML,
     UI_XML_DIAGNOSTIC_LIMIT,
     UiHierarchyParseError,
     app_language_is_selected,
@@ -34,6 +35,65 @@ class AppLanguageRelaunchSemanticsTest(unittest.TestCase):
 
 
 class WaitForUiHierarchyTest(unittest.TestCase):
+    def test_dump_ui_clears_previous_file_and_uses_device_local_temporary_path(self):
+        device = AndroidDevice()
+
+        with (
+            patch.object(
+                device,
+                "shell",
+                side_effect=["", f"UI hierchary dumped to: {DEVICE_UI_XML}", ""],
+            ) as shell,
+            patch.object(device, "adb", return_value="<hierarchy />") as adb,
+        ):
+            root = device.dump_ui()
+
+        self.assertEqual(root.tag, "hierarchy")
+        self.assertEqual(DEVICE_UI_XML, "/data/local/tmp/am05-language-relaunch-window.xml")
+        self.assertEqual(
+            shell.call_args_list,
+            [
+                call("rm", "-f", DEVICE_UI_XML),
+                call("uiautomator", "dump", DEVICE_UI_XML, timeout=60),
+                call("test", "-s", DEVICE_UI_XML),
+            ],
+        )
+        adb.assert_called_once_with("exec-out", "cat", DEVICE_UI_XML)
+
+    def test_dump_ui_reports_dump_failure_output_without_reading_stale_xml(self):
+        device = AndroidDevice()
+        dump_output = f"uiautomator dump failed for {DEVICE_UI_XML}"
+
+        with (
+            patch.object(
+                device,
+                "shell",
+                side_effect=["", dump_output, RuntimeError("file is missing")],
+            ) as shell,
+            patch.object(device, "adb") as adb,
+        ):
+            with self.assertRaises(RuntimeError) as raised:
+                device.dump_ui()
+
+        self.assertIn(dump_output, str(raised.exception))
+        self.assertIn("file is missing", str(raised.exception))
+        adb.assert_not_called()
+        self.assertEqual(shell.call_count, 3)
+
+    def test_dump_ui_reports_transport_error_instead_of_treating_it_as_xml(self):
+        device = AndroidDevice()
+        transport_error = f"cat: {DEVICE_UI_XML}: Transport endpoint is not connected"
+
+        with (
+            patch.object(device, "shell", return_value=""),
+            patch.object(device, "adb", return_value=transport_error),
+        ):
+            with self.assertRaises(RuntimeError) as raised:
+                device.dump_ui()
+
+        self.assertIn("Transport endpoint is not connected", str(raised.exception))
+        self.assertNotIsInstance(raised.exception, UiHierarchyParseError)
+
     def test_dump_ui_identifies_empty_hierarchy_output(self):
         device = AndroidDevice()
 
