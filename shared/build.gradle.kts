@@ -1,4 +1,6 @@
 import dev.icerock.gradle.MultiplatformResourcesPluginExtension
+import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 buildscript {
@@ -20,6 +22,23 @@ plugins {
 }
 
 apply(plugin = "dev.icerock.mobile.multiplatform-resources")
+
+val robolectricSdkArtifacts =
+    configurations.create("robolectricSdkArtifacts") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdk")
+val stageRobolectricSdk by tasks.registering(Copy::class) {
+    from(robolectricSdkArtifacts)
+    into(robolectricSdkDirectory)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(stageRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
+}
 
 skie {
     features {
@@ -138,11 +157,13 @@ kotlin {
 
         getByName("androidHostTest").dependencies {
             implementation(libs.mockk)
+            implementation(libs.robolectric)
         }
     }
 }
 
 dependencies {
+    add(robolectricSdkArtifacts.name, libs.robolectric.android.sdk35)
     "androidRuntimeClasspath"(compose.uiTooling)
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
@@ -157,6 +178,18 @@ configure<MultiplatformResourcesPluginExtension> {
     resourcesPackage.set("com.dnfapps.arrmatey.shared")
     resourcesClassName.set("MR")
     iosBaseLocalizationRegion.set("en")
+}
+
+val validateLocalizationCatalogs by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Validates localized MOKO catalogs before resource generation."
+    workingDir(rootProject.projectDir)
+    executable(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3")
+    args("scripts/validate_localization_catalogs.py")
+}
+
+tasks.matching { it.name.startsWith("generateMR") }.configureEach {
+    dependsOn(validateLocalizationCatalogs)
 }
 
 aboutLibraries {

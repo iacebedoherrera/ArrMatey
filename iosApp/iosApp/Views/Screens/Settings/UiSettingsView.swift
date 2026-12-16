@@ -8,7 +8,32 @@
 import SwiftUI
 import Shared
 
+struct AppLanguagePicker: View {
+    @Binding var selection: AppLanguage
+
+    var body: some View {
+        Picker(selection: $selection) {
+            Text(title(for: .system)).tag(AppLanguage.system)
+            Text(title(for: .spanishEs)).tag(AppLanguage.spanishEs)
+            Text(title(for: .english)).tag(AppLanguage.english)
+        } label: {
+            Text(MR.strings().app_language.localized())
+        }
+        .accessibilityValue(Text(title(for: selection)))
+        .accessibilityIdentifier("app-language-picker")
+    }
+
+    private func title(for language: AppLanguage) -> String {
+        switch language {
+        case .spanishEs: return MR.strings().app_language_spanish_es.localized()
+        case .english: return MR.strings().app_language_english.localized()
+        default: return MR.strings().app_language_system.localized()
+        }
+    }
+}
+
 struct UiSettingsView: View {
+    @EnvironmentObject private var languagePreferences: PreferencesViewModel
     @StateObject private var viewModel = MoreScreenViewModelS()
     @State private var showLibraryCustomizationSheet = false
     @State private var showDiscoverCustomizationSheet = false
@@ -19,6 +44,11 @@ struct UiSettingsView: View {
     var body: some View {
         Form {
             Section {
+                AppLanguagePicker(selection: Binding(
+                    get: { languagePreferences.appLanguage },
+                    set: { languagePreferences.setAppLanguage($0) }
+                ))
+
                 Toggle(isOn: Binding(
                     get: { viewModel.useServiceNavLogos },
                     set: { _ in viewModel.toggleUseServiceNavLogos() }
@@ -27,8 +57,8 @@ struct UiSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
-                    get: { viewModel.startOfWeekMonday },
-                    set: { _ in viewModel.toggleStartOfWeekMonday() }
+                    get: { languagePreferences.startOfWeekMonday },
+                    set: { languagePreferences.setStartOfWeekMonday($0) }
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(MR.strings().start_week_on_monday.localized())
@@ -37,6 +67,7 @@ struct UiSettingsView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                .accessibilityIdentifier("start-week-on-monday")
             } header: {
                 Text(MR.strings().appearance.localized())
             }

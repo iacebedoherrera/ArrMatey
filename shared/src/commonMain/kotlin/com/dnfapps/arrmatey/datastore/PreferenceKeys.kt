@@ -32,6 +32,7 @@ internal object PreferenceKeys {
     val USE_SERVICE_NAV_LOGOS = booleanPreferencesKey("useServiceNavLogos")
     val HIDE_INSTANCE_SWITCHER = booleanPreferencesKey("hideInstanceSwitcher")
     val APP_THEME = stringPreferencesKey("appTheme")
+    val APP_LANGUAGE = stringPreferencesKey("appLanguage")
     val APP_COLOR = stringPreferencesKey("appColor")
     val TAB_PREFERENCES = stringPreferencesKey("tabPreferences")
     val DISCOVER_SECTION_PREFERENCES = stringPreferencesKey("discoverSectionPreferences")

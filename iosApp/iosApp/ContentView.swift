@@ -5,10 +5,11 @@ struct ContentView: View {
     @EnvironmentObject var navigationManager: NavigationManager
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @StateObject private var queueViewModel = ActivityQueueViewModelS()
-    @StateObject private var preferences = PreferencesViewModel()
+    @ObservedObject var preferences: PreferencesViewModel
     @State private var hasInitializedSelection = false
 
-    init() {
+    init(preferences: PreferencesViewModel) {
+        self.preferences = preferences
         let appearance = UITabBarAppearance()
         appearance.configureWithDefaultBackground()
 
@@ -375,6 +376,8 @@ struct AppLauncherGrid: View {
                     } label: {
                         Image(systemName: "gearshape.fill")
                     }
+                    .accessibilityLabel(MR.strings().settings.localized())
+                    .accessibilityIdentifier("open-app-settings")
                 }
             }
             .withAppDestinations()

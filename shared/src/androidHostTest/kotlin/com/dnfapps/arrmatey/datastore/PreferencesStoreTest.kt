@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -202,6 +204,39 @@ class PreferencesStoreTest {
             prefs[PreferenceKeys.HIDE_FLOATING_NAVIGATION_BAR_LABELS] = true
         }
         assertEquals(true, preferencesStore.hideFloatingNavigationBarLabels.first())
+    }
+
+    @Test
+    fun testAppLanguageDefaultsPersistsAndFallsBackForInvalidValues() = runBlocking {
+        val file = tmpFolder.newFile("test_app_language.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create { file }
+
+        every { dataStoreFactory.provideDataStore() } returns dataStore
+        every { dataStoreFactory.defaultAppColor } returns AppColor.ArrMatey
+
+        val scope = defaultPreferencesScope()
+        val preferencesStore = PreferencesStore(dataStoreFactory, scope)
+
+        try {
+            assertEquals(AppLanguage.System, preferencesStore.appLanguage.first())
+            dataStore.edit { preferences ->
+                preferences[PreferenceKeys.USE_SERVICE_NAV_LOGOS] = true
+            }
+
+            preferencesStore.setAppLanguage(AppLanguage.SpanishEs)
+            scope.awaitWrites()
+            val recreatedStore = PreferencesStore(dataStoreFactory, scope)
+            assertEquals(AppLanguage.SpanishEs, recreatedStore.appLanguage.first())
+            assertEquals(true, recreatedStore.useServiceNavLogos.first())
+
+            dataStore.edit { preferences ->
+                preferences[PreferenceKeys.APP_LANGUAGE] = "unknown-language"
+            }
+            assertEquals(AppLanguage.System, recreatedStore.appLanguage.first())
+            assertEquals(true, recreatedStore.useServiceNavLogos.first())
+        } finally {
+            AppLanguageLocalization.apply(AppLanguage.System)
+        }
     }
 
     @Test

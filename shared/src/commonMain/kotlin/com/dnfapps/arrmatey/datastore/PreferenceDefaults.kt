@@ -8,12 +8,14 @@ import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
+import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
 
 object PreferenceDefaults {
     // UI & Appearance
     val APP_THEME: AppTheme = AppTheme.System
+    val APP_LANGUAGE: AppLanguage = AppLanguage.System
     const val HIDE_INSTANCE_SWITCHER: Boolean = false
     const val USE_SERVICE_NAV_LOGOS: Boolean = false
     const val USE_FLOATING_NAVIGATION_BAR: Boolean = false

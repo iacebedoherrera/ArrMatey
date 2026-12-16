@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.FileInputStream
 import java.util.Properties
@@ -16,6 +18,23 @@ val keystoreProperties =
             load(FileInputStream(keystorePropertiesFile))
         }
     }
+
+val robolectricSdkArtifacts =
+    configurations.create("robolectricSdkArtifacts") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdk")
+val stageRobolectricSdk by tasks.registering(Copy::class) {
+    from(robolectricSdkArtifacts)
+    into(robolectricSdkDirectory)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(stageRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
+}
 
 kotlin {
     compilerOptions {
@@ -42,6 +61,14 @@ android {
             java.srcDirs("src/androidUnitTest/kotlin")
             kotlin.srcDirs("src/androidUnitTest/kotlin")
         }
+        getByName("androidTest") {
+            java.srcDirs("src/androidTest/kotlin")
+            kotlin.srcDirs("src/androidTest/kotlin")
+        }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 
     buildFeatures {
@@ -50,6 +77,7 @@ android {
 
     defaultConfig {
         applicationId = "com.dnfapps.arrmatey"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk =
             libs.versions.android.minSdk
                 .get()
@@ -184,15 +212,23 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     debugImplementation(compose.uiTooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.kotlin.testJunit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.androidx.datastore.preferences)
+    testImplementation(libs.androidx.room.runtime)
     testImplementation(libs.koin.test)
     testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
+    add(robolectricSdkArtifacts.name, libs.robolectric.android.sdk35)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.monitor)
+
+    androidTestImplementation(libs.androidx.testExt.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 aboutLibraries {
