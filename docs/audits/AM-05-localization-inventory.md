@@ -1983,6 +1983,14 @@ Android CI completó la ejecución de la PR #8 hacia `custom` con head `f5ec618a
 
 La evidencia de Ajustes en esta ejecución son las aserciones de interfaz de Compose registradas en JUnit durante la sesión. Los artefactos publicados son los informes XML y el APK Debug. [Informes JUnit](https://github.com/iacebedoherrera/ArrMatey/actions/runs/49535177603/artifacts/16878285962) y [APK Debug](https://github.com/iacebedoherrera/ArrMatey/actions/runs/49535177603/artifacts/16878800841)
 
-La tarea 6.1 queda pendiente de verificar el escenario de persistencia tras reiniciar. Falta evidencia de cerrar la app Android después de elegir un idioma, volver a abrirla y comprobar en Ajustes que sigue seleccionada esa misma opción.
+En la revisión de ese run, la tarea 6.1 seguía pendiente de verificar el escenario de persistencia tras cerrar y volver a abrir Android.
 
-Para cubrir ese escenario se añadió `scripts/android_language_relaunch_test.py` al job Android. La prueba selecciona Español (España) desde Ajustes, detiene el proceso con `am force-stop`, verifica que termina y que la nueva instancia tiene una identidad de proceso distinta, vuelve a navegar a Ajustes y comprueba el valor persistido sin seleccionarlo de nuevo. El run Android guardará las capturas antes y después, la jerarquía accesible y un informe JSON ligado al SHA y al identificador real del run. Las tres pruebas auxiliares locales de lectura de la semántica Compose pasan, pero no demuestran el relanzamiento. Esta prueba aún no tiene un resultado aprobado: el intento local no llegó a iniciar el emulador, que requería 7372.8 MB libres para su partición de datos cuando había 4225.4 MB disponibles. Por ello, el criterio 6.1 sigue abierto y no se archiva el cambio hasta contar con el resultado Android.
+Para cubrir ese escenario se ensayó una prueba de emulador que seleccionaba Español (España), detenía el proceso, verificaba una identidad de proceso distinta y volvía a consultar la selección. Los intentos no aportaron evidencia fiable: el emulador local requería 7372.8 MB para la partición de datos cuando el worktree solo tenía 4225.4 MB disponibles. La integración de emulador se retiró después de la validación manual registrada a continuación.
+
+### Actualización: validación manual en POCO (2026-12-16)
+
+El propietario instaló en su POCO el APK Debug del [run 49852380559](https://github.com/iacebedoherrera/ArrMatey/actions/runs/49852380559), eligió un idioma, cerró la aplicación y la abrió de nuevo. Confirmó que la selección seguía guardada. El build, lint, pruebas Android y APK de ese run pasaron; el runner falló al arrancar el proceso de la app en el emulador, antes de comprobar la interfaz. La prueba física del propietario cubre el requisito de persistencia tras relanzar.
+
+Se retiró la integración de emulador de Android CI y su runner dedicado. Se conservan compilación, lint, pruebas unitarias comunes/Android, validación de catálogos, publicación del APK Debug y `zizmor`.
+
+La interfaz permanece mayoritariamente en inglés al seleccionar Español (España), lo cual es el comportamiento esperado hasta AM-06: AM-05 persiste la preferencia y mantiene un fallback seguro al catálogo base; AM-06 añadirá y validará la traducción integral.

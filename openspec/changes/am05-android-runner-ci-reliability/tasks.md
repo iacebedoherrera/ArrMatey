@@ -1,5 +1,9 @@
 # Tasks
 
+## Estado actualizado (2026-12-16)
+
+La estrategia de relanzamiento por emulador queda sustituida por la validación manual del propietario en un POCO, registrada en `openspec/changes/am-05-language-preferences/tasks.md` y `docs/audits/AM-05-localization-inventory.md`. El runner se retiró de Android CI; se conservan la compilación, lint, pruebas unitarias, validación de catálogos, artefacto APK y `zizmor`. Las tareas incompletas de este cambio no se consideran completadas ni se archiva el cambio: sus checkboxes conservan el estado histórico de la implementación del runner.
+
 ## 1. Prueba instrumentada de persistencia Android
 
 - [ ] 1.1 Sustituir `uiautomator dump` por dos fases Compose instrumentadas sobre `MainActivity`: seleccionar Español y comprobarlo sin modificar preferencias en una nueva ejecución; coordinar desde Python el `force-stop` real, comprobar la desaparición del proceso y comparar PID/tiempo de inicio, conservando evidencia y ampliando las pruebas del coordinador.

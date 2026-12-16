@@ -43,11 +43,6 @@ jobs:
               - 'scripts/validate_localization_catalogs.py'
               - 'scripts/tests/test_localization_inventory.py'
               - 'scripts/tests/test_validate_localization_catalogs.py'
-              - 'scripts/tests/test_android_language_relaunch_test.py'
-              - 'scripts/tests/test_android_relaunch_runner_evidence.py'
-              - 'scripts/android_language_relaunch_test.py'
-              - 'scripts/android_relaunch_runner_evidence.py'
-              - '.github/actions/am05-emulator-runner/**'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -72,12 +67,10 @@ jobs:
       - name: Validate MOKO localization catalogs
         run: python3 scripts/validate_localization_catalogs.py
 
-      - name: Test localization and Android relaunch helpers
+      - name: Test localization helpers
         run: >
           python3 -m unittest scripts.tests.test_localization_inventory
           scripts.tests.test_validate_localization_catalogs
-          scripts.tests.test_android_language_relaunch_test
-          scripts.tests.test_android_relaunch_runner_evidence
 
       - name: Remove NDK
         run: |
@@ -109,16 +102,14 @@ jobs:
           :shared:testAndroidHostTest
           :networking:testAndroidHostTest
           :composeApp:testDebugUnitTest
-          :composeApp:assembleDebug
-          :composeApp:assembleDebugAndroidTest --continue
+          :composeApp:assembleDebug --continue
 
       - name: Run Lint, Tests, and Build Debug APK (composeApp only)
         if: ${{ needs.changes.outputs.shared != 'true' && needs.changes.outputs.composeApp == 'true' && github.event_name == 'pull_request' }}
         run: >
           ./gradlew :composeApp:spotlessCheck :composeApp:lintDebug
           :composeApp:testDebugUnitTest
-          :composeApp:assembleDebug
-          :composeApp:assembleDebugAndroidTest --continue
+          :composeApp:assembleDebug --continue
 
       - name: Upload Test Results
         if: always()
@@ -132,66 +123,6 @@ jobs:
         with:
           name: app-debug
           path: composeApp/build/outputs/apk/debug/composeApp-debug.apk
-
-      - name: Set up Node.js 24 for Android emulator runner
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '24'
-          package-manager-cache: false
-
-      - name: Test Android emulator runner bootstrap
-        run: node --test .github/actions/am05-emulator-runner/bootstrap.test.js
-
-      - name: Verify language preference after a real Android process relaunch
-        id: android-relaunch
-        uses: $/.github/actions/am05-emulator-runner
-        env:
-          AM05_TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          AM05_CI_RUN_ID: ${{ github.run_id }}
-          AM05_CI_ATTEMPT: ${{ github.run_attempt }}
-          ANDROID_I_WANT_MY_TCG: 'yes'
-        with:
-          api-level: 35
-          target: default
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
-          disable-animations: true
-          script: >-
-            python3 scripts/android_language_relaunch_test.py
-            --apk composeApp/build/outputs/apk/debug/composeApp-debug.apk
-            --test-apk composeApp/build/outputs/apk/androidTest/debug/composeApp-debug-androidTest.apk
-            --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence"
-            --source-sha "$AM05_TEST_SOURCE_SHA"
-            --ci-run-id "$AM05_CI_RUN_ID"
-            --ci-attempt "$AM05_CI_ATTEMPT"
-
-      - name: Record Android language relaunch runner evidence
-        if: always()
-        env:
-          AM05_TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          AM05_CI_RUN_ID: ${{ github.run_id }}
-          AM05_CI_ATTEMPT: ${{ github.run_attempt }}
-          AM05_CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          AM05_RUNNER_OUTCOME: ${{ steps.android-relaunch.outcome || 'unknown' }}
-          AM05_RUNNER_REF: 'local:.github/actions/am05-emulator-runner;source=soloturn/android-emulator-runner@ab495a9b42f2af30f5222bd978136f9b0a85b68a'
-        run: >-
-          python3 scripts/android_relaunch_runner_evidence.py
-          --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence"
-          --source-sha "$AM05_TEST_SOURCE_SHA"
-          --ci-run-id "$AM05_CI_RUN_ID"
-          --ci-attempt "$AM05_CI_ATTEMPT"
-          --ci-run-url "$AM05_CI_RUN_URL"
-          --runner-outcome "$AM05_RUNNER_OUTCOME"
-          --runner-ref "$AM05_RUNNER_REF"
-
-      - name: Upload Android language relaunch evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: android-language-relaunch-evidence
-          path: ${{ runner.temp }}/am05-language-relaunch-evidence/
-          if-no-files-found: error
 
   android-status:
     name: Android Status Check

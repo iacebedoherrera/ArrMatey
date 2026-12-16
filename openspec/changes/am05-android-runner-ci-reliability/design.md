@@ -1,5 +1,7 @@
 # Design
 
+> **Decisión actualizada (2026-12-16):** el camino de aceptación mediante emulador descrito en este diseño queda sustituido por una prueba manual en dispositivo físico. El propietario instaló en su POCO el APK Debug del run `49852380559`, eligió un idioma, cerró la aplicación y confirmó que la selección seguía guardada al volver a abrirla. La integración de emulador y su runner dedicado se retiraron de Android CI; se mantienen build, lint, pruebas unitarias, validación de catálogos, APK y `zizmor`. Esta decisión supersede los objetivos y pasos de migración del runner de este diseño. El cambio no se archiva porque conserva tareas originales sin completar; sus artefactos quedan como historial de la vía descartada.
+
 ## Context
 
 El workflow obtiene `soloturn/android-emulator-runner` en un checkout temporal fijado a un commit, instala sus dependencias y después lo carga con una ruta relativa. El código de la acción depende de `@actions/core`; una referencia remota directa al pin no es ejecutable tal cual porque el repositorio no incluye `node_modules`. El test de aceptación original navegaba por la interfaz real con `uiautomator dump` y leía su XML desde el emulador: `/sdcard` falló por el montaje y el volcado comprimido en `/data/local/tmp` acabó con exit 137, aun después de esperar a que el servicio de accesibilidad estuviera disponible.
