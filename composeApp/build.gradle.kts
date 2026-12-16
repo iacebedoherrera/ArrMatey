@@ -61,6 +61,10 @@ android {
             java.srcDirs("src/androidUnitTest/kotlin")
             kotlin.srcDirs("src/androidUnitTest/kotlin")
         }
+        getByName("androidTest") {
+            java.srcDirs("src/androidTest/kotlin")
+            kotlin.srcDirs("src/androidTest/kotlin")
+        }
     }
 
     testOptions {
@@ -73,6 +77,7 @@ android {
 
     defaultConfig {
         applicationId = "com.dnfapps.arrmatey"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk =
             libs.versions.android.minSdk
                 .get()
@@ -220,6 +225,10 @@ dependencies {
     add(robolectricSdkArtifacts.name, libs.robolectric.android.sdk35)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.monitor)
+
+    androidTestImplementation(libs.androidx.testExt.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 aboutLibraries {

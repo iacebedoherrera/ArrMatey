@@ -109,14 +109,16 @@ jobs:
           :shared:testAndroidHostTest
           :networking:testAndroidHostTest
           :composeApp:testDebugUnitTest
-          :composeApp:assembleDebug --continue
+          :composeApp:assembleDebug
+          :composeApp:assembleDebugAndroidTest --continue
 
       - name: Run Lint, Tests, and Build Debug APK (composeApp only)
         if: ${{ needs.changes.outputs.shared != 'true' && needs.changes.outputs.composeApp == 'true' && github.event_name == 'pull_request' }}
         run: >
           ./gradlew :composeApp:spotlessCheck :composeApp:lintDebug
           :composeApp:testDebugUnitTest
-          :composeApp:assembleDebug --continue
+          :composeApp:assembleDebug
+          :composeApp:assembleDebugAndroidTest --continue
 
       - name: Upload Test Results
         if: always()
@@ -156,7 +158,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           disable-animations: true
           script: >-
-            python3 scripts/android_language_relaunch_test.py --apk composeApp/build/outputs/apk/debug/composeApp-debug.apk --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence" --source-sha "$AM05_TEST_SOURCE_SHA" --ci-run-id "$AM05_CI_RUN_ID" --ci-attempt "$AM05_CI_ATTEMPT"
+            python3 scripts/android_language_relaunch_test.py
+            --apk composeApp/build/outputs/apk/debug/composeApp-debug.apk
+            --test-apk composeApp/build/outputs/apk/androidTest/debug/composeApp-debug-androidTest.apk
+            --output-dir "$RUNNER_TEMP/am05-language-relaunch-evidence"
+            --source-sha "$AM05_TEST_SOURCE_SHA"
+            --ci-run-id "$AM05_CI_RUN_ID"
+            --ci-attempt "$AM05_CI_ATTEMPT"
 
       - name: Record Android language relaunch runner evidence
         if: always()

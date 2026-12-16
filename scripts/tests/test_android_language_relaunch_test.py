@@ -1,253 +1,253 @@
+import json
+import tempfile
 import unittest
-import xml.etree.ElementTree as ET
+from pathlib import Path
 from unittest.mock import Mock, call, patch
 
 from scripts.android_language_relaunch_test import (
+    EVIDENCE_DIRECTORY,
+    PACKAGE,
+    SELECT_EVIDENCE,
+    SPANISH,
+    TEST_CLASS,
+    TEST_RUNNER,
+    VERIFY_EVIDENCE,
     AndroidDevice,
-    DEVICE_UI_XML,
-    UI_XML_DIAGNOSTIC_LIMIT,
-    UiHierarchyUnavailableError,
-    UiHierarchyParseError,
-    app_language_is_selected,
-    label_is_visible,
-    wait_for,
+    evidence_identity,
+    main,
+    process_identity_from_stat,
+    validate_language_evidence,
+    wait_for_process,
 )
 
 
-class AppLanguageRelaunchSemanticsTest(unittest.TestCase):
-    def test_reads_selection_from_separate_compose_labels(self):
-        root = ET.fromstring(
-            '<hierarchy><node><node text="App language"/><node text="Español (España)"/></node></hierarchy>',
-        )
-
-        self.assertTrue(app_language_is_selected(root, "Español (España)"))
-
-    def test_reads_selection_from_combined_compose_label(self):
-        root = ET.fromstring('<hierarchy><node text="App language, Español (España)"/></hierarchy>')
-
-        self.assertTrue(app_language_is_selected(root, "Español (España)"))
-
-    def test_does_not_accept_a_different_selected_language(self):
-        root = ET.fromstring(
-            '<hierarchy><node><node text="App language"/><node text="English"/></node></hierarchy>',
-        )
-
-        self.assertFalse(app_language_is_selected(root, "Español (España)"))
+def phase_evidence(phase: str, pid: int, start_time_ticks: int) -> dict:
+    return {
+        "phase": phase,
+        "pid": pid,
+        "start_time_ticks": start_time_ticks,
+        "selected_language": SPANISH,
+        "visible_labels": ["App language", SPANISH],
+    }
 
 
-class WaitForUiHierarchyTest(unittest.TestCase):
-    def test_dump_ui_clears_previous_file_and_uses_device_local_temporary_path(self):
-        device = AndroidDevice()
+class AndroidProcessEvidenceTest(unittest.TestCase):
+    def test_reads_process_start_time_from_stat_even_when_command_name_contains_parentheses(self):
+        identity = process_identity_from_stat("123", "123 (arrmatey (dev)) R " + " ".join(str(i) for i in range(1, 25)))
 
-        with (
-            patch.object(
-                device,
-                "shell",
-                side_effect=["", f"UI hierchary dumped to: {DEVICE_UI_XML}", ""],
-            ) as shell,
-            patch.object(device, "adb", return_value="<hierarchy />") as adb,
-        ):
-            root = device.dump_ui()
+        self.assertEqual(identity, ("123", "19"))
 
-        self.assertEqual(root.tag, "hierarchy")
-        self.assertEqual(DEVICE_UI_XML, "/data/local/tmp/am05-language-relaunch-window.xml")
+    def test_requires_the_expected_phase_and_a_valid_process_identity(self):
         self.assertEqual(
-            shell.call_args_list,
-            [
-                call("rm", "-f", DEVICE_UI_XML),
-                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60, include_stderr=True),
-                call("test", "-s", DEVICE_UI_XML),
-            ],
+            evidence_identity(phase_evidence("selectSpanish", 123, 456), "selectSpanish"),
+            ("123", "456"),
         )
-        adb.assert_called_once_with("exec-out", "cat", DEVICE_UI_XML)
+        with self.assertRaisesRegex(RuntimeError, "fase"):
+            evidence_identity(phase_evidence("verifyPersistedSpanish", 123, 456), "selectSpanish")
+        with self.assertRaisesRegex(RuntimeError, "identidad válida"):
+            evidence_identity({"phase": "selectSpanish"}, "selectSpanish")
 
-    def test_dump_ui_reports_dump_failure_output_without_reading_stale_xml(self):
-        device = AndroidDevice()
-        dump_output = f"uiautomator dump failed for {DEVICE_UI_XML}"
+    def test_requires_visible_spanish_and_saved_value_in_both_phases(self):
+        evidence = phase_evidence("verifyPersistedSpanish", 321, 654)
 
-        with (
-            patch.object(
-                device,
-                "shell",
-                side_effect=["", dump_output, RuntimeError("file is missing")],
-            ) as shell,
-            patch.object(device, "adb") as adb,
-        ):
-            with self.assertRaises(RuntimeError) as raised:
-                device.dump_ui()
-
-        self.assertIn(dump_output, str(raised.exception))
-        self.assertIn("file is missing", str(raised.exception))
-        adb.assert_not_called()
-        self.assertEqual(shell.call_count, 3)
-
-    def test_dump_ui_reports_transport_error_instead_of_treating_it_as_xml(self):
-        device = AndroidDevice()
-        transport_error = f"cat: {DEVICE_UI_XML}: Transport endpoint is not connected"
-
-        with (
-            patch.object(device, "shell", return_value=""),
-            patch.object(device, "adb", return_value=transport_error),
-        ):
-            with self.assertRaises(RuntimeError) as raised:
-                device.dump_ui()
-
-        self.assertIn("Transport endpoint is not connected", str(raised.exception))
-        self.assertNotIsInstance(raised.exception, UiHierarchyParseError)
-
-    def test_dump_ui_uses_compressed_hierarchy_and_captures_diagnostics_after_sigkill(self):
-        device = AndroidDevice()
-
-        with patch.object(
-            device,
-            "shell",
-            side_effect=[
-                "",
-                RuntimeError(f"adb shell uiautomator dump {DEVICE_UI_XML} failed (137): "),
-                "E AndroidRuntime: java.lang.StackOverflowError",
-            ],
-        ) as shell:
-            with self.assertRaises(RuntimeError) as raised:
-                device.dump_ui()
-
-        self.assertIn("failed (137)", str(raised.exception))
-        self.assertIn("StackOverflowError", str(raised.exception))
         self.assertEqual(
-            shell.call_args_list,
+            validate_language_evidence(evidence, "verifyPersistedSpanish"),
+            ("321", "654"),
+        )
+        evidence["selected_language"] = "English"
+        with self.assertRaisesRegex(AssertionError, "no confirmó"):
+            validate_language_evidence(evidence, "verifyPersistedSpanish")
+
+
+class AndroidInstrumentationTest(unittest.TestCase):
+    def test_runs_the_requested_instrumented_phase_and_stores_its_complete_output(self):
+        successful_output = """INSTRUMENTATION_STATUS: class=com.dnfapps.arrmatey.AppLanguageRelaunchTest
+INSTRUMENTATION_STATUS: test=selectSpanish
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=\nTime: 3.2\n\nOK (1 test)
+INSTRUMENTATION_CODE: -1
+"""
+        device = AndroidDevice()
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            log_path = Path(temporary_directory) / "select-spanish.txt"
+            with patch(
+                "scripts.android_language_relaunch_test.subprocess.run",
+                return_value=Mock(stdout=successful_output, stderr="", returncode=0),
+            ) as run:
+                output = device.run_instrumented_phase("selectSpanish", log_path)
+
+            self.assertEqual(output, successful_output.strip())
+            self.assertEqual(log_path.read_text(encoding="utf-8"), successful_output.strip() + "\n")
+
+        run.assert_called_once_with(
             [
-                call("rm", "-f", DEVICE_UI_XML),
-                call("uiautomator", "dump", "--compressed", DEVICE_UI_XML, timeout=60, include_stderr=True),
-                call("logcat", "-d", "-t", "200", check=False),
+                "adb",
+                "shell",
+                "am",
+                "instrument",
+                "-w",
+                "-r",
+                "-e",
+                "class",
+                f"{TEST_CLASS}#selectSpanish",
+                TEST_RUNNER,
             ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=420,
         )
 
-    def test_dump_ui_classifies_null_root_as_transient_unavailability(self):
+    def test_rejects_success_exit_without_a_successful_junit_test_result(self):
+        output = "INSTRUMENTATION_STATUS: test=verifyPersistedSpanish\nINSTRUMENTATION_CODE: -1"
         device = AndroidDevice()
 
-        with patch.object(
-            device,
-            "shell",
-            side_effect=[
-                "",
-                "ERROR: null root node returned by UiTestAutomationBridge.",
-                RuntimeError("file is missing"),
-            ],
-        ):
-            with self.assertRaises(UiHierarchyUnavailableError) as raised:
-                device.dump_ui()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with patch(
+                "scripts.android_language_relaunch_test.subprocess.run",
+                return_value=Mock(stdout=output, stderr="", returncode=0),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "no terminó correctamente"):
+                    device.run_instrumented_phase(
+                        "verifyPersistedSpanish",
+                        Path(temporary_directory) / "verify.txt",
+                    )
 
-        self.assertIn("null root node", str(raised.exception))
+    def test_rejects_unknown_instrumented_phase(self):
+        with self.assertRaisesRegex(ValueError, "no permitida"):
+            AndroidDevice().run_instrumented_phase("initializePreferences", Path("ignored"))
 
-    def test_adb_can_return_stderr_for_successful_commands_when_requested(self):
+    def test_reads_phase_evidence_from_the_debug_app_private_files(self):
+        expected = phase_evidence("selectSpanish", 123, 456)
         device = AndroidDevice()
-        stderr = "ERROR: null root node returned by UiTestAutomationBridge."
+
+        with patch.object(device, "adb", return_value=json.dumps(expected)) as adb:
+            evidence = device.read_app_evidence(SELECT_EVIDENCE)
+
+        self.assertEqual(evidence, expected)
+        adb.assert_called_once_with(
+            "exec-out",
+            "run-as",
+            PACKAGE,
+            "cat",
+            SELECT_EVIDENCE,
+            timeout=30,
+        )
+        self.assertEqual(VERIFY_EVIDENCE, f"{EVIDENCE_DIRECTORY}/verifyPersistedSpanish.json")
+
+    def test_reads_screenshot_bytes_without_decoding_them_as_text(self):
+        png = b"\x89PNG\r\n\x1a\nimage-bytes"
+        device = AndroidDevice()
 
         with patch(
             "scripts.android_language_relaunch_test.subprocess.run",
-            return_value=Mock(
-                stdout="",
-                stderr=stderr,
-                returncode=0,
-            ),
-        ):
-            output = device.shell("uiautomator", "dump", include_stderr=True)
+            return_value=Mock(stdout=png, stderr=b"", returncode=0),
+        ) as run:
+            screenshot = device.read_app_file_bytes(f"{EVIDENCE_DIRECTORY}/selectSpanish.png")
 
-        self.assertEqual(output, stderr)
-
-    def test_dump_ui_identifies_empty_hierarchy_output(self):
-        device = AndroidDevice()
-
-        with patch.object(device, "shell"), patch.object(device, "adb", return_value=""):
-            with self.assertRaises(UiHierarchyParseError) as raised:
-                device.dump_ui()
-
-        self.assertEqual(raised.exception.content_excerpt, "<vacío>")
-        self.assertIn("no es XML válido", str(raised.exception))
-
-    def test_dump_ui_retains_truncated_content_for_parse_errors(self):
-        raw_output = "not XML " * 100
-        device = AndroidDevice()
-
-        with patch.object(device, "shell"), patch.object(device, "adb", return_value=raw_output):
-            with self.assertRaises(UiHierarchyParseError) as raised:
-                device.dump_ui()
-
-        self.assertIn("not XML", str(raised.exception))
-        self.assertIn("…", raised.exception.content_excerpt)
-        self.assertLessEqual(len(raised.exception.content_excerpt), UI_XML_DIAGNOSTIC_LIMIT + 1)
-
-    def test_wait_for_retries_transient_invalid_hierarchy_until_match(self):
-        device = Mock()
-        screen = ET.fromstring('<hierarchy><node text="Open navigation menu"/></hierarchy>')
-        device.dump_ui.side_effect = [
-            UiHierarchyParseError("loading", ET.ParseError("no element found")),
-            screen,
-        ]
-
-        with (
-            patch(
-                "scripts.android_language_relaunch_test.time.monotonic",
-                side_effect=[0.0, 0.1, 0.2],
-            ),
-            patch("scripts.android_language_relaunch_test.time.sleep"),
-        ):
-            result = wait_for(
-                device,
-                lambda root: label_is_visible(root, "Open navigation menu"),
-                "el menú de navegación",
-                timeout=1,
-            )
-
-        self.assertIs(result, screen)
-        self.assertEqual(device.dump_ui.call_count, 2)
-
-    def test_wait_for_retries_when_android_has_not_exposed_the_active_root_yet(self):
-        device = Mock()
-        screen = ET.fromstring('<hierarchy><node text="Open navigation menu"/></hierarchy>')
-        device.dump_ui.side_effect = [UiHierarchyUnavailableError("null root node"), screen]
-
-        with (
-            patch(
-                "scripts.android_language_relaunch_test.time.monotonic",
-                side_effect=[0.0, 0.1, 0.2],
-            ),
-            patch("scripts.android_language_relaunch_test.time.sleep"),
-        ):
-            result = wait_for(
-                device,
-                lambda root: label_is_visible(root, "Open navigation menu"),
-                "el inicio",
-                timeout=1,
-            )
-
-        self.assertIs(result, screen)
-        self.assertEqual(device.dump_ui.call_count, 2)
-
-    def test_wait_for_times_out_with_last_invalid_hierarchy_and_never_matches_it(self):
-        device = Mock()
-        invalid_output = "not XML " * 100
-        device.dump_ui.side_effect = UiHierarchyParseError(
-            invalid_output,
-            ET.ParseError("syntax error: line 1, column 0"),
+        self.assertEqual(screenshot, png)
+        run.assert_called_once_with(
+            ["adb", "exec-out", "run-as", PACKAGE, "cat", f"{EVIDENCE_DIRECTORY}/selectSpanish.png"],
+            check=False,
+            capture_output=True,
+            timeout=30,
         )
 
+
+class WaitForAndroidProcessTest(unittest.TestCase):
+    def test_waits_until_process_has_been_force_stopped(self):
+        device = Mock()
+        device.shell.side_effect = ["123", "123 (arrmatey) R " + " ".join(str(i) for i in range(1, 25)), ""]
+
         with (
-            patch(
-                "scripts.android_language_relaunch_test.time.monotonic",
-                side_effect=[0.0, 0.1, 0.5, 1.1],
-            ),
+            patch("scripts.android_language_relaunch_test.time.monotonic", side_effect=[0.0, 0.1, 0.2]),
             patch("scripts.android_language_relaunch_test.time.sleep"),
         ):
-            with self.assertRaises(AssertionError) as raised:
-                wait_for(device, lambda _root: True, "la pantalla inicial", timeout=1)
+            result = wait_for_process(device, should_exist=False, timeout=1)
 
-        diagnostic = str(raised.exception)
-        self.assertIn("Tiempo agotado esperando la pantalla inicial", diagnostic)
-        self.assertIn("último error de jerarquía", diagnostic)
-        self.assertIn("syntax error: line 1, column 0", diagnostic)
-        self.assertIn("not XML", diagnostic)
-        self.assertIn("…", diagnostic)
-        self.assertEqual(device.dump_ui.call_count, 2)
+        self.assertIsNone(result)
+        self.assertEqual(
+            device.shell.call_args_list,
+            [
+                call("pidof", PACKAGE, check=False),
+                call("cat", "/proc/123/stat"),
+                call("pidof", PACKAGE, check=False),
+            ],
+        )
+
+
+class AndroidRelaunchCoordinatorTest(unittest.TestCase):
+    def test_selects_language_stops_external_process_then_verifies_instrumented_new_process(self):
+        selected = phase_evidence("selectSpanish", 101, 1001)
+        restored = phase_evidence("verifyPersistedSpanish", 303, 3003)
+        before_relaunch = ("202", "2002")
+        fake_device = Mock()
+        fake_device.read_app_evidence.side_effect = [selected, restored]
+        fake_device.read_app_file_bytes.side_effect = [
+            b"\x89PNG\r\n\x1a\nselected",
+            b"\x89PNG\r\n\x1a\nrestored",
+        ]
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            apk = root / "app.apk"
+            test_apk = root / "app-test.apk"
+            output = root / "evidence"
+            apk.write_bytes(b"debug apk")
+            test_apk.write_bytes(b"instrumentation apk")
+
+            arguments = [
+                "android_language_relaunch_test.py",
+                "--apk",
+                str(apk),
+                "--test-apk",
+                str(test_apk),
+                "--output-dir",
+                str(output),
+                "--source-sha",
+                "source-sha",
+                "--ci-run-id",
+                "1234",
+                "--ci-attempt",
+                "2",
+            ]
+            with (
+                patch("scripts.android_language_relaunch_test.AndroidDevice", return_value=fake_device),
+                patch(
+                    "scripts.android_language_relaunch_test.wait_for_process",
+                    side_effect=[before_relaunch, None],
+                ) as wait,
+                patch("scripts.android_language_relaunch_test.sys.argv", arguments),
+                patch("builtins.print"),
+            ):
+                exit_code = main()
+
+            result = json.loads((output / "result.json").read_text(encoding="utf-8"))
+            before_screenshot = (output / "before-relaunch-settings.png").read_bytes()
+            after_screenshot = (output / "after-relaunch-settings.png").read_bytes()
+
+        self.assertEqual(exit_code, 0)
+        self.assertTrue(result["passed"])
+        self.assertTrue(result["process_stopped"])
+        self.assertEqual(result["process_before_relaunch"], {"pid": "202", "start_time_ticks": "2002"})
+        self.assertEqual(result["process_after_relaunch"], {"pid": "303", "start_time_ticks": "3003"})
+        self.assertTrue(before_screenshot.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertTrue(after_screenshot.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(
+            [call_args.args[0] for call_args in fake_device.run_instrumented_phase.call_args_list],
+            ["selectSpanish", "verifyPersistedSpanish"],
+        )
+        self.assertEqual(wait.call_count, 2)
+        fake_device.assert_has_calls(
+            [
+                call.shell("am", "force-stop", "com.dnfapps.arrmatey.dev"),
+                call.run_instrumented_phase(
+                    "verifyPersistedSpanish",
+                    output / "verify-persisted-spanish-instrumentation.txt",
+                ),
+            ]
+        )
 
 
 if __name__ == "__main__":

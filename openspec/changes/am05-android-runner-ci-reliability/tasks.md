@@ -1,13 +1,14 @@
 # Tasks
 
-## 1. Volcado de jerarquía Android
+## 1. Prueba instrumentada de persistencia Android
 
-- [x] 1.1 Cambiar el archivo UI a `/data/local/tmp`, eliminar volcados anteriores y distinguir errores de escritura/lectura de XML inválido; ampliar las pruebas unitarias para comprobar ruta, limpieza y diagnóstico, y ejecutar las pruebas Python del relanzamiento.
+- [ ] 1.1 Sustituir `uiautomator dump` por dos fases Compose instrumentadas sobre `MainActivity`: seleccionar Español y comprobarlo sin modificar preferencias en una nueva ejecución; coordinar desde Python el `force-stop` real, comprobar la desaparición del proceso y comparar PID/tiempo de inicio, conservando evidencia y ampliando las pruebas del coordinador.
+- [ ] 1.2 Compilar e instalar el APK de pruebas instrumentadas en CI y guardar las evidencias de ambas fases en el artefacto del run.
 
 ## 2. Runner reproducible y compatible con zizmor
 
 - [x] 2.1 Incorporar el código de la acción del pin registrado, su licencia y procedencia, junto con un bootstrap que instale dependencias desde el lockfile en el directorio real de la acción y propague fallos; verificar la carga de `@actions/core` y que la acción conserve todos sus inputs y valores predeterminados.
-- [ ] 2.2 Actualizar el workflow para preparar Node 24, invocar la acción propia mediante `$/`, conservar TCG y esperar los servicios `input` y `accessibility`, y registrar en la evidencia el SHA de origen; verificar que `zizmor` ya no informe `self-repository` ni se haya suprimido ninguna regla.
+- [ ] 2.2 Actualizar el workflow para preparar Node 24, invocar la acción propia mediante `$/`, conservar TCG y esperar los servicios `input` y `accessibility`, y registrar en la evidencia el SHA de origen; verificar que `zizmor` no informe `self-repository` ni se haya suprimido ninguna regla.
 
 ## 3. Validación de integración
 

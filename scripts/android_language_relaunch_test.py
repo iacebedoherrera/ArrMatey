@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Android app-language selection across a real process relaunch."""
+"""Verify app-language persistence through real Android process relaunches."""
 
 from __future__ import annotations
 
@@ -11,48 +11,28 @@ import subprocess
 import sys
 import time
 import uuid
-import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 
 PACKAGE = "com.dnfapps.arrmatey.dev"
 ACTIVITY = f"{PACKAGE}/com.dnfapps.arrmatey.MainActivity"
-LANGUAGE_CHOICES = ("System default", "Español (España)", "English")
-DEVICE_UI_XML = "/data/local/tmp/am05-language-relaunch-window.xml"
-UI_XML_DIAGNOSTIC_LIMIT = 240
+TEST_RUNNER = f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"
+TEST_CLASS = "com.dnfapps.arrmatey.AppLanguageRelaunchTest"
+SPANISH = "Español (España)"
+EVIDENCE_DIRECTORY = "files/am05-language-relaunch"
+SELECT_EVIDENCE = f"{EVIDENCE_DIRECTORY}/selectSpanish.json"
+VERIFY_EVIDENCE = f"{EVIDENCE_DIRECTORY}/verifyPersistedSpanish.json"
+INSTRUMENTATION_TIMEOUT_SECONDS = 420
+DIAGNOSTIC_LIMIT = 4_000
 
 
-class UiHierarchyError(RuntimeError):
-    pass
-
-
-class UiHierarchyUnavailableError(UiHierarchyError):
-    def __init__(self, diagnostic: str) -> None:
-        content = diagnostic.strip() or "<sin salida del volcado>"
-        self.content_excerpt = content[:UI_XML_DIAGNOSTIC_LIMIT]
-        if len(content) > UI_XML_DIAGNOSTIC_LIMIT:
-            self.content_excerpt += "…"
-        super().__init__(
-            f"la jerarquía UI todavía no está disponible: {self.content_excerpt!r}",
-        )
-
-
-class UiHierarchyParseError(UiHierarchyError):
-    def __init__(self, raw_xml: str, parse_error: ET.ParseError) -> None:
-        content = raw_xml.strip()
-        if not content:
-            content_excerpt = "<vacío>"
-        else:
-            content_excerpt = content[:UI_XML_DIAGNOSTIC_LIMIT]
-            if len(content) > UI_XML_DIAGNOSTIC_LIMIT:
-                content_excerpt += "…"
-
-        self.content_excerpt = content_excerpt
-        super().__init__(
-            f"la jerarquía UI no es XML válido ({parse_error}); "
-            f"contenido recibido: {content_excerpt!r}",
-        )
+def process_identity_from_stat(pid: str, stat: str) -> tuple[str, str]:
+    fields = stat[stat.rfind(")") + 2 :].split()
+    if len(fields) <= 19:
+        raise RuntimeError(f"El estado de /proc/{pid}/stat está incompleto")
+    return pid, fields[19]  # Linux proc field 22: process start time.
 
 
 class AndroidDevice:
@@ -94,190 +74,115 @@ class AndroidDevice:
             include_stderr=include_stderr,
         )
 
-    def dump_ui(self) -> ET.Element:
-        self.shell("rm", "-f", DEVICE_UI_XML)
-        try:
-            dump_output = self.shell(
-                "uiautomator",
-                "dump",
-                "--compressed",
-                DEVICE_UI_XML,
-                timeout=60,
-                include_stderr=True,
-            )
-        except RuntimeError as error:
-            if "failed (137)" not in str(error):
-                raise
-            logcat = self.shell("logcat", "-d", "-t", "200", check=False)
-            relevant_lines = [
-                line
-                for line in logcat.splitlines()
-                if any(marker in line for marker in ("AndroidRuntime", "StackOverflowError", "lowmemorykiller"))
-            ]
-            diagnostic = "\n".join(relevant_lines[-8:]) or "<sin errores relevantes en logcat>"
-            raise RuntimeError(
-                f"{error}; diagnóstico de logcat: {diagnostic[:UI_XML_DIAGNOSTIC_LIMIT]}",
-            ) from error
-        try:
-            self.shell("test", "-s", DEVICE_UI_XML)
-        except RuntimeError as error:
-            content = (dump_output or "").strip()[:UI_XML_DIAGNOSTIC_LIMIT] or "<vacío>"
-            lower_output = dump_output.lower()
-            if (
-                not dump_output.strip()
-                or "null root node" in lower_output
-                or "could not get idle state" in lower_output
-            ):
-                raise UiHierarchyUnavailableError(f"{dump_output}; {error}") from error
-            raise RuntimeError(
-                f"uiautomator no creó un volcado legible en {DEVICE_UI_XML}; "
-                f"salida del volcado: {content!r}; {error}",
-            ) from error
+    def run_instrumented_phase(self, phase: str, output_path: Path) -> str:
+        if phase not in {"selectSpanish", "verifyPersistedSpanish"}:
+            raise ValueError(f"Fase de instrumentation no permitida: {phase}")
 
-        raw_xml = self.adb("exec-out", "cat", DEVICE_UI_XML)
-        if raw_xml.lstrip().startswith("cat:"):
-            content = raw_xml.strip()[:UI_XML_DIAGNOSTIC_LIMIT]
-            if len(raw_xml.strip()) > UI_XML_DIAGNOSTIC_LIMIT:
-                content += "…"
-            raise RuntimeError(f"No se pudo leer el volcado UI de {DEVICE_UI_XML}: {content}")
-        try:
-            return ET.fromstring(raw_xml)
-        except ET.ParseError as error:
-            raise UiHierarchyParseError(raw_xml, error) from error
-
-    def screenshot(self, path: Path) -> None:
+        command = [
+            "adb",
+            "shell",
+            "am",
+            "instrument",
+            "-w",
+            "-r",
+            "-e",
+            "class",
+            f"{TEST_CLASS}#{phase}",
+            TEST_RUNNER,
+        ]
         result = subprocess.run(
-            ["adb", "exec-out", "screencap", "-p"],
-            check=True,
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=INSTRUMENTATION_TIMEOUT_SECONDS,
+        )
+        output = "\n".join(part.strip() for part in (result.stdout, result.stderr) if part.strip())
+        output_path.write_text(output + "\n", encoding="utf-8")
+
+        reported_test = re.search(
+            rf"INSTRUMENTATION_STATUS:\s*test={re.escape(phase)}(?:\s|$)",
+            output,
+        )
+        test_succeeded = "INSTRUMENTATION_STATUS_CODE: 0" in output
+        instrumentation_succeeded = "INSTRUMENTATION_CODE: -1" in output
+        if (
+            result.returncode != 0
+            or not reported_test
+            or not test_succeeded
+            or not instrumentation_succeeded
+            or "FAILURES!!!" in output
+        ):
+            excerpt = output[-DIAGNOSTIC_LIMIT:] or "<sin salida de instrumentation>"
+            raise RuntimeError(
+                f"La fase instrumentada {phase} no terminó correctamente "
+                f"(adb exit {result.returncode}); salida: {excerpt}"
+            )
+        return output
+
+    def read_app_evidence(self, relative_path: str) -> dict[str, Any]:
+        raw = self.adb(
+            "exec-out",
+            "run-as",
+            PACKAGE,
+            "cat",
+            relative_path,
+            timeout=30,
+        )
+        try:
+            evidence = json.loads(raw)
+        except json.JSONDecodeError as error:
+            raise RuntimeError(
+                f"La evidencia privada {relative_path} no es JSON válido: "
+                f"{raw[:DIAGNOSTIC_LIMIT]!r}"
+            ) from error
+        if not isinstance(evidence, dict):
+            raise RuntimeError(f"La evidencia privada {relative_path} no es un objeto JSON")
+        return evidence
+
+    def read_app_file_bytes(self, relative_path: str) -> bytes:
+        result = subprocess.run(
+            ["adb", "exec-out", "run-as", PACKAGE, "cat", relative_path],
+            check=False,
             capture_output=True,
             timeout=30,
         )
-        path.write_bytes(result.stdout)
+        if result.returncode:
+            diagnostic = result.stderr.decode("utf-8", errors="replace").strip()
+            raise RuntimeError(
+                f"No se pudo recuperar el archivo privado {relative_path} "
+                f"({result.returncode}): {diagnostic or '<sin stderr>'}"
+            )
+        if not result.stdout:
+            raise RuntimeError(f"El archivo privado {relative_path} está vacío")
+        return result.stdout
 
-
-def visible_strings(root: ET.Element) -> set[str]:
-    return {
-        value.strip()
-        for node in root.iter()
-        for value in (node.attrib.get("text", ""), node.attrib.get("content-desc", ""))
-        if value.strip()
-    }
-
-
-def try_dump_ui(device: AndroidDevice) -> tuple[ET.Element | None, UiHierarchyError | None]:
+def evidence_identity(evidence: dict[str, Any], phase: str) -> tuple[str, str]:
+    if evidence.get("phase") != phase:
+        raise RuntimeError(
+            f"La evidencia Android tiene fase {evidence.get('phase')!r}; se esperaba {phase!r}"
+        )
     try:
-        return device.dump_ui(), None
-    except UiHierarchyError as error:
-        return None, error
+        pid = str(int(evidence["pid"]))
+        start_time_ticks = str(int(evidence["start_time_ticks"]))
+    except (KeyError, TypeError, ValueError) as error:
+        raise RuntimeError(f"La evidencia {phase} no contiene identidad válida del proceso") from error
+    if int(pid) <= 0 or int(start_time_ticks) <= 0:
+        raise RuntimeError(f"La evidencia {phase} contiene identidad de proceso no válida")
+    return pid, start_time_ticks
 
 
-def last_hierarchy_diagnostic(error: UiHierarchyError | None) -> str:
-    if error is None:
-        return ""
-    return f"; último error de jerarquía: {error}"
-
-
-def label_is_visible(root: ET.Element, label: str) -> bool:
-    return any(label == value or label in value for value in visible_strings(root))
-
-
-def all_choices_visible(root: ET.Element) -> bool:
-    labels = visible_strings(root)
-    return all(any(choice == value or choice in value for value in labels) for choice in LANGUAGE_CHOICES)
-
-
-def bounds(node: ET.Element) -> tuple[int, int, int, int] | None:
-    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
-    return tuple(map(int, match.groups())) if match else None
-
-
-def tap_label(device: AndroidDevice, label: str, timeout: float = 25) -> ET.Element:
-    deadline = time.monotonic() + timeout
-    last_root: ET.Element | None = None
-    last_hierarchy_error: UiHierarchyError | None = None
-    while time.monotonic() < deadline:
-        root, hierarchy_error = try_dump_ui(device)
-        if hierarchy_error is not None:
-            last_hierarchy_error = hierarchy_error
-            time.sleep(0.5)
-            continue
-        assert root is not None
-        last_root = root
-        parent_by_id = {id(child): parent for parent in root.iter() for child in parent}
-        candidates: list[tuple[int, int, int, tuple[int, int, int, int]]] = []
-
-        for node in root.iter():
-            text = node.attrib.get("text", "").strip()
-            description = node.attrib.get("content-desc", "").strip()
-            if label not in (text, description):
-                continue
-
-            clickable = node
-            while clickable.attrib.get("clickable") != "true" and id(clickable) in parent_by_id:
-                clickable = parent_by_id[id(clickable)]
-            if clickable.attrib.get("clickable") != "true":
-                clickable = node
-
-            click_bounds = bounds(clickable) or bounds(node)
-            if click_bounds is None:
-                continue
-
-            subtree_strings = visible_strings(clickable)
-            match_rank = 0 if text == label or description == label else 1
-            area = (click_bounds[2] - click_bounds[0]) * (click_bounds[3] - click_bounds[1])
-            candidates.append((len(subtree_strings), match_rank, area, click_bounds))
-
-        if candidates:
-            _, _, _, (left, top, right, bottom) = min(candidates)
-            if right > left and bottom > top:
-                device.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-                return root
-
-        # A device may expose a combined Compose semantics label instead of
-        # separate text nodes. Tap the matching combined node's bounds.
-        if last_root is not None:
-            for node in last_root.iter():
-                combined = " ".join((node.attrib.get("text", ""), node.attrib.get("content-desc", "")))
-                click_bounds = bounds(node)
-                if label in combined and click_bounds:
-                    left, top, right, bottom = click_bounds
-                    device.shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-                    return root
-        device.shell("input", "swipe", "540", "1550", "540", "650", "350")
-        time.sleep(0.5)
-
-    strings = sorted(visible_strings(last_root)) if last_root is not None else []
-    raise AssertionError(
-        f"No se encontró el control Android {label!r}; visibles: {strings}"
-        f"{last_hierarchy_diagnostic(last_hierarchy_error)}",
-    )
-
-
-def wait_for(
-    device: AndroidDevice,
-    predicate,
-    description: str,
-    timeout: float = 45,
-) -> ET.Element:
-    deadline = time.monotonic() + timeout
-    last_root: ET.Element | None = None
-    last_hierarchy_error: UiHierarchyError | None = None
-    while time.monotonic() < deadline:
-        root, hierarchy_error = try_dump_ui(device)
-        if hierarchy_error is not None:
-            last_hierarchy_error = hierarchy_error
-            time.sleep(0.75)
-            continue
-        assert root is not None
-        last_root = root
-        if predicate(last_root):
-            return last_root
-        time.sleep(0.75)
-    strings = sorted(visible_strings(last_root)) if last_root is not None else []
-    raise AssertionError(
-        f"Tiempo agotado esperando {description}; visibles: {strings}"
-        f"{last_hierarchy_diagnostic(last_hierarchy_error)}",
-    )
+def validate_language_evidence(evidence: dict[str, Any], phase: str) -> tuple[str, str]:
+    identity = evidence_identity(evidence, phase)
+    if evidence.get("selected_language") != SPANISH:
+        raise AssertionError(
+            f"La fase {phase} no confirmó {SPANISH!r}: "
+            f"{evidence.get('selected_language')!r}"
+        )
+    labels = evidence.get("visible_labels")
+    if not isinstance(labels, list) or not any(SPANISH in str(label) for label in labels):
+        raise AssertionError(f"La fase {phase} no guardó la etiqueta visible {SPANISH!r}")
+    return identity
 
 
 def app_process_identity(device: AndroidDevice) -> tuple[str, str] | None:
@@ -286,8 +191,7 @@ def app_process_identity(device: AndroidDevice) -> tuple[str, str] | None:
         return None
     pid = output.split()[0]
     stat = device.shell("cat", f"/proc/{pid}/stat")
-    fields = stat[stat.rfind(")") + 2 :].split()
-    return pid, fields[19]  # Linux proc field 22: process start time.
+    return process_identity_from_stat(pid, stat)
 
 
 def wait_for_process(device: AndroidDevice, should_exist: bool, timeout: float = 30):
@@ -302,76 +206,14 @@ def wait_for_process(device: AndroidDevice, should_exist: bool, timeout: float =
     raise AssertionError(f"The ArrMatey process did not become {state}; last identity: {last_identity}")
 
 
-def settings_language_row_labels(root: ET.Element, value: str) -> set[str]:
-    parent_by_id = {id(child): parent for parent in root.iter() for child in parent}
-    label_nodes = [
-        node
-        for node in root.iter()
-        if "App language" in node.attrib.get("text", "")
-        or "App language" in node.attrib.get("content-desc", "")
-    ]
-    value_nodes = [
-        node
-        for node in root.iter()
-        if value in node.attrib.get("text", "") or value in node.attrib.get("content-desc", "")
-    ]
-
-    def ancestors(node: ET.Element) -> list[ET.Element]:
-        result = [node]
-        while id(result[-1]) in parent_by_id:
-            result.append(parent_by_id[id(result[-1])])
-        return result
-
-    common_ancestors = {
-        id(node): node
-        for label_node in label_nodes
-        for value_node in value_nodes
-        for node in ancestors(label_node)
-        if any(node is value_ancestor for value_ancestor in ancestors(value_node))
-    }
-    if common_ancestors:
-        return visible_strings(min(common_ancestors.values(), key=lambda node: len(visible_strings(node))))
-    return set()
-
-
-def app_language_is_selected(root: ET.Element, value: str) -> bool:
-    row = " ".join(settings_language_row_labels(root, value))
-    return "App language" in row and value in row
-
-
-def navigate_to_language_row(device: AndroidDevice) -> ET.Element:
-    wait_for(device, lambda item: label_is_visible(item, "Open navigation menu"), "el menú de navegación")
-    tap_label(device, "Open navigation menu")
-    wait_for(device, lambda item: label_is_visible(item, "Settings"), "Ajustes en el menú")
-    tap_label(device, "Settings")
-    wait_for(device, lambda item: label_is_visible(item, "User Interface"), "Interfaz de usuario")
-    tap_label(device, "User Interface")
-
-    def visible_app_language(item: ET.Element) -> bool:
-        return label_is_visible(item, "App language")
-
-    deadline = time.monotonic() + 30
-    last_hierarchy_error: UiHierarchyError | None = None
-    while time.monotonic() < deadline:
-        root, hierarchy_error = try_dump_ui(device)
-        if hierarchy_error is not None:
-            last_hierarchy_error = hierarchy_error
-            time.sleep(0.5)
-            continue
-        assert root is not None
-        if visible_app_language(root):
-            return root
-        device.shell("input", "swipe", "540", "1550", "540", "650", "350")
-        time.sleep(0.5)
-    raise AssertionError(
-        "No se encontró App language en Ajustes > User Interface"
-        f"{last_hierarchy_diagnostic(last_hierarchy_error)}",
-    )
+def serializable_identity(identity: tuple[str, str]) -> dict[str, str]:
+    return {"pid": identity[0], "start_time_ticks": identity[1]}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apk", type=Path, required=True)
+    parser.add_argument("--test-apk", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--apk-source-sha", default="")
@@ -383,7 +225,7 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     run_kind = "github-actions" if args.ci_run_id else "local-emulator"
     test_run_id = args.ci_run_id or str(uuid.uuid4())
-    result = {
+    result: dict[str, Any] = {
         "test": "android-app-language-process-relaunch",
         "run_kind": run_kind,
         "test_run_id": test_run_id,
@@ -392,8 +234,9 @@ def main() -> int:
         "apk_source_sha": args.apk_source_sha or args.source_sha,
         "apk_source_run_id": args.apk_source_run_id,
         "apk_sha256": hashlib.sha256(args.apk.read_bytes()).hexdigest(),
+        "test_apk_sha256": hashlib.sha256(args.test_apk.read_bytes()).hexdigest(),
         "package": PACKAGE,
-        "language": "Español (España)",
+        "language": SPANISH,
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "passed": False,
     }
@@ -402,74 +245,57 @@ def main() -> int:
     try:
         device.adb("wait-for-device", timeout=180)
         device.adb("install", "-r", str(args.apk.resolve()), timeout=180)
+        device.adb("install", "-r", str(args.test_apk.resolve()), timeout=180)
         device.shell("pm", "clear", PACKAGE)
         device.shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS", check=False)
-        device.adb("shell", "am", "start", "-W", "-n", ACTIVITY, timeout=90)
 
-        first_screen = wait_for(
-            device,
-            lambda root: label_is_visible(root, "Skip") or label_is_visible(root, "Open navigation menu"),
-            "la pantalla inicial o el inicio de la aplicación",
-            timeout=90,
+        device.run_instrumented_phase(
+            "selectSpanish",
+            args.output_dir / "select-spanish-instrumentation.txt",
         )
-        if label_is_visible(first_screen, "Skip"):
-            tap_label(device, "Skip")
-            wait_for(
-                device,
-                lambda root: label_is_visible(root, "Open navigation menu"),
-                "la pantalla principal después del onboarding",
-                timeout=90,
-            )
+        selected = device.read_app_evidence(SELECT_EVIDENCE)
+        selection_identity = validate_language_evidence(selected, "selectSpanish")
+        result["selection_before_relaunch"] = selected
+        result["process_during_selection"] = serializable_identity(selection_identity)
+        before_screenshot = device.read_app_file_bytes(
+            f"{EVIDENCE_DIRECTORY}/selectSpanish.png",
+        )
+        if not before_screenshot.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise RuntimeError("La fase selectSpanish no guardó un PNG válido")
+        (args.output_dir / "before-relaunch-settings.png").write_bytes(before_screenshot)
 
-        navigate_to_language_row(device)
-        tap_label(device, "App language")
-        wait_for(device, all_choices_visible, "las opciones del selector de idioma")
-        tap_label(device, "Español (España)")
-
-        def spanish_selected(item: ET.Element) -> bool:
-            return app_language_is_selected(item, "Español (España)") and not all_choices_visible(item)
-
-        selected = wait_for(device, spanish_selected, "Español (España) seleccionado en Ajustes")
-        before_identity = app_process_identity(device)
+        # Start ArrMatey outside instrumentation so the coordinator can prove
+        # that this real process disappears after force-stop.
+        device.adb("shell", "am", "start", "-W", "-n", ACTIVITY, timeout=90)
+        before_identity = wait_for_process(device, should_exist=True)
         if before_identity is None:
             raise AssertionError("La app no tenía un proceso activo antes del cierre")
-        device.screenshot(args.output_dir / "before-relaunch-settings.png")
-        ET.ElementTree(selected).write(
-            args.output_dir / "before-relaunch-settings.xml",
-            encoding="utf-8",
-            xml_declaration=True,
-        )
-        result["selection_before_relaunch"] = sorted(settings_language_row_labels(selected, "Español (España)"))
-        result["process_before_relaunch"] = {
-            "pid": before_identity[0],
-            "start_time_ticks": before_identity[1],
-        }
-
+        result["process_before_relaunch"] = serializable_identity(before_identity)
         device.shell("am", "force-stop", PACKAGE)
-        if wait_for_process(device, should_exist=False) is not None:
+        stopped_identity = wait_for_process(device, should_exist=False)
+        if stopped_identity is not None:
             raise AssertionError("El proceso seguía activo después de force-stop")
-        device.adb("shell", "am", "start", "-W", "-n", ACTIVITY, timeout=90)
-        after_identity = wait_for_process(device, should_exist=True)
-        if after_identity == before_identity:
-            raise AssertionError("La app no inició un proceso nuevo tras force-stop")
-        result["process_after_relaunch"] = {
-            "pid": after_identity[0],
-            "start_time_ticks": after_identity[1],
-        }
+        result["process_stopped"] = True
 
-        restored = navigate_to_language_row(device)
-
-        def persisted(item: ET.Element) -> bool:
-            return app_language_is_selected(item, "Español (España)") and not all_choices_visible(item)
-
-        restored = wait_for(device, persisted, "el idioma guardado después del relanzamiento")
-        result["selection_after_relaunch"] = sorted(settings_language_row_labels(restored, "Español (España)"))
-        device.screenshot(args.output_dir / "after-relaunch-settings.png")
-        ET.ElementTree(restored).write(
-            args.output_dir / "after-relaunch-settings.xml",
-            encoding="utf-8",
-            xml_declaration=True,
+        device.run_instrumented_phase(
+            "verifyPersistedSpanish",
+            args.output_dir / "verify-persisted-spanish-instrumentation.txt",
         )
+        restored = device.read_app_evidence(VERIFY_EVIDENCE)
+        after_identity = validate_language_evidence(restored, "verifyPersistedSpanish")
+        if after_identity == before_identity:
+            raise AssertionError("La fase posterior reutilizó el proceso detenido")
+        if after_identity == selection_identity:
+            raise AssertionError("La app conservó el proceso que seleccionó el idioma")
+        result["selection_after_relaunch"] = restored
+        result["process_after_relaunch"] = serializable_identity(after_identity)
+        after_screenshot = device.read_app_file_bytes(
+            f"{EVIDENCE_DIRECTORY}/verifyPersistedSpanish.png",
+        )
+        if not after_screenshot.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise RuntimeError("La fase verifyPersistedSpanish no guardó un PNG válido")
+        (args.output_dir / "after-relaunch-settings.png").write_bytes(after_screenshot)
+
         result["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
         result["passed"] = True
         (args.output_dir / "result.json").write_text(
