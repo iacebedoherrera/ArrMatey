@@ -22,6 +22,7 @@ jobs:
       pull-requests: read
     outputs:
       composeApp: ${{ steps.filter.outputs.composeApp }}
+      fcmPrototype: ${{ steps.filter.outputs.fcmPrototype }}
       shared: ${{ steps.filter.outputs.shared }}
     steps:
       - name: Checkout code
@@ -36,6 +37,8 @@ jobs:
           filters: |
             composeApp:
               - 'composeApp/**'
+            fcmPrototype:
+              - 'fcmPrototype/**'
             shared:
               - 'shared/**'
               - 'networking/**'
@@ -50,7 +53,7 @@ jobs:
   check-and-build:
     name: Lint, Test, and Build Android
     needs: changes
-    if: ${{ needs.changes.outputs.composeApp == 'true' || needs.changes.outputs.shared == 'true' || github.event_name != 'pull_request' }}
+    if: ${{ needs.changes.outputs.composeApp == 'true' || needs.changes.outputs.fcmPrototype == 'true' || needs.changes.outputs.shared == 'true' || github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -99,6 +102,12 @@ jobs:
           :composeApp:testDebugUnitTest
           :composeApp:assembleDebug --continue
 
+      - name: Run FCM Prototype Tests and Build Debug APK
+        if: ${{ needs.changes.outputs.fcmPrototype == 'true' }}
+        run: >
+          ./gradlew :fcmPrototype:testDebugUnitTest
+          :fcmPrototype:assembleDebug --continue
+
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -110,7 +119,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-debug
-          path: composeApp/build/outputs/apk/debug/composeApp-debug.apk
+          path: |
+            composeApp/build/outputs/apk/debug/composeApp-debug.apk
+            fcmPrototype/build/outputs/apk/debug/fcmPrototype-debug.apk
 
   android-status:
     name: Android Status Check
