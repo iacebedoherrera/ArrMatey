@@ -1,0 +1,124 @@
+name: Firebase App Distribution (release)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Notas visibles para los testers"
+        required: true
+        type: string
+        default: "ArrMatey test build"
+
+permissions: {}
+
+jobs:
+  distribute:
+    name: Build, sign, and distribute release APK
+    if: github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-latest
+    environment: arrmatey-firebase-release
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout custom branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: custom
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Prepare temporary release signing files
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib, re
+          values = {
+              "ANDROID_KEYSTORE_BASE64": os.environ.get("ANDROID_KEYSTORE_BASE64", ""),
+              "ANDROID_STORE_PASSWORD": os.environ.get("ANDROID_STORE_PASSWORD", ""),
+              "ANDROID_KEY_ALIAS": os.environ.get("ANDROID_KEY_ALIAS", ""),
+              "ANDROID_KEY_PASSWORD": os.environ.get("ANDROID_KEY_PASSWORD", ""),
+          }
+          missing = [key for key, value in values.items() if not value]
+          if missing:
+              raise SystemExit("Missing required environment secrets: " + ", ".join(missing))
+          try:
+              keystore = base64.b64decode(values["ANDROID_KEYSTORE_BASE64"], validate=True)
+          except Exception as exc:
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid base64") from exc
+          if len(keystore) < 100:
+              raise SystemExit("Decoded keystore is unexpectedly small; refusing to build")
+          key_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "arrmatey-release.jks"
+          key_path.write_bytes(keystore)
+          key_path.chmod(0o600)
+          def prop(value):
+              return (value.replace("\\", "\\\\").replace("\n", "\\n")
+                      .replace("\r", "\\r").replace("\t", "\\t")
+                      .replace("=", "\\=").replace(":", "\\:")
+                      .replace("#", "\\#").replace("!", "\\!"))
+          props = pathlib.Path("keystore.properties")
+          props.write_text("\n".join([
+              "storeFile=" + prop(str(key_path)),
+              "storePassword=" + prop(values["ANDROID_STORE_PASSWORD"]),
+              "keyAlias=" + prop(values["ANDROID_KEY_ALIAS"]),
+              "keyPassword=" + prop(values["ANDROID_KEY_PASSWORD"]),
+              "",
+          ]))
+          props.chmod(0o600)
+          PY
+
+      - name: Build release APK
+        run: ./gradlew --no-daemon :composeApp:assembleRelease
+
+      - name: Verify release package and signature
+        run: |
+          APK="composeApp/build/outputs/apk/release/composeApp-release.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='io.github.iacebedoherrera.arrmatey'"
+
+      - name: Create temporary Firebase service-account file
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON", "")
+          if not raw:
+              raise SystemExit("Missing FIREBASE_SERVICE_ACCOUNT_JSON environment secret")
+          data = json.loads(raw)
+          if data.get("type") != "service_account" or not data.get("private_key"):
+              raise SystemExit("Firebase credential secret is not a service-account JSON")
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "firebase-service-account.json"
+          path.write_text(raw)
+          path.chmod(0o600)
+          print("Firebase service-account file prepared (contents withheld).")
+          PY
+
+      - name: Distribute to Firebase App Distribution
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          test -n "$FIREBASE_APP_ID" || { echo "Set FIREBASE_APP_ID in the arrmatey-firebase-release environment."; exit 1; }
+          test -n "$FIREBASE_TESTER_GROUPS" || { echo "Set FIREBASE_TESTER_GROUPS in the arrmatey-firebase-release environment."; exit 1; }
+          npx --yes firebase-tools@13.35.1 appdistribution:distribute composeApp/build/outputs/apk/release/composeApp-release.apk \
+            --app "$FIREBASE_APP_ID" \
+            --groups "$FIREBASE_TESTER_GROUPS" \
+            --release-notes "$RELEASE_NOTES"
+
+      - name: Remove temporary signing and Firebase files
+        if: always()
+        run: |
+          rm -f keystore.properties "$RUNNER_TEMP/arrmatey-release.jks" "$RUNNER_TEMP/firebase-service-account.json"
