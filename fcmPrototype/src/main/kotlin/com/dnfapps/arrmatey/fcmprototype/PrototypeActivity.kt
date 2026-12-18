@@ -51,7 +51,7 @@ class PrototypeActivity : Activity() {
             tokenView =
                 TextView(this@PrototypeActivity).apply {
                     text = "Obteniendo token…"
-                    textIsSelectable = true
+                    setTextIsSelectable(true)
                 }
             addView(tokenView, matchWidthWrapHeight())
             statusView =
