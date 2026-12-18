@@ -28,7 +28,7 @@ Añade como **environment secrets**:
 - `ANDROID_KEY_PASSWORD`: contraseña de la clave.
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: contenido íntegro de la clave JSON de la cuenta de servicio.
 
-Conserva una copia maestra del keystore y sus contraseñas en un gestor seguro, fuera del repositorio. Desde Fedora u otro equipo GNU/Linux, puedes generar localmente una representación base64 sin salto de línea con `base64 -w 0 /ruta/segura/keystore.jks`; pega la salida directamente en el formulario del secreto de GitHub. No la guardes en el repositorio, en artefactos, en el LXC ni en logs o mensajes. No incluyas secretos en argumentos de comandos. Comprueba que el keystore es correcto y que tienes una copia de respaldo segura: perderlo impide actualizar instalaciones firmadas con esa clave. No subas el keystore a Firebase.
+Conserva una copia maestra del keystore y sus contraseñas en un gestor seguro, fuera del repositorio. En sistemas Linux, puedes generar localmente una representación base64 sin salto de línea con `base64 -w 0 /ruta/segura/keystore.jks`; pega la salida directamente en el formulario del secreto de GitHub. No la guardes en el repositorio, artefactos, archivos temporales de compilación ni logs o mensajes. No incluyas secretos en argumentos de comandos. Comprueba que el keystore es correcto y que tienes una copia de respaldo segura: perderlo impide actualizar instalaciones firmadas con esa clave. No subas el keystore a Firebase.
 
 Añade como **environment variables**:
 
