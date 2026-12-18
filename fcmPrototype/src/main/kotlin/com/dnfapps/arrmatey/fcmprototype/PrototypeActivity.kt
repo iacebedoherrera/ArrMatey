@@ -36,21 +36,21 @@ class PrototypeActivity : Activity() {
             setPadding(32, 32, 32, 32)
             addView(
                 TextView(this@PrototypeActivity).apply {
-                    text = "Prototipo FCM aislado · com.dnfapps.arrmatey.fcmprototype"
+                    text = "Isolated FCM prototype · com.dnfapps.arrmatey.fcmprototype"
                     textSize = 18f
                 },
                 matchWidthWrapHeight(),
             )
             addView(
                 TextView(this@PrototypeActivity).apply {
-                    text = "Token de registro (solo visible en esta pantalla):"
+                    text = "Registration token (visible only on this screen):"
                     setPadding(0, 24, 0, 8)
                 },
                 matchWidthWrapHeight(),
             )
             tokenView =
                 TextView(this@PrototypeActivity).apply {
-                    text = "Obteniendo token…"
+                    text = "Retrieving token…"
                     setTextIsSelectable(true)
                 }
             addView(tokenView, matchWidthWrapHeight())
@@ -61,7 +61,7 @@ class PrototypeActivity : Activity() {
             addView(statusView, matchWidthWrapHeight())
             copyButton =
                 Button(this@PrototypeActivity).apply {
-                    text = "Copiar token"
+                    text = "Copy token"
                     isEnabled = false
                     setOnClickListener { copyToken() }
                 }
@@ -73,29 +73,29 @@ class PrototypeActivity : Activity() {
             FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { token ->
                     if (token.isBlank()) {
-                        statusView.text = "Firebase no devolvió un token. Revisa la configuración local."
+                        statusView.text = "Firebase returned no token. Check the local configuration."
                         return@addOnSuccessListener
                     }
                     tokenView.text = token
-                    statusView.text = "Token disponible. No se registra en logs."
+                    statusView.text = "Token available. It is not logged."
                     copyButton.isEnabled = true
                 }
                 .addOnFailureListener {
-                    tokenView.text = "Token no disponible"
-                    statusView.text = "No se pudo obtener el token. Revisa google-services.json y Firebase local."
+                    tokenView.text = "Token unavailable"
+                    statusView.text = "Could not retrieve the token. Check google-services.json and the local Firebase setup."
                 }
         } catch (_: IllegalStateException) {
-            tokenView.text = "Token no disponible"
-            statusView.text = "Firebase no está configurado. Añade google-services.json local al módulo."
+            tokenView.text = "Token unavailable"
+            statusView.text = "Firebase is not configured. Add a local google-services.json to the module."
         }
     }
 
     private fun copyToken() {
         val token = tokenView.text.toString()
-        if (token.isBlank() || token == "Token no disponible") return
+        if (token.isBlank() || token == "Token unavailable") return
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("FCM test token", token))
-        Toast.makeText(this, "Token copiado al portapapeles local", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Token copied to the local clipboard", Toast.LENGTH_SHORT).show()
     }
 
     private fun createNotificationChannel() {
