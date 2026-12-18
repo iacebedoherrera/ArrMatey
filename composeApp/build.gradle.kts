@@ -76,7 +76,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.dnfapps.arrmatey"
+        applicationId = "io.github.iacebedoherrera.arrmatey"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk =
             libs.versions.android.minSdk
