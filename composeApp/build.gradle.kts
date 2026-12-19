@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.aboutLibraries)
+    alias(libs.plugins.googleServices)
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -156,6 +157,12 @@ android {
     }
 }
 
+// This Firebase project has only the release application registered. The debug
+// variant uses the distinct ".dev" applicationId and has no Firebase config.
+tasks.matching { it.name == "processDebugGoogleServices" }.configureEach {
+    enabled = false
+}
+
 dependencies {
     implementation(projects.shared)
 
@@ -210,6 +217,7 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
+    implementation(libs.firebase.messaging)
 
     debugImplementation(compose.uiTooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

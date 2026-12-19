@@ -1,5 +1,6 @@
 package com.dnfapps.arrmatey.ui.components.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -40,6 +41,7 @@ fun AboutCard(
     onGitHubClick: () -> Unit,
     onDonateClick: () -> Unit,
     onLibrariesClick: () -> Unit,
+    onVersionClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -77,6 +79,7 @@ fun AboutCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.clickable(onClick = onVersionClick),
                 )
             }
 
