@@ -12,7 +12,7 @@ El flujo manual está en `.github/workflows/firebase-app-distribution.yml`. Se e
 
 ### 1. Firebase
 
-1. En Firebase Console, selecciona un proyecto que administres y registra una app Android cuyo nombre de paquete coincida exactamente con el `applicationId` release configurado en el proyecto. No se necesita añadir `google-services.json` para App Distribution: esta configuración de distribución no integra el Firebase SDK.
+1. En Firebase Console, selecciona el proyecto y registra la app Android cuyo nombre de paquete coincide con el `applicationId` release. App Distribution por sí solo no necesita `google-services.json`; la app ArrMatey ahora integra Firebase Messaging, así que el build release sí requiere el archivo de configuración de esa app.
 2. Abre **App Distribution**, crea un grupo de testers y añade las cuentas Google que recibirán las builds. Copia el **App ID** de Firebase (formato `1:...`).
 3. En Google Cloud IAM del mismo proyecto, crea una cuenta de servicio dedicada y asígnale solo el rol necesario para distribuir con Firebase App Distribution (por ejemplo, `Firebase App Distribution Admin`, `roles/firebaseappdistro.admin`). Genera una clave JSON y guárdala en un gestor seguro. No la añadas al repositorio ni la compartas en mensajes.
 
@@ -27,6 +27,7 @@ Añade como **environment secrets**:
 - `ANDROID_KEY_ALIAS`: alias exacto de la clave de firma.
 - `ANDROID_KEY_PASSWORD`: contraseña de la clave.
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: contenido íntegro de la clave JSON de la cuenta de servicio.
+- `GOOGLE_SERVICES_JSON`: contenido íntegro de `google-services.json` descargado para el package de release. El workflow valida el package y crea el archivo temporalmente en el runner; nunca lo versiona ni imprime su contenido.
 
 Conserva una copia maestra del keystore y sus contraseñas en un gestor seguro, fuera del repositorio. En sistemas Linux, puedes generar localmente una representación base64 sin salto de línea con `base64 -w 0 /ruta/segura/keystore.jks`; pega la salida directamente en el formulario del secreto de GitHub. No la guardes en el repositorio, artefactos, archivos temporales de compilación ni logs o mensajes. No incluyas secretos en argumentos de comandos. Comprueba que el keystore es correcto y que tienes una copia de respaldo segura: perderlo impide actualizar instalaciones firmadas con esa clave. No subas el keystore a Firebase.
 
@@ -46,4 +47,4 @@ Añade como **environment variables**:
 
 - El artefacto habitual de CI `app-debug` es una build **debug** y no sustituye a la release distribuida por este workflow.
 - Firebase App Distribution no cobra por distribuir builds de prueba; requiere una cuenta Google y un proyecto Firebase. Otros servicios de Google Cloud/Firebase que se habiliten pueden tener coste. Consulta las condiciones y cuotas actuales antes de activar otros productos.
-- El workflow no se ejecuta en pull requests, usa permisos mínimos (`contents: read`), limita la ejecución a `custom`, obtiene los secretos mediante el environment, fija las acciones externas a SHA, valida firma e identificador de paquete y no necesita `google-services.json`. El runner se elimina al terminar; eso no sustituye la custodia segura de las claves maestras.
+- El workflow no se ejecuta en pull requests, usa permisos mínimos (`contents: read`), limita la ejecución a `custom`, obtiene los secretos mediante el environment, fija las acciones externas a SHA, valida firma e identificador de paquete y usa el secret `GOOGLE_SERVICES_JSON` para Firebase Messaging. El runner se elimina al terminar; eso no sustituye la custodia segura de las claves maestras.
