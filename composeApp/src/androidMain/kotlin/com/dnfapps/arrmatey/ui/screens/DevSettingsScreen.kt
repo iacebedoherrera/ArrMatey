@@ -1,7 +1,10 @@
 package com.dnfapps.arrmatey.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +24,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -32,11 +36,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +62,7 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ContainerCard
 import com.dnfapps.arrmatey.ui.components.DropdownPicker
 import com.dnfapps.arrmatey.utils.mokoString
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -74,6 +83,17 @@ fun DevSettingsScreen(
     onBack: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    var fcmToken by remember { mutableStateOf<String?>(null) }
+    var isLoadingFcmToken by remember { mutableStateOf(false) }
+    var fcmTokenError by remember { mutableStateOf(false) }
+    var isScreenActive by remember { mutableStateOf(true) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            isScreenActive = false
+            fcmToken = null
+        }
+    }
 
     val showInfoCardMap by preferenceStore.showInfoCards.collectAsStateWithLifecycle(emptyMap())
     val logLevel by preferenceStore.httpLogLevel.collectAsStateWithLifecycle(LoggerLevel.Headers)
@@ -141,6 +161,82 @@ fun DevSettingsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
             ) {
+                ContainerCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Firebase Cloud Messaging", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Retrieve this installation's registration token only when needed. " +
+                                "The token is not saved or sent by this screen. Clear it from your clipboard after use.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (fcmToken != null) {
+                            SelectionContainer {
+                                Text(
+                                    text = fcmToken.orEmpty(),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                )
+                            }
+                        }
+                        if (fcmTokenError) {
+                            Text(
+                                "Could not retrieve an FCM token. Check Firebase setup and try again.",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                enabled = !isLoadingFcmToken,
+                                onClick = {
+                                    fcmToken = null
+                                    fcmTokenError = false
+                                    isLoadingFcmToken = true
+                                    try {
+                                        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                                            if (isScreenActive) {
+                                                isLoadingFcmToken = false
+                                                if (task.isSuccessful && !task.result.isNullOrBlank()) {
+                                                    fcmToken = task.result
+                                                } else {
+                                                    fcmTokenError = true
+                                                }
+                                            }
+                                        }
+                                    } catch (_: Exception) {
+                                        isLoadingFcmToken = false
+                                        fcmTokenError = true
+                                    }
+                                },
+                            ) {
+                                Text(if (isLoadingFcmToken) "Retrieving…" else "Show FCM token")
+                            }
+                            if (fcmToken != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val clipboard =
+                                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        clipboard.setPrimaryClip(
+                                            ClipData.newPlainText("FCM registration token", fcmToken.orEmpty()),
+                                        )
+                                        Toast.makeText(
+                                            context,
+                                            "Copied. Clear the token from your clipboard after use.",
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    },
+                                ) {
+                                    Icon(Icons.Default.ContentCopy, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Copy")
+                                }
+                                TextButton(onClick = { fcmToken = null }) {
+                                    Text("Hide")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 ContainerCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         InstanceType.entries.forEach { instanceType ->

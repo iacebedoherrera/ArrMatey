@@ -42,6 +42,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -98,6 +99,7 @@ fun SettingsScreen(
     var showLibrariesSheet by remember { mutableStateOf(false) }
     var confirmShareLastLog by remember { mutableStateOf(false) }
     var showChangelogSheet by remember { mutableStateOf(false) }
+    var developerUnlockTaps by remember { mutableIntStateOf(0) }
 
     val localNetworkPermissionInfoDismissed by viewModel.localNetworkPermissionInfoDismissed.collectAsStateWithLifecycle()
     val localNetworkPermissionHandler = rememberLocalNetworkPermissionHandler()
@@ -267,6 +269,15 @@ fun SettingsScreen(
                     context.openLink(moko.getString(MR.strings.bmac_link))
                 },
                 onLibrariesClick = { showLibrariesSheet = true },
+                onVersionClick = {
+                    if (!isDebug()) {
+                        developerUnlockTaps += 1
+                        if (developerUnlockTaps >= 7) {
+                            developerUnlockTaps = 0
+                            onNavigateToDev()
+                        }
+                    }
+                },
                 modifier = Modifier.padding(top = 12.dp),
             )
 
