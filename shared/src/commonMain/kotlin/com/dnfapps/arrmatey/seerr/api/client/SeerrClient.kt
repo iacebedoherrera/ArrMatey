@@ -326,50 +326,42 @@ class SeerrClientImpl(
         skip: Int,
     ): NetworkResult<UserResponse> = get("user", mapOf("take" to take, "skip" to skip))
 
-    override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> =
-        get("discover/trending", mapOf("page" to page, "language" to language))
+    override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> = get("discover/trending", mapOf("page" to page, "language" to language))
 
-    override suspend fun getDiscoverMovies(page: Int, language: String): NetworkResult<DiscoverResponse> =
-        get("discover/movies", mapOf("page" to page, "language" to language))
+    override suspend fun getDiscoverMovies(page: Int, language: String): NetworkResult<DiscoverResponse> = get("discover/movies", mapOf("page" to page, "language" to language))
 
     override suspend fun getUpcomingMovies(
         page: Int,
         today: String,
         language: String,
-    ): NetworkResult<DiscoverResponse> =
-        get(
-            "discover/movies",
-            mapOf("page" to page, "primaryReleaseDateGte" to today, "language" to language),
-        )
+    ): NetworkResult<DiscoverResponse> = get(
+        "discover/movies",
+        mapOf("page" to page, "primaryReleaseDateGte" to today, "language" to language),
+    )
 
-    override suspend fun getDiscoverTv(page: Int, language: String): NetworkResult<DiscoverResponse> =
-        get("discover/tv", mapOf("page" to page, "language" to language))
+    override suspend fun getDiscoverTv(page: Int, language: String): NetworkResult<DiscoverResponse> = get("discover/tv", mapOf("page" to page, "language" to language))
 
     override suspend fun getUpcomingTv(
         page: Int,
         today: String,
         language: String,
-    ): NetworkResult<DiscoverResponse> =
-        get(
-            "discover/tv",
-            mapOf("page" to page, "firstAirDateGte" to today, "language" to language),
-        )
+    ): NetworkResult<DiscoverResponse> = get(
+        "discover/tv",
+        mapOf("page" to page, "firstAirDateGte" to today, "language" to language),
+    )
 
-    override suspend fun getMovieGenres(language: String): NetworkResult<List<Genre>> =
-        get("genres/movie", mapOf("language" to language))
+    override suspend fun getMovieGenres(language: String): NetworkResult<List<Genre>> = get("genres/movie", mapOf("language" to language))
 
-    override suspend fun getTvGenres(language: String): NetworkResult<List<Genre>> =
-        get("genres/tv", mapOf("language" to language))
+    override suspend fun getTvGenres(language: String): NetworkResult<List<Genre>> = get("genres/tv", mapOf("language" to language))
 
     override suspend fun search(
         query: String,
         page: Int,
         language: String,
-    ): NetworkResult<DiscoverResponse> =
-        get(
-            "search",
-            mapOf("query" to query.encodeURLQueryComponent(), "page" to page, "language" to language),
-        )
+    ): NetworkResult<DiscoverResponse> = get(
+        "search",
+        mapOf("query" to query.encodeURLQueryComponent(), "page" to page, "language" to language),
+    )
 
     override suspend fun getRequests(
         page: Int,
@@ -390,37 +382,29 @@ class SeerrClientImpl(
 
     override suspend fun createRequest(request: RequestMediaBody): NetworkResult<MediaRequest> = post("request", request)
 
-    override suspend fun getMovieDetails(tmdbId: Long, language: String): NetworkResult<MovieDetails> =
-        get("movie/$tmdbId", mapOf("language" to language))
+    override suspend fun getMovieDetails(tmdbId: Long, language: String): NetworkResult<MovieDetails> = get("movie/$tmdbId", mapOf("language" to language))
 
     override suspend fun getMovieRecommendations(
         movieId: Long,
         page: Int,
         language: String,
-    ): NetworkResult<DiscoverResponse> =
-        get("movie/$movieId/recommendations", mapOf("page" to page, "language" to language))
+    ): NetworkResult<DiscoverResponse> = get("movie/$movieId/recommendations", mapOf("page" to page, "language" to language))
 
-    override suspend fun getMovieSimilar(movieId: Long, page: Int, language: String): NetworkResult<DiscoverResponse> =
-        get("movie/$movieId/similar", mapOf("page" to page, "language" to language))
+    override suspend fun getMovieSimilar(movieId: Long, page: Int, language: String): NetworkResult<DiscoverResponse> = get("movie/$movieId/similar", mapOf("page" to page, "language" to language))
 
-    override suspend fun getTvDetails(tmdbId: Long, language: String): NetworkResult<TvDetails> =
-        get("tv/$tmdbId", mapOf("language" to language))
+    override suspend fun getTvDetails(tmdbId: Long, language: String): NetworkResult<TvDetails> = get("tv/$tmdbId", mapOf("language" to language))
 
     override suspend fun getTvRecommendations(
         seriesId: Long,
         page: Int,
         language: String,
-    ): NetworkResult<DiscoverResponse> =
-        get("tv/$seriesId/recommendations", mapOf("page" to page, "language" to language))
+    ): NetworkResult<DiscoverResponse> = get("tv/$seriesId/recommendations", mapOf("page" to page, "language" to language))
 
-    override suspend fun getTvSimilar(seriesId: Long, page: Int, language: String): NetworkResult<DiscoverResponse> =
-        get("tv/$seriesId/similar", mapOf("page" to page, "language" to language))
+    override suspend fun getTvSimilar(seriesId: Long, page: Int, language: String): NetworkResult<DiscoverResponse> = get("tv/$seriesId/similar", mapOf("page" to page, "language" to language))
 
-    override suspend fun getPersonDetails(personId: Long, language: String): NetworkResult<PersonDetails> =
-        get("person/$personId", mapOf("language" to language))
+    override suspend fun getPersonDetails(personId: Long, language: String): NetworkResult<PersonDetails> = get("person/$personId", mapOf("language" to language))
 
-    override suspend fun getPersonCredits(personId: Long, language: String): NetworkResult<PersonCredits> =
-        get("person/$personId/combined_credits", mapOf("language" to language))
+    override suspend fun getPersonCredits(personId: Long, language: String): NetworkResult<PersonCredits> = get("person/$personId/combined_credits", mapOf("language" to language))
 
     override suspend fun setRequestStatus(
         requestId: Long,

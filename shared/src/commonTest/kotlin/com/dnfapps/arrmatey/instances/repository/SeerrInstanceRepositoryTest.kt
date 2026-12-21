@@ -327,9 +327,9 @@ class SeerrInstanceRepositoryTest {
     @Test
     fun mediaDetailsUseTheCurrentInterfaceLanguageSetting() = runTest {
         val originalLanguage = AppLanguageLocalization.currentLanguage
-        val requestedLanguages = mutableListOf<String?>()
+        val requestedLanguages = mutableListOf<String>()
         val mockEngine = MockEngine { request ->
-            val language = request.url.parameters["language"]
+            val language = request.url.parameters["language"] ?: error("language parameter missing")
             requestedLanguages += language
             val title = if (language == "es-ES") "Película" else "Movie"
             respond(
@@ -371,10 +371,10 @@ class SeerrInstanceRepositoryTest {
             val seasonNumber = request.url.encodedPath.substringAfterLast('/').toInt()
             respond(
                 content =
-                    """
+                """
                     {"id":${100 + seasonNumber},"name":"$language-$seasonNumber",
                     "seasonNumber":$seasonNumber,"episodes":[]}
-                    """.trimIndent(),
+                """.trimIndent(),
                 status = HttpStatusCode.OK,
                 headers = headersOf("Content-Type", "application/json"),
             )
