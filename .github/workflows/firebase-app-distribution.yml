@@ -32,6 +32,34 @@ jobs:
           java-version: '21'
           distribution: temurin
 
+      - name: Prepare temporary Firebase client config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          if not raw:
+              raise SystemExit("Missing GOOGLE_SERVICES_JSON environment secret")
+          try:
+              config = json.loads(raw)
+          except json.JSONDecodeError as exc:
+              raise SystemExit("GOOGLE_SERVICES_JSON is not valid JSON") from exc
+          expected_package = "io.github.iacebedoherrera.arrmatey"
+          clients = config.get("client", [])
+          if not any(
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              == expected_package
+              for client in clients
+          ):
+              raise SystemExit("GOOGLE_SERVICES_JSON does not contain the configured release application")
+          path = pathlib.Path("composeApp/src/release/google-services.json")
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(raw)
+          path.chmod(0o600)
+          print("Firebase client config prepared for the release variant (contents withheld).")
+          PY
+
       - name: Prepare temporary release signing files
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -121,4 +149,5 @@ jobs:
       - name: Remove temporary signing and Firebase files
         if: always()
         run: |
-          rm -f keystore.properties "$RUNNER_TEMP/arrmatey-release.jks" "$RUNNER_TEMP/firebase-service-account.json"
+          rm -f keystore.properties composeApp/src/release/google-services.json \
+            "$RUNNER_TEMP/arrmatey-release.jks" "$RUNNER_TEMP/firebase-service-account.json"

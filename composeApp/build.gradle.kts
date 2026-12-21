@@ -87,8 +87,8 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionCode = 44
-        versionName = "1.2.3"
+        versionCode = 45
+        versionName = "1.2.4"
     }
     packaging {
         resources {

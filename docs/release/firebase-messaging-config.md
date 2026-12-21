@@ -15,8 +15,10 @@ The Google Services Gradle plugin reads this file for the release variant. The
 debug variant uses a different application ID and is not registered; its Google
 Services processing is disabled.
 
-The current CI workflows do not provision this file. Before building or
-distributing a release through CI, configure protected CI storage and a workflow
-step that materializes the file at the path above. Do not commit the JSON or
-print its contents in CI logs. Firebase App Distribution remains a separate
-step and must not be started without explicit authorization.
+The Firebase App Distribution workflow reads the protected Environment secret
+`GOOGLE_SERVICES_JSON`, validates that it contains the release application, and
+materializes the file at the path above only for the build. Configure that secret
+in the `arrmatey-firebase-release` GitHub Environment before running the workflow.
+The workflow removes the temporary file afterward and does not print its
+contents. Never commit the JSON. Running the workflow distributes the release to
+testers and must be explicitly authorized.
