@@ -574,8 +574,7 @@ class SeerrInstanceRepository(
             }.collect { emit(it) }
     }
 
-    private fun getCachedMediaDetails(key: MediaDetailsCacheKey): RequestMediaDetails? =
-        _mediaDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
+    private fun getCachedMediaDetails(key: MediaDetailsCacheKey): RequestMediaDetails? = _mediaDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
 
     private fun cacheMediaDetails(
         key: MediaDetailsCacheKey,
@@ -587,8 +586,7 @@ class SeerrInstanceRepository(
         }
     }
 
-    private fun getCachedSeasonDetails(key: SeasonDetailsCacheKey): Season? =
-        _seasonDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
+    private fun getCachedSeasonDetails(key: SeasonDetailsCacheKey): Season? = _seasonDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
 
     suspend fun getTvRatings(tmdbId: Long): NetworkResult<RottenTomatoesRating> = client.getTvRatings(tmdbId)
 

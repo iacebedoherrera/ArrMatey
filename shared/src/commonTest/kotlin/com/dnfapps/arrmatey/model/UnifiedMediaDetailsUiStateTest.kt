@@ -42,13 +42,12 @@ class UnifiedMediaDetailsUiStateTest {
         val localizedState =
             UnifiedMediaDetailsUiState.Success(
                 arrMedia = MockMedia.Sonarr,
-                seerrMedia =
-                    TvDetails(
-                        name = "Serie en español",
-                        originalName = "Original Series",
-                        overview = "Sinopsis en español",
-                        genres = listOf(Genre(id = 18, name = "Drama")),
-                    ),
+                seerrMedia = TvDetails(
+                    name = "Serie en español",
+                    originalName = "Original Series",
+                    overview = "Sinopsis en español",
+                    genres = listOf(Genre(id = 18, name = "Drama")),
+                ),
             )
         assertEquals("Serie en español", localizedState.displayTitle)
         assertEquals("Sinopsis en español", localizedState.overview)
@@ -57,13 +56,12 @@ class UnifiedMediaDetailsUiStateTest {
         val missingTranslationState =
             UnifiedMediaDetailsUiState.Success(
                 arrMedia = MockMedia.Sonarr,
-                seerrMedia =
-                    TvDetails(
-                        name = "",
-                        originalName = "Original Series",
-                        overview = "",
-                        genres = emptyList(),
-                    ),
+                seerrMedia = TvDetails(
+                    name = "",
+                    originalName = "Original Series",
+                    overview = "",
+                    genres = emptyList(),
+                ),
             )
         assertEquals("Original Series", missingTranslationState.displayTitle)
         assertEquals(MockMedia.Sonarr.overview, missingTranslationState.overview)

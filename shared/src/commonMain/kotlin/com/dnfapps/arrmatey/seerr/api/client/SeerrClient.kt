@@ -326,15 +326,11 @@ class SeerrClientImpl(
         skip: Int,
     ): NetworkResult<UserResponse> = get("user", mapOf("take" to take, "skip" to skip))
 
-    override suspend fun getTrending(
-        page: Int,
-        language: String,
-    ): NetworkResult<DiscoverResponse> = get("discover/trending", mapOf("page" to page, "language" to language))
+    override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> =
+        get("discover/trending", mapOf("page" to page, "language" to language))
 
-    override suspend fun getDiscoverMovies(
-        page: Int,
-        language: String,
-    ): NetworkResult<DiscoverResponse> = get("discover/movies", mapOf("page" to page, "language" to language))
+    override suspend fun getDiscoverMovies(page: Int, language: String): NetworkResult<DiscoverResponse> =
+        get("discover/movies", mapOf("page" to page, "language" to language))
 
     override suspend fun getUpcomingMovies(
         page: Int,
@@ -346,10 +342,8 @@ class SeerrClientImpl(
             mapOf("page" to page, "primaryReleaseDateGte" to today, "language" to language),
         )
 
-    override suspend fun getDiscoverTv(
-        page: Int,
-        language: String,
-    ): NetworkResult<DiscoverResponse> = get("discover/tv", mapOf("page" to page, "language" to language))
+    override suspend fun getDiscoverTv(page: Int, language: String): NetworkResult<DiscoverResponse> =
+        get("discover/tv", mapOf("page" to page, "language" to language))
 
     override suspend fun getUpcomingTv(
         page: Int,
@@ -406,11 +400,8 @@ class SeerrClientImpl(
     ): NetworkResult<DiscoverResponse> =
         get("movie/$movieId/recommendations", mapOf("page" to page, "language" to language))
 
-    override suspend fun getMovieSimilar(
-        movieId: Long,
-        page: Int,
-        language: String,
-    ): NetworkResult<DiscoverResponse> = get("movie/$movieId/similar", mapOf("page" to page, "language" to language))
+    override suspend fun getMovieSimilar(movieId: Long, page: Int, language: String): NetworkResult<DiscoverResponse> =
+        get("movie/$movieId/similar", mapOf("page" to page, "language" to language))
 
     override suspend fun getTvDetails(tmdbId: Long, language: String): NetworkResult<TvDetails> =
         get("tv/$tmdbId", mapOf("language" to language))
@@ -422,11 +413,8 @@ class SeerrClientImpl(
     ): NetworkResult<DiscoverResponse> =
         get("tv/$seriesId/recommendations", mapOf("page" to page, "language" to language))
 
-    override suspend fun getTvSimilar(
-        seriesId: Long,
-        page: Int,
-        language: String,
-    ): NetworkResult<DiscoverResponse> = get("tv/$seriesId/similar", mapOf("page" to page, "language" to language))
+    override suspend fun getTvSimilar(seriesId: Long, page: Int, language: String): NetworkResult<DiscoverResponse> =
+        get("tv/$seriesId/similar", mapOf("page" to page, "language" to language))
 
     override suspend fun getPersonDetails(personId: Long, language: String): NetworkResult<PersonDetails> =
         get("person/$personId", mapOf("language" to language))
