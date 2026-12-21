@@ -14,8 +14,10 @@
 ## 3. Integración y aceptación
 
 - [x] 3.1 Verificar cambio de idioma sin perder navegación ni valores de formulario mediante pruebas Compose y recursos comunes.
-- [ ] 3.2 Ejecutar validadores, pruebas Android y empaquetado Debug; entregar el APK para instalarlo en un dispositivo físico y comprobar English, Español (España) y Sistema.
-- [ ] 3.3 En un dispositivo físico, capturar los flujos principales en español y comprobar persistencia tras cerrar y volver a abrir la aplicación; adjuntar la evidencia al ticket.
+- [x] 3.2 Ejecutar validadores, pruebas Android y empaquetado Debug; entregar el APK para instalarlo en un dispositivo físico y comprobar English, Español (España) y Sistema.
+- [x] 3.3 En un dispositivo físico, capturar los flujos principales en español y comprobar persistencia tras cerrar y volver a abrir la aplicación; adjuntar la evidencia al ticket.
+
+Confirmación del usuario del 2026-12-21: las comprobaciones 3.2 y 3.3 se han verificado en el dispositivo.
 
 ## Workflow follow-up
 
