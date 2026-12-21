@@ -128,11 +128,11 @@ class AppLanguageComposeTest {
         composeRule.onNodeWithText("Dark").performClick()
         waitForText("Dark")
 
-        selectLanguage("System default")
+        selectLanguage("App language", "System default", "Idioma del sistema")
         composeRule.runOnIdle { assertEquals(StringDesc.LocaleType.System, StringDesc.localeType) }
-        selectLanguage("English")
+        selectLanguage("Idioma de la aplicación", "English", "English")
         composeRule.runOnIdle { assertEquals("en", StringDesc.localeType.systemLocale?.language) }
-        selectLanguage("Español (España)")
+        selectLanguage("App language", "Español (España)", "Español (España)")
         composeRule.runOnIdle {
             assertEquals("es", StringDesc.localeType.systemLocale?.language)
             assertEquals(
@@ -140,8 +140,8 @@ class AppLanguageComposeTest {
                 navigation.settings.backStack.toList(),
             )
         }
-        composeRule.onNodeWithText("App language").assertExists()
-        composeRule.onNodeWithText("Dark").assertExists()
+        composeRule.onNodeWithText("Idioma de la aplicación").assertExists()
+        composeRule.onNodeWithText("Oscuro").assertExists()
 
         // Open a separate DataStore on a snapshot of the flushed file to verify the on-disk value.
         val savedFile = preferencesFile.copyTo(files.root.resolve("saved.preferences_pb"))
@@ -165,10 +165,10 @@ class AppLanguageComposeTest {
         return PreferencesStore(factory, preferenceScope)
     }
 
-    private fun selectLanguage(label: String) {
-        composeRule.onNodeWithText("App language").performClick()
-        composeRule.onNodeWithText(label).performClick()
-        waitForText(label)
+    private fun selectLanguage(settingLabel: String, optionLabel: String, selectedLabel: String) {
+        composeRule.onNodeWithText(settingLabel).performClick()
+        composeRule.onNodeWithText(optionLabel).performClick()
+        waitForText(selectedLabel)
     }
 
     private fun waitForText(label: String) {
