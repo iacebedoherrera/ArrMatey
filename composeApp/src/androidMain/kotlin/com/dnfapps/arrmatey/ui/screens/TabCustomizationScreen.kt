@@ -71,7 +71,7 @@ fun TabCustomizationScreen(
                 navigationIcon = { BackButton(onClick = onBack) },
                 actions = {
                     IconButton(onClick = { preferenceStore.resetTabPreferences() }) {
-                        Icon(Icons.Default.RestartAlt, contentDescription = "Reset")
+                        Icon(Icons.Default.RestartAlt, contentDescription = mokoString(MR.strings.reset))
                     }
                 },
             )
@@ -263,14 +263,14 @@ fun TabCustomizationContent(
                                 onClick = { moveVisible(index, index - 1) },
                                 enabled = index > 0,
                             ) {
-                                Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up")
+                                Icon(Icons.Default.ArrowUpward, contentDescription = mokoString(MR.strings.queue_move_up))
                             }
 
                             IconButton(
                                 onClick = { moveVisible(index, index + 1) },
                                 enabled = index < visibleTabs.lastIndex,
                             ) {
-                                Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down")
+                                Icon(Icons.Default.ArrowDownward, contentDescription = mokoString(MR.strings.queue_move_down))
                             }
 
                             IconButton(
@@ -279,7 +279,7 @@ fun TabCustomizationContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Remove,
-                                    contentDescription = "Move to Drawer",
+                                    contentDescription = mokoString(MR.strings.move_to_drawer),
                                     tint =
                                     if (visibleTabs.size > 1) {
                                         MaterialTheme.colorScheme.error
@@ -327,14 +327,14 @@ fun TabCustomizationContent(
                                 onClick = { moveDrawer(index, index - 1) },
                                 enabled = index > 0,
                             ) {
-                                Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up")
+                                Icon(Icons.Default.ArrowUpward, contentDescription = mokoString(MR.strings.queue_move_up))
                             }
 
                             IconButton(
                                 onClick = { moveDrawer(index, index + 1) },
                                 enabled = index < drawerTabs.lastIndex,
                             ) {
-                                Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down")
+                                Icon(Icons.Default.ArrowDownward, contentDescription = mokoString(MR.strings.queue_move_down))
                             }
 
                             IconButton(
@@ -343,7 +343,7 @@ fun TabCustomizationContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
-                                    contentDescription = "Promote to Nav Bar",
+                                    contentDescription = mokoString(MR.strings.promote_to_nav_bar),
                                     tint =
                                     if (visibleTabs.size < MAX_TABS) {
                                         MaterialTheme.colorScheme.primary
@@ -358,7 +358,7 @@ fun TabCustomizationContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.VisibilityOff,
-                                    contentDescription = "Hide Tab",
+                                    contentDescription = mokoString(MR.strings.hide_tab),
                                     tint = MaterialTheme.colorScheme.error,
                                 )
                             }
@@ -401,7 +401,7 @@ fun TabCustomizationContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Restore Tab",
+                                contentDescription = mokoString(MR.strings.restore_tab),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }

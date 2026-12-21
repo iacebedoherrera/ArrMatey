@@ -726,7 +726,7 @@ private fun HeaderItem(
                 onValueChange = { onHeaderChanged(header.copy(value = it)) },
                 label = mokoString(MR.strings.header_value),
                 modifier = Modifier.weight(1f),
-                placeholder = "value",
+                placeholder = mokoString(MR.strings.value_placeholder),
                 singleLine = true,
             )
 
@@ -759,11 +759,11 @@ private fun HeaderItem(
                     Text(
                         text =
                         when (header.restrictionType) {
-                            HeaderRestrictionType.Always -> "Always"
-                            HeaderRestrictionType.RemoteOnly -> "Remote Only"
+                            HeaderRestrictionType.Always -> mokoString(MR.strings.always)
+                            HeaderRestrictionType.RemoteOnly -> mokoString(MR.strings.remote_only)
                             HeaderRestrictionType.SpecificSsids -> {
                                 if (header.restrictedSsids.isEmpty()) {
-                                    "Select SSIDs"
+                                    mokoString(MR.strings.select_ssids)
                                 } else {
                                     header.restrictedSsids.joinToString(", ")
                                 }
@@ -788,9 +788,9 @@ private fun HeaderItem(
                                 Text(
                                     text =
                                     when (type) {
-                                        HeaderRestrictionType.Always -> "Always"
-                                        HeaderRestrictionType.RemoteOnly -> "Remote Only"
-                                        HeaderRestrictionType.SpecificSsids -> "Specific SSIDs"
+                                        HeaderRestrictionType.Always -> mokoString(MR.strings.always)
+                                        HeaderRestrictionType.RemoteOnly -> mokoString(MR.strings.remote_only)
+                                        HeaderRestrictionType.SpecificSsids -> mokoString(MR.strings.specific_ssids)
                                     },
                                 )
                             },
@@ -831,7 +831,7 @@ private fun HeaderItem(
                                 {
                                     Icon(
                                         imageVector = Icons.Filled.Done,
-                                        contentDescription = "Done icon",
+                                        contentDescription = mokoString(MR.strings.done),
                                         modifier = Modifier.size(FilterChipDefaults.IconSize),
                                     )
                                 }
@@ -1012,7 +1012,7 @@ fun LocalNetworkArea(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = mokoString(MR.strings.wifi_network_name),
-                        placeholder = "MyHomeWiFi, MyHomeWiFi_5G",
+                        placeholder = mokoString(MR.strings.wifi_network_placeholder),
                         description = mokoString(MR.strings.wifi_ssid_description),
                         enabled = uiState.localNetworkEnabled,
                         singleLine = true,

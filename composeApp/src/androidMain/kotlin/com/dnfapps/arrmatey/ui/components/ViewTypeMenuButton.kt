@@ -6,7 +6,9 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.theme.ViewType
+import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
 fun ViewTypeMenuButton(
@@ -29,7 +31,11 @@ fun ViewTypeMenuButton(
                 ViewType.Grid -> Icons.AutoMirrored.Default.List
                 ViewType.List -> Icons.Default.GridView
             },
-            contentDescription = "Switch to ${newType.name} view",
+            contentDescription =
+                mokoString(
+                    MR.strings.switch_to_view_type,
+                    mokoString(if (newType == ViewType.List) MR.strings.list_view else MR.strings.grid_view),
+                ),
         )
     }
 }

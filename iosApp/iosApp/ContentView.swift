@@ -201,7 +201,7 @@ struct SidebarContentView: View {
             }
 
             if !mediaTabs.isEmpty {
-                Section(header: Text("Media")) {
+                Section(header: Text(MR.strings().media.localized())) {
                     ForEach(mediaTabs, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }
@@ -209,7 +209,7 @@ struct SidebarContentView: View {
             }
 
             if !activityTabs.isEmpty {
-                Section(header: Text("Activity")) {
+                Section(header: Text(MR.strings().activity.localized())) {
                     ForEach(activityTabs, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }
@@ -217,7 +217,7 @@ struct SidebarContentView: View {
             }
 
             if !managementTabs.isEmpty {
-                Section(header: Text("Management")) {
+                Section(header: Text(MR.strings().management.localized())) {
                     ForEach(managementTabs, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }
@@ -225,7 +225,7 @@ struct SidebarContentView: View {
             }
 
             if !customWebpages.isEmpty {
-                Section(header: Text("Web Pages")) {
+                Section(header: Text(MR.strings().custom_webpages.localized())) {
                     ForEach(customWebpages, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }

@@ -97,7 +97,7 @@ struct DownloadQueueItemView: View {
     private var bottomRow: some View {
         HStack(alignment: .center, spacing: 4) {
             if !item.etaString.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text("ETA: \(item.etaString)")
+                Text("\(MR.strings().eta.localized()): \(item.etaString)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

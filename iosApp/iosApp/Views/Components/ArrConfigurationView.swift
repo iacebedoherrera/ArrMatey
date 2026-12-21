@@ -704,7 +704,7 @@ struct ArrConfigurationView: View {
                     VStack {
                         HStack(spacing: 24) {
                             Text(MR.strings().wifi_network_name.localized()).layoutPriority(2)
-                            TextField("MyHomeWiFi, MyGuestWiFi",
+                            TextField(MR.strings().wifi_network_placeholder.localized(),
                                       text: Binding(
                                         get: { uiState.localNetworkSsids.joined(separator: ", ") },
                                         set: { newValue in

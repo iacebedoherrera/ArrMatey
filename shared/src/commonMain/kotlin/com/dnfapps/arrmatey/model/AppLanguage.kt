@@ -23,7 +23,11 @@ enum class AppLanguage(
 
 /** Applies an explicit interface preference to MOKO without changing provider preferences. */
 object AppLanguageLocalization {
+    var currentLanguage: AppLanguage = AppLanguage.System
+        private set
+
     fun apply(language: AppLanguage) {
+        currentLanguage = language
         StringDesc.localeType = language.toMokoLocaleType()
     }
 }

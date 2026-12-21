@@ -240,9 +240,12 @@ struct DiscoverSearchOverlay: View {
 
                     if filteredItems.isEmpty && selectedFilter != nil {
                         ContentUnavailableView {
-                            Label("No \(filterTitle(for: selectedFilter)) Results", systemImage: "line.3.horizontal.decrease.circle")
+                            Label(
+                                MR.strings().no_filter_results.formatted(args: [filterTitle(for: selectedFilter)]),
+                                systemImage: "line.3.horizontal.decrease.circle"
+                            )
                         } description: {
-                            Text("No results match the selected media type filter.")
+                            Text(MR.strings().no_results_match_media_type.localized())
                         } actions: {
                             Button(MR.strings().all.localized()) {
                                 selectedFilter = nil
@@ -542,7 +545,7 @@ struct SeerrPersonSearchResultView: View {
 
                     let knownFor = item.knownFor.compactMap { $0.title ?? $0.name }.joined(separator: ", ")
                     if !knownFor.isEmpty {
-                        Text("Known for: \(knownFor)")
+                        Text(MR.strings().known_for.formatted(args: [knownFor]))
                             .font(.system(size: 14))
                             .foregroundColor(.secondary)
                             .lineLimit(2)

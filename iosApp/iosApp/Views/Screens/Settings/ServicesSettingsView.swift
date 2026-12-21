@@ -62,7 +62,7 @@ struct ServicesSettingsView: View {
                     WebpageCard(webpage: webpage)
                 }
                 NavigationLink(value: SettingsRoute.newCustomWebpage) {
-                    Text("Add custom webpage")
+                    Text(MR.strings().add_custom_webpage.localized())
                         .foregroundColor(.themePrimary)
                 }
             } header: {

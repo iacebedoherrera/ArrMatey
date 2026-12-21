@@ -194,7 +194,7 @@ fun DownloadClientDashboard(
                 },
                 title = { Text(mokoString(MR.strings.confirm)) },
                 text = {
-                    Text(mokoString(MR.strings.confirm_delete_download_client, client?.label ?: ""))
+                    Text(mokoString(MR.strings.confirm_delete_download_client_named, client?.label ?: ""))
                 },
             )
         }

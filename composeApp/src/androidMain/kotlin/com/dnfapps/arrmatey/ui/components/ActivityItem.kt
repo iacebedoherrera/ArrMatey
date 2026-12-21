@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.api.model.QueueDownloadState
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
+import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.utils.mokoString
 import com.dnfapps.arrmatey.ui.theme.surfaceDark
 
 @Composable
@@ -255,7 +257,7 @@ fun ActivityItem(
                                     },
                                 ) {
                                     Text(
-                                        text = "$remainingTimeLabel left",
+                                        text = mokoString(MR.strings.time_left_format, remainingTimeLabel),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Medium,
                                         color = if (useFullColorCards) surfaceDark else MaterialTheme.colorScheme.onTertiaryContainer,

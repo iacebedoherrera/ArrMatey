@@ -194,7 +194,7 @@ fun EpisodeDetailsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
-                                contentDescription = "Watch",
+                                contentDescription = mokoString(MR.strings.watch),
                                 tint = firstMediaServer.serverType.brandColor,
                             )
                         }
@@ -211,7 +211,10 @@ fun EpisodeDetailsScreen(
                         ) {
                             Icon(
                                 imageVector = if (isWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
-                                contentDescription = if (isWatched) "Mark as Unwatched" else "Mark as Watched",
+                                contentDescription =
+                                    mokoString(
+                                        if (isWatched) MR.strings.mark_unwatched else MR.strings.mark_watched,
+                                    ),
                                 tint = if (isWatched) ArrGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -316,7 +319,7 @@ fun EpisodeDetailsScreen(
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Text(
-                                        text = if (isWatched) "Watched" else "Unwatched",
+                                        text = mokoString(if (isWatched) MR.strings.watched else MR.strings.unwatched),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (isWatched) ArrGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Medium,

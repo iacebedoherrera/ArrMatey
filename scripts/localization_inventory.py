@@ -142,6 +142,26 @@ def inventory(root: Path) -> str:
             f"| {label} | {summary['definitions']} | {summary['unique']} | {summary['placeholder_keys']} | "
             f"{summary['placeholders']} | {duplicate_text} |"
         )
+    localized_dir = root / "shared/src/commonMain/moko-resources/es"
+    localized_summary = {}
+    for filename, tag in (("strings.xml", "string"), ("plurals.xml", "plurals")):
+        localized_path = localized_dir / filename
+        if localized_path.is_file():
+            localized_defs = ET.parse(localized_path).getroot().findall(tag)
+            localized_names = [entry.attrib.get("name", "") for entry in localized_defs]
+            localized_summary[tag] = (len(localized_defs), len(set(localized_names)))
+        else:
+            localized_summary[tag] = (0, 0)
+    lines.extend([
+        "",
+        "## Recursos MOKO en español",
+        "",
+        "| Tipo | Definiciones XML | Claves únicas |",
+        "| --- | ---: | ---: |",
+    ])
+    for tag, label in (("string", "Cadenas"), ("plurals", "Plurales")):
+        definitions, unique = localized_summary[tag]
+        lines.append(f"| {label} | {definitions} | {unique} |")
     lines.extend([
         "",
         "Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver su texto efectivo requiere "
@@ -190,12 +210,14 @@ def inventory(root: Path) -> str:
         )
     lines.extend([
         "",
-        "## Cobertura pendiente para AM-06",
+        "## Cobertura del cambio AM-06",
         "",
-        "Este cambio conserva el catálogo inglés como base y no añade traducciones españolas parciales. AM-06 debe "
-        "traducir la interfaz completa, incluidos navegación, ajustes, filtros, calendario, estados, errores, "
-        "accesibilidad y confirmaciones; después deberá ejecutarse `scripts/validate_localization_catalogs.py` "
-        "para comprobar claves, placeholders y cantidades plurales.",
+        "AM-06 incorpora un catálogo `es` completo y recursos compartidos para textos visibles de Android Compose "
+        "e iOS SwiftUI. Se migraron acciones, navegación, ajustes, filtros, estados, errores, accesibilidad, "
+        "resultados dinámicos y fechas del calendario para que respeten Español (España). Los candidatos que "
+        "siguen apareciendo en el inventario incluyen datos de ejemplo, nombres de animación, símbolos o valores "
+        "dinámicos; esta búsqueda heurística no cubre todos los constructores ni sustituye la revisión de pantallas. "
+        "La evidencia de validación y las comprobaciones físicas pendientes se registran en las notas de AM-06.",
         "",
         GENERATED_END,
         "",

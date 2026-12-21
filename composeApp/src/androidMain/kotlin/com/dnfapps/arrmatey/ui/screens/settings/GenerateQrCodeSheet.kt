@@ -139,7 +139,7 @@ fun GenerateQrCodeSheet(
                         ) {
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
-                                contentDescription = "QR Code",
+                                contentDescription = mokoString(MR.strings.qr_code),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)

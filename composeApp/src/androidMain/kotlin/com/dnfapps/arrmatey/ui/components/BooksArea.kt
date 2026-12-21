@@ -68,6 +68,7 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.theme.ArrLightPurple
 import com.dnfapps.arrmatey.utils.format
+import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -482,7 +483,7 @@ private fun SeriesView(
                                 style = MaterialTheme.typography.titleLargeEmphasized,
                             )
                             Text(
-                                text = "${bookSeries.links.size} books",
+                                text = mokoPlural(MR.plurals.books_count, bookSeries.links.size),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

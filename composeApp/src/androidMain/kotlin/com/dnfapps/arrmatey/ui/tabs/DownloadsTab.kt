@@ -408,7 +408,7 @@ private fun DownloadsListScreen(
                                 } else if (isRefreshing) {
                                     LoadingIndicator()
                                 } else {
-                                    Text(text = mokoString(MR.strings.no_activity))
+                                    Text(text = mokoString(MR.strings.queue_empty))
                                 }
                             }
                         }

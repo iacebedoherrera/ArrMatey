@@ -29,8 +29,10 @@ import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.arr.api.model.DownloadedMediaItem
 import com.dnfapps.arrmatey.compose.utils.breakable
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
+import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.utils.PosterRadius
 import com.dnfapps.arrmatey.utils.format
+import com.dnfapps.arrmatey.utils.mokoString
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
@@ -218,7 +220,7 @@ fun DownloadedMediaItemView(
 
                     item.date?.let { date ->
                         Text(
-                            text = "Downloaded ${date.format("MMM d, yyyy")}",
+                            text = mokoString(MR.strings.downloaded_on, date.format("dd/MM/yyyy")),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

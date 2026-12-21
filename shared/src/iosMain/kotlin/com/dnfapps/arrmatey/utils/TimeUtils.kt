@@ -1,5 +1,7 @@
 package com.dnfapps.arrmatey.utils
 
+import com.dnfapps.arrmatey.model.AppLanguage
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -32,12 +34,14 @@ actual fun is24Hour(): Boolean {
 }
 
 actual fun Instant.format(pattern: String): String {
-    val cleanPattern = if (is24Hour()) pattern else pattern.replace("HH:mm", "h:mm a")
+    val use24Hour = AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs || is24Hour()
+    val cleanPattern = if (use24Hour) pattern else pattern.replace("HH:mm", "h:mm a")
     val date = NSDate.dateWithTimeIntervalSince1970(toEpochMilliseconds().toDouble() / 1000.0)
     val formatter = NSDateFormatter()
+    formatter.locale = appDateLocale()
     formatter.dateStyle = NSDateFormatterMediumStyle
     formatter.timeStyle = NSDateFormatterMediumStyle
-    formatter.dateFormat = cleanPattern
+    formatter.dateFormat = localizedDatePattern(cleanPattern)
     return formatter.stringFromDate(date)
 }
 
@@ -45,9 +49,10 @@ actual fun LocalDate.format(pattern: String): String {
     val date = NSDate.dateWithTimeIntervalSince1970(toEpochDays().toDouble() * 86_400)
     val formatter =
         NSDateFormatter().apply {
+            locale = appDateLocale()
             timeZone = NSTimeZone.timeZoneWithName("GMT", null)!!
             dateStyle = NSDateFormatterMediumStyle
-            dateFormat = pattern
+            dateFormat = localizedDatePattern(pattern)
         }
     return formatter.stringFromDate(date)
 }
@@ -75,13 +80,27 @@ actual fun formatLocalDateTime(
 
     val formatter =
         NSDateFormatter().apply {
-            dateFormat = pattern
+            locale = appDateLocale()
+            dateFormat = localizedDatePattern(pattern)
             this.timeZone = nsTimeZone
-            locale = NSLocale.currentLocale
         }
 
     return formatter.stringFromDate(date)
 }
+
+private fun appDateLocale(): NSLocale =
+    AppLanguageLocalization.currentLanguage.mokoLanguageCode?.let { NSLocale(localeIdentifier = it) }
+        ?: NSLocale.currentLocale
+
+private fun localizedDatePattern(pattern: String): String =
+    if (AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs) {
+        pattern
+            .replace("MMMM d,", "d 'de' MMMM 'de'")
+            .replace("MMM d,", "d MMM")
+            .replace("MMM d", "d MMM")
+    } else {
+        pattern
+    }
 
 actual fun formatWatchTimeMs(ms: Long): String {
     if (ms <= 0) return "0m"

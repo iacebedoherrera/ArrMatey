@@ -137,7 +137,7 @@ fun AddEditWolDeviceScreen(
                 value = uiState.name,
                 onValueChange = { viewModel.setName(it) },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = "My Media Server",
+                placeholder = mokoString(MR.strings.server_name_placeholder),
                 singleLine = true,
             )
 

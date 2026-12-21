@@ -98,7 +98,7 @@ struct TabConfigurationScreen: View {
                         .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5]))
                         .foregroundColor(.secondary.opacity(0.5))
                         .frame(height: 60)
-                        .overlay(Text("Drop here").foregroundColor(.secondary))
+                        .overlay(Text(MR.strings().drop_here.localized()).foregroundColor(.secondary))
                         .onDrop(of: [.text], delegate: TabDropDelegate(
                             section: .drawer,
                             targetTab: nil,
@@ -151,7 +151,7 @@ struct TabConfigurationScreen: View {
                         .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5]))
                         .foregroundColor(.secondary.opacity(0.5))
                         .frame(height: 60)
-                        .overlay(Text("Drop here").foregroundColor(.secondary))
+                        .overlay(Text(MR.strings().drop_here.localized()).foregroundColor(.secondary))
                         .onDrop(of: [.text], delegate: TabDropDelegate(
                             section: .hidden,
                             targetTab: nil,

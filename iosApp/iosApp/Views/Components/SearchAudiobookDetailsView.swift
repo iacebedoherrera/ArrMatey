@@ -15,7 +15,8 @@ struct SearchAudiobookDetailsView: View {
         guard let releaseDate = item.releaseDate,
               let date = Calendar.current.date(from: releaseDate.toDateComponents()) else { return nil }
         let formatter = DateFormatter()
-        formatter.dateFormat = "MMMM d, yyyy"
+        formatter.locale = appDateLocale()
+        formatter.dateFormat = "d MMMM yyyy"
         return formatter.string(from: date)
     }
 

@@ -5,10 +5,12 @@ import android.content.res.Configuration
 import android.os.LocaleList
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.utils.format
 import dev.icerock.moko.resources.desc.PluralFormatted
 import dev.icerock.moko.resources.desc.Resource
 import dev.icerock.moko.resources.desc.ResourceFormatted
 import dev.icerock.moko.resources.desc.StringDesc
+import kotlinx.datetime.LocalDate
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,11 +18,28 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.Locale
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class AppLanguageResourcesTest {
+    @Test
+    fun explicitAppLanguageControlsDateLocaleAndOrder() {
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("en-US"))
+            LocaleList.setDefault(LocaleList(Locale.forLanguageTag("en-US")))
+            AppLanguageLocalization.apply(AppLanguage.SpanishEs)
+            assertEquals("5 ene 2026", LocalDate(2026, 1, 5).format("MMM d, yyyy"))
+
+            AppLanguageLocalization.apply(AppLanguage.English)
+            assertEquals("Jan 5, 2026", LocalDate(2026, 1, 5).format("MMM d, yyyy"))
+        } finally {
+            Locale.setDefault(previousLocale)
+            LocaleList.setDefault(LocaleList(previousLocale))
+            AppLanguageLocalization.apply(AppLanguage.System)
+        }
+    }
+
     @Test
     fun explicitEnglishResolvesBaseEvenWhenSystemLocaleIsSpanish() {
         val context = spanishContext()
@@ -47,18 +66,37 @@ class AppLanguageResourcesTest {
     }
 
     @Test
-    fun spanishPreferenceWithoutCatalogUsesEnglishBaseResources() {
+    fun spanishPreferenceResolvesLocalizedStringsAndPlurals() {
         val context = spanishContext()
         try {
             AppLanguageLocalization.apply(AppLanguage.SpanishEs)
 
-            val label = StringDesc.Resource(MR.strings.app_language).toString(context)
-            assertEquals("App language", label)
-            assertFalse(label.contains("app_language"))
+            assertEquals("Idioma de la aplicación", StringDesc.Resource(MR.strings.app_language).toString(context))
             assertEquals(
-                "1 episode",
+                "Versión 1.2.3",
+                StringDesc.ResourceFormatted(MR.strings.version_label, listOf("1.2.3")).toString(context),
+            )
+            assertEquals(
+                "1 episodio",
                 StringDesc.PluralFormatted(MR.plurals.episodes, 1, listOf(1)).toString(context),
             )
+            assertEquals(
+                "2 episodios",
+                StringDesc.PluralFormatted(MR.plurals.episodes, 2, listOf(2)).toString(context),
+            )
+            assertEquals("Tu cola está vacía", StringDesc.Resource(MR.strings.queue_empty).toString(context))
+            assertEquals(
+                "2 páginas",
+                StringDesc.PluralFormatted(MR.plurals.pages_count, 2, listOf(2)).toString(context),
+            )
+            assertEquals(
+                "2 de 5 episodios vistos (40%)",
+                StringDesc.ResourceFormatted(
+                    MR.strings.episodes_watched_summary,
+                    listOf(2, 5, 40),
+                ).toString(context),
+            )
+            assertEquals("enero", StringDesc.Resource(MR.strings.month_january).toString(context))
         } finally {
             AppLanguageLocalization.apply(AppLanguage.System)
         }

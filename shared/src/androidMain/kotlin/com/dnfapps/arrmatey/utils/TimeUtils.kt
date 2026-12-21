@@ -1,30 +1,33 @@
 package com.dnfapps.arrmatey.utils
 
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.number
+import com.dnfapps.arrmatey.model.AppLanguage
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import kotlin.time.Instant
 import java.util.TimeZone as JavaTimeZone
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
+import kotlin.time.Instant
 
 actual fun getCurrentSystemTimeMillis(): Long = System.currentTimeMillis()
 
 actual fun is24Hour(): Boolean = DateHelper.is24Hour()
 
 actual fun Instant.format(pattern: String): String {
-    val cleanPattern = if (is24Hour()) pattern else pattern.replace("HH:mm", "h:mm a")
+    val use24Hour = AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs || is24Hour()
+    val cleanPattern = if (use24Hour) pattern else pattern.replace("HH:mm", "h:mm a")
     val date = Date(toEpochMilliseconds())
-    val sdf = SimpleDateFormat(cleanPattern, Locale.getDefault())
+    val sdf = SimpleDateFormat(localizedDatePattern(cleanPattern), formattingLocale())
     return sdf.format(date)
 }
 
 actual fun LocalDate.format(pattern: String): String {
     val sdf =
-        SimpleDateFormat(pattern, Locale.getDefault()).apply {
+        SimpleDateFormat(localizedDatePattern(pattern), formattingLocale()).apply {
             timeZone = JavaTimeZone.getTimeZone("UTC")
         }
     return sdf.format(Date(toEpochDays() * 86_400_000L))
@@ -36,7 +39,7 @@ actual fun formatLocalDateTime(
     timeZone: TimeZone,
 ): String {
     val cal =
-        Calendar.getInstance(JavaTimeZone.getTimeZone(timeZone.id), Locale.getDefault()).apply {
+        Calendar.getInstance(JavaTimeZone.getTimeZone(timeZone.id), formattingLocale()).apply {
             set(Calendar.YEAR, localDateTime.year)
             set(Calendar.MONTH, localDateTime.month.number - 1) // Calendar months are 0-based
             set(Calendar.DAY_OF_MONTH, localDateTime.day)
@@ -47,12 +50,26 @@ actual fun formatLocalDateTime(
         }
 
     val sdf =
-        SimpleDateFormat(pattern, Locale.getDefault()).apply {
+        SimpleDateFormat(localizedDatePattern(pattern), formattingLocale()).apply {
             this.timeZone = cal.timeZone
         }
 
     return sdf.format(cal.time)
 }
+
+private fun formattingLocale(): Locale =
+    AppLanguageLocalization.currentLanguage.mokoLanguageCode?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
+
+private fun localizedDatePattern(pattern: String): String =
+    if (AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs) {
+        pattern
+            .replace("MMMM d,", "d 'de' MMMM 'de'")
+            .replace("MMM d,", "d MMM")
+            .replace("MMM d", "d MMM")
+            .replace("EEE, d MMM", "EEE d MMM")
+    } else {
+        pattern
+    }
 
 actual fun formatWatchTimeMs(ms: Long): String {
     if (ms <= 0) return "0m"

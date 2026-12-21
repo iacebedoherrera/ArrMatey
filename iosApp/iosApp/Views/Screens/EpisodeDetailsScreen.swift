@@ -97,7 +97,7 @@ struct EpisodeDetailsScreen: View {
                     }
 
                     if hasTracearr {
-                        Picker("View Mode", selection: $selectedTab) {
+                        Picker(MR.strings().view_mode.localized(), selection: $selectedTab) {
                             Text(MR.strings().overview.localized())
                                 .tag(DetailsTab.overview)
                             Text(MR.strings().statistics.localized())
