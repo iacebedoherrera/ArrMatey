@@ -45,6 +45,7 @@ class SeerrInstanceRepositoryTest {
         )
 
     private fun httpClient(mockEngine: MockEngine) = HttpClient(mockEngine) {
+        expectSuccess = true
         install(ContentNegotiation) {
             json(
                 Json {
