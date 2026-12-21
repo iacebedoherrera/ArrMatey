@@ -19,12 +19,31 @@ enum class AppLanguage(
     }
 
     fun toMokoLocaleType(): StringDesc.LocaleType = mokoLanguageCode?.let { StringDesc.LocaleType.Custom(it) } ?: StringDesc.LocaleType.System
+
+    /** Returns the metadata locale that matches this interface language and its available resources. */
+    fun toSeerrLanguageCode(systemLanguageCode: String? = null): String =
+        when (this) {
+            SpanishEs -> "es-ES"
+            English -> "en-US"
+            System -> {
+                val resolvedSystemLanguage =
+                    systemLanguageCode ?: StringDesc.localeType.systemLocale?.language
+                if (resolvedSystemLanguage?.substringBefore('-')?.equals("es", ignoreCase = true) == true) {
+                    "es-ES"
+                } else {
+                    "en-US"
+                }
+            }
+        }
 }
 
-/** Applies an explicit interface preference to MOKO without changing provider preferences. */
+/** Applies the interface preference to MOKO; metadata clients read the same selected language. */
 object AppLanguageLocalization {
     var currentLanguage: AppLanguage = AppLanguage.System
         private set
+
+    val currentSeerrLanguageCode: String
+        get() = currentLanguage.toSeerrLanguageCode()
 
     fun apply(language: AppLanguage) {
         currentLanguage = language

@@ -46,6 +46,14 @@ data class DiscoverResult(
     val inArrLibrary: Boolean = false,
     val hasArrFiles: Boolean = false,
 ) {
+    val displayTitle: String
+        get() =
+            when (mediaType) {
+                RequestType.Movie -> title.nonBlank() ?: originalTitle.nonBlank().orEmpty()
+                RequestType.Tv -> name.nonBlank() ?: originalName.nonBlank().orEmpty()
+                RequestType.Person -> name.nonBlank() ?: title.nonBlank().orEmpty()
+            }
+
     val isAvailableInLibrary: Boolean
         get() = mediaServerItem != null || (inArrLibrary && hasArrFiles) || mediaInfo?.status in listOf(4, 5)
 
@@ -58,3 +66,5 @@ data class DiscoverResult(
     val studioOrNetwork: String?
         get() = networks.firstOrNull()?.name ?: productionCompanies.firstOrNull()?.name
 }
+
+private fun String?.nonBlank(): String? = this?.takeIf { it.isNotBlank() }

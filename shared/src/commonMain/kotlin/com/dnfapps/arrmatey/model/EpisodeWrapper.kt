@@ -23,10 +23,14 @@ data class EpisodeWrapper(
         get() = arrEpisode?.episodeNumber ?: seerrEpisode?.episodeNumber ?: mediaServerEpisode?.episodeNumber ?: 0
 
     val title: String?
-        get() = arrEpisode?.displayTitle ?: seerrEpisode?.name ?: mediaServerEpisode?.title
+        get() = seerrEpisode?.name?.takeIf { it.isNotBlank() }
+            ?: arrEpisode?.displayTitle?.takeIf { it.isNotBlank() }
+            ?: mediaServerEpisode?.title?.takeIf { it.isNotBlank() }
 
     val overview: String?
-        get() = arrEpisode?.overview ?: seerrEpisode?.overview ?: mediaServerEpisode?.summary
+        get() = seerrEpisode?.overview?.takeIf { it.isNotBlank() }
+            ?: arrEpisode?.overview?.takeIf { it.isNotBlank() }
+            ?: mediaServerEpisode?.summary?.takeIf { it.isNotBlank() }
 
     val stillPath: String?
         get() = seerrEpisode?.stillPath ?: arrEpisode?.images?.firstOrNull()?.remoteUrl ?: mediaServerEpisode?.stillUrl ?: mediaServerEpisode?.posterUrl

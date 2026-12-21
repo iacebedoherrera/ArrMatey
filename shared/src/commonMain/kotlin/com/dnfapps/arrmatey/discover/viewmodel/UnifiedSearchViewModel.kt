@@ -72,7 +72,11 @@ class UnifiedSearchViewModel(
 
                     is SearchResult.SeerrMediaResult -> {
                         val tmdbId = result.result.id
-                        val cleanTitle = (result.result.title ?: result.result.name)?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
+                        val cleanTitle =
+                            result.result.displayTitle
+                                .takeIf { it.isNotBlank() }
+                                ?.replace(CLEAN_TITLE_REGEX, "")
+                                ?.lowercase()
                         val match =
                             if (result.result.mediaType == RequestType.Movie) {
                                 libraryIndex.findMovie(tmdbId = tmdbId, cleanTitle = cleanTitle)

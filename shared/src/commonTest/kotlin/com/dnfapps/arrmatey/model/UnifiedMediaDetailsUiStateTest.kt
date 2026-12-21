@@ -3,7 +3,9 @@ package com.dnfapps.arrmatey.model
 import com.dnfapps.arrmatey.arr.api.model.Audiobook
 import com.dnfapps.arrmatey.arr.api.model.MockMedia
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.Season
+import com.dnfapps.arrmatey.seerr.api.model.TvDetails
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +35,39 @@ class UnifiedMediaDetailsUiStateTest {
                 arrMedia = MockMedia.Sonarr,
             )
         assertEquals("A Totally Awesome Series", state.displayTitle)
+    }
+
+    @Test
+    fun testLocalizedSeerrFieldsTakePrecedenceAndEmptyFieldsFallBack() {
+        val localizedState =
+            UnifiedMediaDetailsUiState.Success(
+                arrMedia = MockMedia.Sonarr,
+                seerrMedia =
+                    TvDetails(
+                        name = "Serie en español",
+                        originalName = "Original Series",
+                        overview = "Sinopsis en español",
+                        genres = listOf(Genre(id = 18, name = "Drama")),
+                    ),
+            )
+        assertEquals("Serie en español", localizedState.displayTitle)
+        assertEquals("Sinopsis en español", localizedState.overview)
+        assertEquals(listOf("Drama"), localizedState.genres)
+
+        val missingTranslationState =
+            UnifiedMediaDetailsUiState.Success(
+                arrMedia = MockMedia.Sonarr,
+                seerrMedia =
+                    TvDetails(
+                        name = "",
+                        originalName = "Original Series",
+                        overview = "",
+                        genres = emptyList(),
+                    ),
+            )
+        assertEquals("Original Series", missingTranslationState.displayTitle)
+        assertEquals(MockMedia.Sonarr.overview, missingTranslationState.overview)
+        assertEquals(MockMedia.Sonarr.genres, missingTranslationState.genres)
     }
 
     @Test
