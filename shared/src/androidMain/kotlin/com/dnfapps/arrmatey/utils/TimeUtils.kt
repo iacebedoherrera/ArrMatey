@@ -2,16 +2,16 @@ package com.dnfapps.arrmatey.utils
 
 import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppLanguageLocalization
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone as JavaTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlin.time.Instant
+import java.util.TimeZone as JavaTimeZone
 
 actual fun getCurrentSystemTimeMillis(): Long = System.currentTimeMillis()
 
@@ -57,19 +57,17 @@ actual fun formatLocalDateTime(
     return sdf.format(cal.time)
 }
 
-private fun formattingLocale(): Locale =
-    AppLanguageLocalization.currentLanguage.mokoLanguageCode?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
+private fun formattingLocale(): Locale = AppLanguageLocalization.currentLanguage.mokoLanguageCode?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
 
-private fun localizedDatePattern(pattern: String): String =
-    if (AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs) {
-        pattern
-            .replace("MMMM d,", "d 'de' MMMM 'de'")
-            .replace("MMM d,", "d MMM")
-            .replace("MMM d", "d MMM")
-            .replace("EEE, d MMM", "EEE d MMM")
-    } else {
-        pattern
-    }
+private fun localizedDatePattern(pattern: String): String = if (AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs) {
+    pattern
+        .replace("MMMM d,", "d 'de' MMMM 'de'")
+        .replace("MMM d,", "d MMM")
+        .replace("MMM d", "d MMM")
+        .replace("EEE, d MMM", "EEE d MMM")
+} else {
+    pattern
+}
 
 actual fun formatWatchTimeMs(ms: Long): String {
     if (ms <= 0) return "0m"

@@ -180,7 +180,7 @@ fun DiscoverSectionCustomizationSheet(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Remove,
-                                        contentDescription = mokoString(MR.strings.hide_section),
+                                            contentDescription = mokoString(MR.strings.hide_section),
                                             tint =
                                             if (preferences.visibleCategories.size > 1) {
                                                 MaterialTheme.colorScheme.error

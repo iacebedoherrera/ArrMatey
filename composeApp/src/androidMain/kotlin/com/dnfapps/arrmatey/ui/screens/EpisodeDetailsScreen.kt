@@ -212,9 +212,9 @@ fun EpisodeDetailsScreen(
                             Icon(
                                 imageVector = if (isWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
                                 contentDescription =
-                                    mokoString(
-                                        if (isWatched) MR.strings.mark_unwatched else MR.strings.mark_watched,
-                                    ),
+                                mokoString(
+                                    if (isWatched) MR.strings.mark_unwatched else MR.strings.mark_watched,
+                                ),
                                 tint = if (isWatched) ArrGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

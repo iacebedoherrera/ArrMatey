@@ -328,9 +328,9 @@ private fun RowScope.EpisodeActions(
             Icon(
                 imageVector = if (isMediaServerWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
                 contentDescription =
-                    mokoString(
-                        if (isMediaServerWatched) MR.strings.mark_unwatched else MR.strings.mark_watched,
-                    ),
+                mokoString(
+                    if (isMediaServerWatched) MR.strings.mark_unwatched else MR.strings.mark_watched,
+                ),
                 tint = if (isMediaServerWatched) ArrGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.size(20.dp),
             )
@@ -369,7 +369,7 @@ private fun RowScope.EpisodeActions(
             } else {
                 Icon(
                     imageVector = Icons.Default.Search,
-                contentDescription = mokoString(MR.strings.search),
+                    contentDescription = mokoString(MR.strings.search),
                     tint =
                     if (arrEp.monitored) {
                         MaterialTheme.colorScheme.onSurfaceVariant

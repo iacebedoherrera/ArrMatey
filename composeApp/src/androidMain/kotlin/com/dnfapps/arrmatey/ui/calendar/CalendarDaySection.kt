@@ -166,34 +166,32 @@ fun CalendarDaySection(
 }
 
 @Composable
-private fun localizedWeekdayName(dayName: String): String =
-    mokoString(
-        when (dayName) {
-            "MONDAY" -> MR.strings.weekday_monday
-            "TUESDAY" -> MR.strings.weekday_tuesday
-            "WEDNESDAY" -> MR.strings.weekday_wednesday
-            "THURSDAY" -> MR.strings.weekday_thursday
-            "FRIDAY" -> MR.strings.weekday_friday
-            "SATURDAY" -> MR.strings.weekday_saturday
-            else -> MR.strings.weekday_sunday
-        },
-    )
+private fun localizedWeekdayName(dayName: String): String = mokoString(
+    when (dayName) {
+        "MONDAY" -> MR.strings.weekday_monday
+        "TUESDAY" -> MR.strings.weekday_tuesday
+        "WEDNESDAY" -> MR.strings.weekday_wednesday
+        "THURSDAY" -> MR.strings.weekday_thursday
+        "FRIDAY" -> MR.strings.weekday_friday
+        "SATURDAY" -> MR.strings.weekday_saturday
+        else -> MR.strings.weekday_sunday
+    },
+)
 
 @Composable
-internal fun localizedMonthName(monthName: String): String =
-    mokoString(
-        when (monthName) {
-            "JANUARY" -> MR.strings.month_january
-            "FEBRUARY" -> MR.strings.month_february
-            "MARCH" -> MR.strings.month_march
-            "APRIL" -> MR.strings.month_april
-            "MAY" -> MR.strings.month_may
-            "JUNE" -> MR.strings.month_june
-            "JULY" -> MR.strings.month_july
-            "AUGUST" -> MR.strings.month_august
-            "SEPTEMBER" -> MR.strings.month_september
-            "OCTOBER" -> MR.strings.month_october
-            "NOVEMBER" -> MR.strings.month_november
-            else -> MR.strings.month_december
-        },
-    )
+internal fun localizedMonthName(monthName: String): String = mokoString(
+    when (monthName) {
+        "JANUARY" -> MR.strings.month_january
+        "FEBRUARY" -> MR.strings.month_february
+        "MARCH" -> MR.strings.month_march
+        "APRIL" -> MR.strings.month_april
+        "MAY" -> MR.strings.month_may
+        "JUNE" -> MR.strings.month_june
+        "JULY" -> MR.strings.month_july
+        "AUGUST" -> MR.strings.month_august
+        "SEPTEMBER" -> MR.strings.month_september
+        "OCTOBER" -> MR.strings.month_october
+        "NOVEMBER" -> MR.strings.month_november
+        else -> MR.strings.month_december
+    },
+)

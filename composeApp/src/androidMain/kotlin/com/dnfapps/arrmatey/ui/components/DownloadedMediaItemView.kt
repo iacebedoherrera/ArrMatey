@@ -30,6 +30,7 @@ import com.dnfapps.arrmatey.arr.api.model.DownloadedMediaItem
 import com.dnfapps.arrmatey.compose.utils.breakable
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.shared.downloaded_on
 import com.dnfapps.arrmatey.utils.PosterRadius
 import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.mokoString

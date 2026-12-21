@@ -84,6 +84,7 @@ fun DevSettingsScreen(
 ) {
     val context = LocalContext.current
     val copiedClearClipboardMessage = mokoString(MR.strings.copied_clear_clipboard)
+    val showFcmTokenLabel = mokoString(MR.strings.show_fcm_token)
     var fcmToken by remember { mutableStateOf<String?>(null) }
     var isLoadingFcmToken by remember { mutableStateOf(false) }
     var fcmTokenError by remember { mutableStateOf(false) }
@@ -216,7 +217,7 @@ fun DevSettingsScreen(
                                         val clipboard =
                                             context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         clipboard.setPrimaryClip(
-                                            ClipData.newPlainText(mokoString(MR.strings.show_fcm_token), fcmToken.orEmpty()),
+                                            ClipData.newPlainText(showFcmTokenLabel, fcmToken.orEmpty()),
                                         )
                                         Toast.makeText(
                                             context,

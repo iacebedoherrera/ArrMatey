@@ -35,8 +35,9 @@ import com.dnfapps.arrmatey.arr.api.model.QueueDownloadState
 import com.dnfapps.arrmatey.arr.api.model.QueueItem
 import com.dnfapps.arrmatey.compose.utils.bytesAsFileSizeString
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.utils.mokoString
+import com.dnfapps.arrmatey.shared.time_left_format
 import com.dnfapps.arrmatey.ui.theme.surfaceDark
+import com.dnfapps.arrmatey.utils.mokoString
 
 @Composable
 fun ActivityItem(

@@ -88,19 +88,17 @@ actual fun formatLocalDateTime(
     return formatter.stringFromDate(date)
 }
 
-private fun appDateLocale(): NSLocale =
-    AppLanguageLocalization.currentLanguage.mokoLanguageCode?.let { NSLocale(localeIdentifier = it) }
-        ?: NSLocale.currentLocale
+private fun appDateLocale(): NSLocale = AppLanguageLocalization.currentLanguage.mokoLanguageCode?.let { NSLocale(localeIdentifier = it) }
+    ?: NSLocale.currentLocale
 
-private fun localizedDatePattern(pattern: String): String =
-    if (AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs) {
-        pattern
-            .replace("MMMM d,", "d 'de' MMMM 'de'")
-            .replace("MMM d,", "d MMM")
-            .replace("MMM d", "d MMM")
-    } else {
-        pattern
-    }
+private fun localizedDatePattern(pattern: String): String = if (AppLanguageLocalization.currentLanguage == AppLanguage.SpanishEs) {
+    pattern
+        .replace("MMMM d,", "d 'de' MMMM 'de'")
+        .replace("MMM d,", "d MMM")
+        .replace("MMM d", "d MMM")
+} else {
+    pattern
+}
 
 actual fun formatWatchTimeMs(ms: Long): String {
     if (ms <= 0) return "0m"
