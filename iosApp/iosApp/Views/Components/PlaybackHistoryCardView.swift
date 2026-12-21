@@ -141,6 +141,7 @@ struct PlaybackHistoryCardView: View {
         guard epochSeconds > 0 else { return "" }
         let date = Date(timeIntervalSince1970: TimeInterval(epochSeconds))
         let formatter = DateFormatter()
+        formatter.locale = appDateLocale()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)

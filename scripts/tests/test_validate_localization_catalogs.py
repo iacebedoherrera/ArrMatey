@@ -77,6 +77,12 @@ class LocalizationCatalogValidationTest(unittest.TestCase):
             placeholder_signature("%2$d, %1$s"),
         )
 
+    def test_escaped_percent_sign_is_not_a_placeholder(self):
+        self.assertEqual(
+            placeholder_signature("%1$s is %2$d%% full"),
+            ("1:s", "2:d"),
+        )
+
     def test_conflicting_base_duplicates_are_reported_but_remain_comparable(self):
         self.write_catalog(
             self.base,

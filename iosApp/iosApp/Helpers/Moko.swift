@@ -73,3 +73,14 @@ extension PluralsResource {
         return StringDescCompanion().PluralFormatted(pluralsRes: self, number: Int32(quantity), args: args).localized()
     }
 }
+
+func appDateLocale() -> Locale {
+    switch AppLocalizationState.shared.language {
+    case .spanishEs:
+        return Locale(identifier: "es-ES")
+    case .english:
+        return Locale(identifier: "en")
+    default:
+        return Locale.current
+    }
+}

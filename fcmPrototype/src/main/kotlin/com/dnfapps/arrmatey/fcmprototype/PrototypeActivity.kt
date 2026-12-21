@@ -30,43 +30,42 @@ class PrototypeActivity : Activity() {
         loadToken()
     }
 
-    private fun createContent(): LinearLayout =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(32, 32, 32, 32)
-            addView(
-                TextView(this@PrototypeActivity).apply {
-                    text = "Isolated FCM prototype · com.dnfapps.arrmatey.fcmprototype"
-                    textSize = 18f
-                },
-                matchWidthWrapHeight(),
-            )
-            addView(
-                TextView(this@PrototypeActivity).apply {
-                    text = "Registration token (visible only on this screen):"
-                    setPadding(0, 24, 0, 8)
-                },
-                matchWidthWrapHeight(),
-            )
-            tokenView =
-                TextView(this@PrototypeActivity).apply {
-                    text = "Retrieving token…"
-                    setTextIsSelectable(true)
-                }
-            addView(tokenView, matchWidthWrapHeight())
-            statusView =
-                TextView(this@PrototypeActivity).apply {
-                    setPadding(0, 12, 0, 0)
-                }
-            addView(statusView, matchWidthWrapHeight())
-            copyButton =
-                Button(this@PrototypeActivity).apply {
-                    text = "Copy token"
-                    isEnabled = false
-                    setOnClickListener { copyToken() }
-                }
-            addView(copyButton, matchWidthWrapHeight())
-        }
+    private fun createContent(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(32, 32, 32, 32)
+        addView(
+            TextView(this@PrototypeActivity).apply {
+                text = "Isolated FCM prototype · com.dnfapps.arrmatey.fcmprototype"
+                textSize = 18f
+            },
+            matchWidthWrapHeight(),
+        )
+        addView(
+            TextView(this@PrototypeActivity).apply {
+                text = "Registration token (visible only on this screen):"
+                setPadding(0, 24, 0, 8)
+            },
+            matchWidthWrapHeight(),
+        )
+        tokenView =
+            TextView(this@PrototypeActivity).apply {
+                text = "Retrieving token…"
+                setTextIsSelectable(true)
+            }
+        addView(tokenView, matchWidthWrapHeight())
+        statusView =
+            TextView(this@PrototypeActivity).apply {
+                setPadding(0, 12, 0, 0)
+            }
+        addView(statusView, matchWidthWrapHeight())
+        copyButton =
+            Button(this@PrototypeActivity).apply {
+                text = "Copy token"
+                isEnabled = false
+                setOnClickListener { copyToken() }
+            }
+        addView(copyButton, matchWidthWrapHeight())
+    }
 
     private fun loadToken() {
         try {
@@ -118,11 +117,10 @@ class PrototypeActivity : Activity() {
         }
     }
 
-    private fun matchWidthWrapHeight() =
-        LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
+    private fun matchWidthWrapHeight() = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+    )
 
     private companion object {
         const val CHANNEL_ID = "am09_fcm_prototype"

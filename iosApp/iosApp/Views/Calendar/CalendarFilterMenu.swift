@@ -34,7 +34,7 @@ struct CalendarFilterMenu: View {
                 }
             }
 
-            Picker("contentfilter", selection: $contentFilter) {
+            Picker(MR.strings().filter.localized(), selection: $contentFilter) {
                 ForEach(availableContentFilters, id: \.self) { filter in
                     Label(filter.resource.localized(), systemImage: filter.systemImage)
                 }

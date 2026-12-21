@@ -110,7 +110,7 @@ fun QueueItemInfoSheet(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "$remainingTime left",
+                            text = mokoString(MR.strings.time_left_format, remainingTime),
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Text(

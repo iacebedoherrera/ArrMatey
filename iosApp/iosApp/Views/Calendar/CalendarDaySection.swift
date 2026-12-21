@@ -21,13 +21,36 @@ struct CalendarDaySection: View {
     }
     
     private var dateString: String {
-        let dayOfWeek = date.dayOfWeek.name.capitalized
+        let dayOfWeek: String
+        switch date.dayOfWeek.name.uppercased() {
+        case "MONDAY": dayOfWeek = MR.strings().weekday_monday.localized()
+        case "TUESDAY": dayOfWeek = MR.strings().weekday_tuesday.localized()
+        case "WEDNESDAY": dayOfWeek = MR.strings().weekday_wednesday.localized()
+        case "THURSDAY": dayOfWeek = MR.strings().weekday_thursday.localized()
+        case "FRIDAY": dayOfWeek = MR.strings().weekday_friday.localized()
+        case "SATURDAY": dayOfWeek = MR.strings().weekday_saturday.localized()
+        default: dayOfWeek = MR.strings().weekday_sunday.localized()
+        }
         return isToday ? MR.strings().today.localized() : dayOfWeek
     }
     
     private var dateDetailString: String {
-        let monthAbbr = date.month.name.prefix(3).capitalized
-        return "\(monthAbbr) \(date.day), \(date.year)"
+        let monthName: String
+        switch date.month.name.uppercased() {
+        case "JANUARY": monthName = MR.strings().month_january.localized()
+        case "FEBRUARY": monthName = MR.strings().month_february.localized()
+        case "MARCH": monthName = MR.strings().month_march.localized()
+        case "APRIL": monthName = MR.strings().month_april.localized()
+        case "MAY": monthName = MR.strings().month_may.localized()
+        case "JUNE": monthName = MR.strings().month_june.localized()
+        case "JULY": monthName = MR.strings().month_july.localized()
+        case "AUGUST": monthName = MR.strings().month_august.localized()
+        case "SEPTEMBER": monthName = MR.strings().month_september.localized()
+        case "OCTOBER": monthName = MR.strings().month_october.localized()
+        case "NOVEMBER": monthName = MR.strings().month_november.localized()
+        default: monthName = MR.strings().month_december.localized()
+        }
+        return MR.strings().calendar_date_format.formatted(args: [monthName, date.day, date.year])
     }
     
     var body: some View {

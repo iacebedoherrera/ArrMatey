@@ -83,6 +83,8 @@ fun DevSettingsScreen(
     onBack: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val copiedClearClipboardMessage = mokoString(MR.strings.copied_clear_clipboard)
+    val showFcmTokenLabel = mokoString(MR.strings.show_fcm_token)
     var fcmToken by remember { mutableStateOf<String?>(null) }
     var isLoadingFcmToken by remember { mutableStateOf(false) }
     var fcmTokenError by remember { mutableStateOf(false) }
@@ -163,10 +165,9 @@ fun DevSettingsScreen(
             ) {
                 ContainerCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Firebase Cloud Messaging", style = MaterialTheme.typography.titleMedium)
+                        Text(mokoString(MR.strings.fcm_title), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Retrieve this installation's registration token only when needed. " +
-                                "The token is not saved or sent by this screen. Clear it from your clipboard after use.",
+                            mokoString(MR.strings.fcm_token_description),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         if (fcmToken != null) {
@@ -179,7 +180,7 @@ fun DevSettingsScreen(
                         }
                         if (fcmTokenError) {
                             Text(
-                                "Could not retrieve an FCM token. Check Firebase setup and try again.",
+                                mokoString(MR.strings.fcm_token_failed),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -208,7 +209,7 @@ fun DevSettingsScreen(
                                     }
                                 },
                             ) {
-                                Text(if (isLoadingFcmToken) "Retrieving…" else "Show FCM token")
+                                Text(mokoString(if (isLoadingFcmToken) MR.strings.retrieving_fcm_token else MR.strings.show_fcm_token))
                             }
                             if (fcmToken != null) {
                                 OutlinedButton(
@@ -216,21 +217,21 @@ fun DevSettingsScreen(
                                         val clipboard =
                                             context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         clipboard.setPrimaryClip(
-                                            ClipData.newPlainText("FCM registration token", fcmToken.orEmpty()),
+                                            ClipData.newPlainText(showFcmTokenLabel, fcmToken.orEmpty()),
                                         )
                                         Toast.makeText(
                                             context,
-                                            "Copied. Clear the token from your clipboard after use.",
+                                            copiedClearClipboardMessage,
                                             Toast.LENGTH_LONG,
                                         ).show()
                                     },
                                 ) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Copy")
+                                    Text(mokoString(MR.strings.copy))
                                 }
                                 TextButton(onClick = { fcmToken = null }) {
-                                    Text("Hide")
+                                    Text(mokoString(MR.strings.hide))
                                 }
                             }
                         }

@@ -65,6 +65,7 @@ import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalIsInTwoPane
 import com.dnfapps.arrmatey.utils.dp
 import com.dnfapps.arrmatey.utils.format
+import com.dnfapps.arrmatey.utils.mokoPlural
 import com.dnfapps.arrmatey.utils.mokoString
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -239,7 +240,7 @@ fun BookDetailsScreen(
                         }
                         currentBook.pageCount?.let { pageCount ->
                             Text(
-                                text = "$pageCount pages",
+                                text = mokoPlural(MR.plurals.pages_count, pageCount),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }

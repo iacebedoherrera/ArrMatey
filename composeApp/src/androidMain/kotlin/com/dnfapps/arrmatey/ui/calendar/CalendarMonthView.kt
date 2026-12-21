@@ -210,7 +210,12 @@ private fun MonthHeader(
 
         TextButton(onClick = onTitleClick) {
             Text(
-                text = "${currentMonth.month.name} ${currentMonth.year}",
+                text =
+                mokoString(
+                    MR.strings.calendar_month_year_format,
+                    localizedMonthName(currentMonth.month.name),
+                    currentMonth.year,
+                ),
                 style = MaterialTheme.typography.titleLarge,
                 color = if (isCurrentMonth) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )

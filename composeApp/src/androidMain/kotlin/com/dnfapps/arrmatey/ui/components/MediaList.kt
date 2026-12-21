@@ -1202,9 +1202,9 @@ private fun MockDetails(
     val secondaryContentColor =
         if (showBannerBackground) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-    Text("Mock Studio", color = contentColor, style = MaterialTheme.typography.bodyMedium)
-    Text("Mock Quality", color = contentColor, style = MaterialTheme.typography.bodyMedium)
-    Text("Any • 1080p • HD", color = secondaryContentColor, style = MaterialTheme.typography.bodySmall)
+    Text(mokoString(MR.strings.example_studio), color = contentColor, style = MaterialTheme.typography.bodyMedium)
+    Text(mokoString(MR.strings.example_quality), color = contentColor, style = MaterialTheme.typography.bodyMedium)
+    Text("${mokoString(MR.strings.any)} • 1080p • HD", color = secondaryContentColor, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

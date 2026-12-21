@@ -78,7 +78,7 @@ import com.dnfapps.arrmatey.navigation.Navigator
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.add_download
 import com.dnfapps.arrmatey.shared.error
-import com.dnfapps.arrmatey.shared.no_activity
+import com.dnfapps.arrmatey.shared.queue_empty
 import com.dnfapps.arrmatey.shared.retry
 import com.dnfapps.arrmatey.shared.search_downloads
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
@@ -408,7 +408,7 @@ private fun DownloadsListScreen(
                                 } else if (isRefreshing) {
                                     LoadingIndicator()
                                 } else {
-                                    Text(text = mokoString(MR.strings.no_activity))
+                                    Text(text = mokoString(MR.strings.queue_empty))
                                 }
                             }
                         }

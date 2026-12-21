@@ -20,21 +20,23 @@ class AppLanguageTest {
     }
 
     @Test
-    fun applyingLanguageOnlyChangesMokoLocaleSelection() {
-        val originalLocale = StringDesc.localeType
+    fun applyingLanguageUpdatesMokoAndDateLocaleState() {
+        val originalLanguage = AppLanguageLocalization.currentLanguage
         try {
             AppLanguageLocalization.apply(AppLanguage.English)
+            assertEquals(AppLanguage.English, AppLanguageLocalization.currentLanguage)
             assertIs<StringDesc.LocaleType.Custom>(StringDesc.localeType)
             assertEquals("en", AppLanguage.English.mokoLanguageCode)
 
             AppLanguageLocalization.apply(AppLanguage.SpanishEs)
+            assertEquals(AppLanguage.SpanishEs, AppLanguageLocalization.currentLanguage)
             assertIs<StringDesc.LocaleType.Custom>(StringDesc.localeType)
             assertEquals("es", AppLanguage.SpanishEs.mokoLanguageCode)
 
             AppLanguageLocalization.apply(AppLanguage.System)
             assertEquals(StringDesc.LocaleType.System, StringDesc.localeType)
         } finally {
-            StringDesc.localeType = originalLocale
+            AppLanguageLocalization.apply(originalLanguage)
         }
     }
 }

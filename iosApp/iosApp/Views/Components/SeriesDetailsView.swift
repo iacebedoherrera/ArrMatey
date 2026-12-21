@@ -104,6 +104,7 @@ struct SeriesDetailsView: View {
         let date = Date(timeIntervalSince1970: timeInterval)
         
         let formatter = DateFormatter()
+        formatter.locale = appDateLocale()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)

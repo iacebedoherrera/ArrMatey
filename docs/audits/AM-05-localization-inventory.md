@@ -7,8 +7,15 @@ Las notas que siguen al marcador de fin se conservan al regenerar el archivo.
 
 | Tipo | Definiciones XML | Claves únicas | Claves con placeholders | Placeholders | Claves duplicadas |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Cadenas | 1422 | 1393 | 70 | 77 | `active_streams`, `active_users`, `are_you_sure`, `bazarr`, `bazarr_description`, `color`, `confirm_delete_download_client`, `deleted`, `episode`, `error`, `failing_indexers`, `healthy_indexers`, `indexers`, `information`, `ip_address`, `last_activity`, `move_files`, `narrated_by`, `no`, `no_activity`, `no_history`, `none`, `password`, `popular_movies`, `popularity`, `seeders`, `view_customization`, `watch_time`, `yes` |
-| Plurales | 22 | 22 | 22 | 46 | — |
+| Cadenas | 1510 | 1483 | 81 | 94 | `active_streams`, `active_users`, `are_you_sure`, `bazarr`, `bazarr_description`, `color`, `deleted`, `episode`, `error`, `failing_indexers`, `healthy_indexers`, `indexers`, `information`, `ip_address`, `last_activity`, `move_files`, `narrated_by`, `no`, `no_history`, `none`, `password`, `popular_movies`, `popularity`, `seeders`, `view_customization`, `watch_time`, `yes` |
+| Plurales | 23 | 23 | 23 | 48 | — |
+
+## Recursos MOKO en español
+
+| Tipo | Definiciones XML | Claves únicas |
+| --- | ---: | ---: |
+| Cadenas | 1483 | 1483 |
+| Plurales | 23 | 23 |
 
 Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver su texto efectivo requiere una decisión de producto/código fuera del inventario. El validador de catálogos compara las claves únicas y avisa de duplicados en el catálogo base; los catálogos localizados no pueden declarar claves repetidas.
 
@@ -28,6 +35,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | plurals | `days_count` | one, other | `one: 1:d; other: 1:d` |
 | plurals | `download_clients_count` | one, other | `one: implicit-1:d; other: implicit-1:d` |
 | plurals | `episodes` | one, other | `one: implicit-1:d; other: implicit-1:d` |
+| plurals | `pages_count` | one, other | `one: implicit-1:d; other: implicit-1:d` |
 | plurals | `plays_count` | one, other | `one: 1:d; other: 1:d` |
 | plurals | `search_downloads` | one, other | `one: implicit-1:d; other: implicit-1:d` |
 | plurals | `seasons` | one, other | `one: implicit-1:d; other: implicit-1:d` |
@@ -100,6 +108,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `alltime_downloaded` | — | `sin placeholders` |
 | string | `alltime_uploaded` | — | `sin placeholders` |
 | string | `also_known_as` | — | `sin placeholders` |
+| string | `always` | — | `sin placeholders` |
 | string | `always_ask` | — | `sin placeholders` |
 | string | `amoled` | — | `sin placeholders` |
 | string | `analytics` | — | `sin placeholders` |
@@ -118,9 +127,11 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `app_name` | — | `sin placeholders` |
 | string | `appearance` | — | `sin placeholders` |
 | string | `appearances` | — | `sin placeholders` |
+| string | `application_logs` | — | `sin placeholders` |
 | string | `apply_globally` | — | `sin placeholders` |
 | string | `apply_globally_message` | — | `sin placeholders` |
 | string | `approve` | — | `sin placeholders` |
+| string | `approve_quick_connect_code` | — | `sin placeholders` |
 | string | `approve_request` | — | `sin placeholders` |
 | string | `approved` | — | `sin placeholders` |
 | string | `approved_by` | — | `sin placeholders` |
@@ -152,6 +163,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `auth_type_quick_connect` | — | `sin placeholders` |
 | string | `authenticated_session` | — | `sin placeholders` |
 | string | `authentication` | — | `sin placeholders` |
+| string | `authorizing_with_plex` | — | `sin placeholders` |
 | string | `automatic` | — | `sin placeholders` |
 | string | `automatic_search` | — | `sin placeholders` |
 | string | `automatically_switch_release` | — | `sin placeholders` |
@@ -222,8 +234,10 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `calendar` | — | `sin placeholders` |
 | string | `calendar_cards` | — | `sin placeholders` |
 | string | `calendar_cards_description` | — | `sin placeholders` |
+| string | `calendar_date_format` | — | `1:s, 2:d, 3:d` |
 | string | `calendar_focus_yesterday` | — | `sin placeholders` |
 | string | `calendar_focus_yesterday_desc` | — | `sin placeholders` |
+| string | `calendar_month_year_format` | — | `1:s, 2:d` |
 | string | `camera_permission_required` | — | `sin placeholders` |
 | string | `cancel` | — | `sin placeholders` |
 | string | `cancel_request` | — | `sin placeholders` |
@@ -280,8 +294,8 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `confirm_close_issue` | — | `sin placeholders` |
 | string | `confirm_delete` | — | `sin placeholders` |
 | string | `confirm_delete_custom_webpage` | — | `sin placeholders` |
-| string | `confirm_delete_download_client` | — | `1:s` |
 | string | `confirm_delete_download_client` | — | `sin placeholders` |
+| string | `confirm_delete_download_client_named` | — | `1:s` |
 | string | `confirm_delete_file` | — | `sin placeholders` |
 | string | `confirm_delete_instance` | — | `1:s` |
 | string | `confirm_delete_wol_device` | — | `sin placeholders` |
@@ -291,6 +305,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `connected` | — | `sin placeholders` |
 | string | `connected_servers` | — | `sin placeholders` |
 | string | `connected_to_ssid` | — | `implicit-1:s` |
+| string | `connection` | — | `sin placeholders` |
 | string | `connection_failed` | — | `sin placeholders` |
 | string | `connection_status` | — | `sin placeholders` |
 | string | `connection_success` | — | `sin placeholders` |
@@ -300,14 +315,18 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `continuing` | — | `sin placeholders` |
 | string | `continuing_only` | — | `sin placeholders` |
 | string | `continuing_unknown` | — | `sin placeholders` |
+| string | `copied_clear_clipboard` | — | `sin placeholders` |
 | string | `copied_to_clipboard` | — | `sin placeholders` |
+| string | `copy` | — | `sin placeholders` |
 | string | `copy_link` | — | `sin placeholders` |
 | string | `copy_sign_in_link` | — | `sin placeholders` |
+| string | `copy_title` | — | `sin placeholders` |
 | string | `couldnt_connect` | — | `sin placeholders` |
 | string | `couldnt_connect_message` | — | `sin placeholders` |
 | string | `cpu_cores` | — | `sin placeholders` |
 | string | `crash_report_subject` | — | `sin placeholders` |
 | string | `created_by` | — | `sin placeholders` |
+| string | `credentials` | — | `sin placeholders` |
 | string | `crew` | — | `sin placeholders` |
 | string | `current_network` | — | `implicit-1:s` |
 | string | `custom_filters` | — | `sin placeholders` |
@@ -384,6 +403,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `direct_play` | — | `sin placeholders` |
 | string | `direct_stream` | — | `sin placeholders` |
 | string | `direction` | — | `sin placeholders` |
+| string | `disable_shortcut` | — | `sin placeholders` |
 | string | `disabled` | — | `sin placeholders` |
 | string | `disabled_until` | — | `sin placeholders` |
 | string | `discography_pack` | — | `sin placeholders` |
@@ -393,7 +413,8 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `discover` | — | `sin placeholders` |
 | string | `discover_sections` | — | `sin placeholders` |
 | string | `discovered_plex_servers` | — | `sin placeholders` |
-| string | `disk_almost_full` | — | `1:s, 2:d, implicit-1:f` |
+| string | `disk_almost_full` | — | `1:s, 2:d` |
+| string | `disk_full_percentage` | — | `1:d` |
 | string | `disk_space` | — | `sin placeholders` |
 | string | `dismiss` | — | `sin placeholders` |
 | string | `dismiss_request` | — | `sin placeholders` |
@@ -419,11 +440,13 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `download_queue_success` | — | `sin placeholders` |
 | string | `download_speed` | — | `sin placeholders` |
 | string | `downloaded` | — | `sin placeholders` |
+| string | `downloaded_on` | — | `1:s` |
 | string | `downloading` | — | `sin placeholders` |
 | string | `downloading_file` | — | `1:s` |
 | string | `downloading_progress` | — | `sin placeholders` |
 | string | `downloads` | — | `sin placeholders` |
 | string | `downloads_count` | — | `1:d` |
+| string | `drop_here` | — | `sin placeholders` |
 | string | `dual_panel_support_description` | — | `sin placeholders` |
 | string | `dual_panel_support_title` | — | `sin placeholders` |
 | string | `duration_minutes` | — | `1:d` |
@@ -451,6 +474,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `enable_activity_polling` | — | `sin placeholders` |
 | string | `enable_notifications` | — | `sin placeholders` |
 | string | `enable_notifications_description` | — | `sin placeholders` |
+| string | `enable_shortcut` | — | `sin placeholders` |
 | string | `enabled` | — | `sin placeholders` |
 | string | `ended` | — | `sin placeholders` |
 | string | `ended_only` | — | `sin placeholders` |
@@ -461,6 +485,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `episode_file_renamed` | — | `sin placeholders` |
 | string | `episodes` | — | `sin placeholders` |
 | string | `episodes_label_short` | — | `sin placeholders` |
+| string | `episodes_watched_summary` | — | `1:d, 2:d, 3:d` |
 | string | `error` | — | `sin placeholders` |
 | string | `error` | — | `sin placeholders` |
 | string | `error_adding_item` | — | `sin placeholders` |
@@ -476,6 +501,8 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `error_timeout_title` | — | `sin placeholders` |
 | string | `eta` | — | `sin placeholders` |
 | string | `eta_ratio` | — | `sin placeholders` |
+| string | `example_quality` | — | `sin placeholders` |
+| string | `example_studio` | — | `sin placeholders` |
 | string | `exclude` | — | `sin placeholders` |
 | string | `existing` | — | `sin placeholders` |
 | string | `existing_albums` | — | `sin placeholders` |
@@ -490,6 +517,9 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `failing_indexers` | — | `sin placeholders` |
 | string | `failing_indexers` | — | `sin placeholders` |
 | string | `failure` | — | `sin placeholders` |
+| string | `fcm_title` | — | `sin placeholders` |
+| string | `fcm_token_description` | — | `sin placeholders` |
+| string | `fcm_token_failed` | — | `sin placeholders` |
 | string | `feature_request` | — | `sin placeholders` |
 | string | `feature_request_link` | — | `sin placeholders` |
 | string | `field_conflict` | — | `1:s` |
@@ -554,10 +584,13 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `healthy_indexers` | — | `sin placeholders` |
 | string | `healthy_indexers` | — | `sin placeholders` |
 | string | `hidden_item` | — | `sin placeholders` |
+| string | `hide` | — | `sin placeholders` |
 | string | `hide_floating_navigation_bar_labels_description` | — | `sin placeholders` |
 | string | `hide_floating_navigation_bar_labels_title` | — | `sin placeholders` |
 | string | `hide_in_library_content` | — | `sin placeholders` |
 | string | `hide_in_library_content_description` | — | `sin placeholders` |
+| string | `hide_section` | — | `sin placeholders` |
+| string | `hide_tab` | — | `sin placeholders` |
 | string | `history` | — | `sin placeholders` |
 | string | `history_state_deleted` | — | `sin placeholders` |
 | string | `history_state_failed` | — | `sin placeholders` |
@@ -629,6 +662,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `item_deleted_successfully` | — | `sin placeholders` |
 | string | `item_edited_successfully` | — | `sin placeholders` |
 | string | `item_updated_successfully` | — | `sin placeholders` |
+| string | `items_download_summary` | — | `1:d, 2:s, 3:d` |
 | string | `jellyfin` | — | `sin placeholders` |
 | string | `jellyfin_emby_url_placeholder` | — | `sin placeholders` |
 | string | `joined` | — | `sin placeholders` |
@@ -686,16 +720,20 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `location_rationale_description_android` | — | `sin placeholders` |
 | string | `location_rationale_description_ios` | — | `sin placeholders` |
 | string | `location_rationale_title` | — | `sin placeholders` |
+| string | `log_in` | — | `sin placeholders` |
 | string | `mac_address` | — | `sin placeholders` |
 | string | `macos` | — | `sin placeholders` |
 | string | `magnet_or_url` | — | `sin placeholders` |
 | string | `manage` | — | `sin placeholders` |
+| string | `management` | — | `sin placeholders` |
 | string | `manual_import` | — | `sin placeholders` |
 | string | `manual_import_directory_description` | — | `sin placeholders` |
 | string | `manual_import_failed` | — | `sin placeholders` |
 | string | `manual_token` | — | `sin placeholders` |
 | string | `mark_all_seasons_as_available` | — | `sin placeholders` |
 | string | `mark_as_available` | — | `sin placeholders` |
+| string | `mark_unwatched` | — | `sin placeholders` |
+| string | `mark_watched` | — | `sin placeholders` |
 | string | `media` | — | `sin placeholders` |
 | string | `media_files` | — | `sin placeholders` |
 | string | `media_length` | — | `sin placeholders` |
@@ -715,6 +753,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `missing` | — | `sin placeholders` |
 | string | `missing_albums` | — | `sin placeholders` |
 | string | `missing_books` | — | `sin placeholders` |
+| string | `mode` | — | `sin placeholders` |
 | string | `modified_by` | — | `sin placeholders` |
 | string | `mon` | — | `sin placeholders` |
 | string | `monitor` | — | `sin placeholders` |
@@ -740,12 +779,39 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `monitoring_scheme_none` | — | `sin placeholders` |
 | string | `monitoring_updated_successfully` | — | `sin placeholders` |
 | string | `month` | — | `sin placeholders` |
+| string | `month_april` | — | `sin placeholders` |
+| string | `month_august` | — | `sin placeholders` |
+| string | `month_december` | — | `sin placeholders` |
+| string | `month_february` | — | `sin placeholders` |
+| string | `month_january` | — | `sin placeholders` |
+| string | `month_july` | — | `sin placeholders` |
+| string | `month_june` | — | `sin placeholders` |
+| string | `month_march` | — | `sin placeholders` |
+| string | `month_may` | — | `sin placeholders` |
+| string | `month_november` | — | `sin placeholders` |
+| string | `month_october` | — | `sin placeholders` |
+| string | `month_september` | — | `sin placeholders` |
+| string | `month_short_april` | — | `sin placeholders` |
+| string | `month_short_august` | — | `sin placeholders` |
+| string | `month_short_december` | — | `sin placeholders` |
+| string | `month_short_february` | — | `sin placeholders` |
+| string | `month_short_january` | — | `sin placeholders` |
+| string | `month_short_july` | — | `sin placeholders` |
+| string | `month_short_june` | — | `sin placeholders` |
+| string | `month_short_march` | — | `sin placeholders` |
+| string | `month_short_may` | — | `sin placeholders` |
+| string | `month_short_november` | — | `sin placeholders` |
+| string | `month_short_october` | — | `sin placeholders` |
+| string | `month_short_september` | — | `sin placeholders` |
 | string | `more_options` | — | `sin placeholders` |
 | string | `most_recent_failure` | — | `sin placeholders` |
+| string | `move_card_down` | — | `sin placeholders` |
+| string | `move_card_up` | — | `sin placeholders` |
 | string | `move_files` | — | `sin placeholders` |
 | string | `move_files` | — | `sin placeholders` |
 | string | `move_files_confirm` | — | `1:s` |
 | string | `move_files_description` | — | `sin placeholders` |
+| string | `move_to_drawer` | — | `sin placeholders` |
 | string | `movie` | — | `sin placeholders` |
 | string | `movie_file_deleted` | — | `sin placeholders` |
 | string | `movie_file_imported` | — | `sin placeholders` |
@@ -784,7 +850,6 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `no_active_peers` | — | `sin placeholders` |
 | string | `no_active_streams` | — | `sin placeholders` |
 | string | `no_activity` | — | `sin placeholders` |
-| string | `no_activity` | — | `sin placeholders` |
 | string | `no_api_key` | — | `sin placeholders` |
 | string | `no_app_found` | — | `sin placeholders` |
 | string | `no_audiobook_root_folder_configured` | — | `sin placeholders` |
@@ -798,6 +863,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `no_ebook_root_folder_selected` | — | `sin placeholders` |
 | string | `no_episodes_found_for_series` | — | `sin placeholders` |
 | string | `no_files` | — | `sin placeholders` |
+| string | `no_filter_results` | — | `1:s` |
 | string | `no_history` | — | `sin placeholders` |
 | string | `no_history` | — | `sin placeholders` |
 | string | `no_importable_files_found` | — | `sin placeholders` |
@@ -818,6 +884,8 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `no_query_results_link` | — | `1:s` |
 | string | `no_requests_found` | — | `sin placeholders` |
 | string | `no_results_found` | — | `sin placeholders` |
+| string | `no_results_match_filter` | — | `sin placeholders` |
+| string | `no_results_match_media_type` | — | `sin placeholders` |
 | string | `no_stats_available` | — | `sin placeholders` |
 | string | `no_stream_history` | — | `sin placeholders` |
 | string | `no_tracker` | — | `sin placeholders` |
@@ -826,6 +894,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `no_type_instances_message` | — | `1:s` |
 | string | `no_violations_found` | — | `sin placeholders` |
 | string | `no_wanted_items` | — | `sin placeholders` |
+| string | `no_wol_devices_configured` | — | `sin placeholders` |
 | string | `none` | — | `sin placeholders` |
 | string | `none` | — | `sin placeholders` |
 | string | `not_a_sonarr_instance` | — | `sin placeholders` |
@@ -996,6 +1065,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `production_countries` | — | `sin placeholders` |
 | string | `profile` | — | `sin placeholders` |
 | string | `progress` | — | `sin placeholders` |
+| string | `promote_to_nav_bar` | — | `sin placeholders` |
 | string | `protocol` | — | `sin placeholders` |
 | string | `provider_issues` | — | `sin placeholders` |
 | string | `prowlarr` | — | `sin placeholders` |
@@ -1004,18 +1074,21 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `publisher` | — | `sin placeholders` |
 | string | `python_version` | — | `sin placeholders` |
 | string | `qbitt_description` | — | `sin placeholders` |
+| string | `qr_code` | — | `sin placeholders` |
 | string | `qr_code_expiration_note` | — | `sin placeholders` |
 | string | `qr_code_expired` | — | `sin placeholders` |
 | string | `qr_code_missing_timestamp` | — | `sin placeholders` |
 | string | `qr_code_too_large` | — | `sin placeholders` |
 | string | `quality` | — | `sin placeholders` |
 | string | `quality_profile` | — | `sin placeholders` |
+| string | `queue_empty` | — | `sin placeholders` |
 | string | `queue_move_bottom` | — | `sin placeholders` |
 | string | `queue_move_down` | — | `sin placeholders` |
 | string | `queue_move_top` | — | `sin placeholders` |
 | string | `queue_move_up` | — | `sin placeholders` |
 | string | `queue_priority` | — | `sin placeholders` |
 | string | `queued` | — | `sin placeholders` |
+| string | `quick_connect_code` | — | `sin placeholders` |
 | string | `quick_connect_instructions` | — | `sin placeholders` |
 | string | `quick_connect_start` | — | `sin placeholders` |
 | string | `quick_connect_waiting` | — | `sin placeholders` |
@@ -1080,7 +1153,10 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `restore_description` | — | `sin placeholders` |
 | string | `restore_mode_file` | — | `sin placeholders` |
 | string | `restore_mode_qr` | — | `sin placeholders` |
+| string | `restore_tab` | — | `sin placeholders` |
+| string | `restriction` | — | `sin placeholders` |
 | string | `resume` | — | `sin placeholders` |
+| string | `retrieving_fcm_token` | — | `sin placeholders` |
 | string | `retry` | — | `sin placeholders` |
 | string | `revenue` | — | `sin placeholders` |
 | string | `root_folder` | — | `sin placeholders` |
@@ -1151,8 +1227,10 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `select_season` | — | `sin placeholders` |
 | string | `select_series` | — | `sin placeholders` |
 | string | `select_server` | — | `sin placeholders` |
+| string | `select_ssids` | — | `sin placeholders` |
 | string | `selected_of_total_count` | — | `1:d, 2:d` |
 | string | `selected_path` | — | `sin placeholders` |
+| string | `send_to_download_client` | — | `1:s` |
 | string | `series` | — | `sin placeholders` |
 | string | `series_finale` | — | `sin placeholders` |
 | string | `series_folder_imported` | — | `sin placeholders` |
@@ -1160,6 +1238,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `series_type` | — | `sin placeholders` |
 | string | `server` | — | `sin placeholders` |
 | string | `server_name` | — | `sin placeholders` |
+| string | `server_name_placeholder` | — | `sin placeholders` |
 | string | `server_url` | — | `sin placeholders` |
 | string | `servers` | — | `sin placeholders` |
 | string | `service` | — | `sin placeholders` |
@@ -1185,9 +1264,11 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `shortcuts_configuration` | — | `sin placeholders` |
 | string | `show_banner_background` | — | `sin placeholders` |
 | string | `show_external_ip_address` | — | `sin placeholders` |
+| string | `show_fcm_token` | — | `sin placeholders` |
 | string | `show_full_details` | — | `sin placeholders` |
 | string | `show_instance_info_card` | — | `1:s` |
 | string | `show_overlay_items` | — | `sin placeholders` |
+| string | `show_section` | — | `sin placeholders` |
 | string | `showing_cached_library` | — | `sin placeholders` |
 | string | `shuffle` | — | `sin placeholders` |
 | string | `sign_in` | — | `sin placeholders` |
@@ -1224,6 +1305,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `special_version_tpb` | — | `sin placeholders` |
 | string | `special_version_volume_as_issue` | — | `sin placeholders` |
 | string | `specials` | — | `sin placeholders` |
+| string | `specific_ssids` | — | `sin placeholders` |
 | string | `speeds` | — | `sin placeholders` |
 | string | `ssid_get_error` | — | `sin placeholders` |
 | string | `stalled` | — | `sin placeholders` |
@@ -1260,6 +1342,7 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `switch_service` | — | `sin placeholders` |
 | string | `switch_to_list_view` | — | `sin placeholders` |
 | string | `switch_to_month_view` | — | `sin placeholders` |
+| string | `switch_to_view_type` | — | `1:s` |
 | string | `sync_profile` | — | `sin placeholders` |
 | string | `system` | — | `sin placeholders` |
 | string | `system_info` | — | `sin placeholders` |
@@ -1282,6 +1365,8 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `thirty_days` | — | `sin placeholders` |
 | string | `thu` | — | `sin placeholders` |
 | string | `time_active` | — | `sin placeholders` |
+| string | `time_left_format` | — | `1:s` |
+| string | `time_window` | — | `sin placeholders` |
 | string | `timezone` | — | `sin placeholders` |
 | string | `title` | — | `sin placeholders` |
 | string | `title_last_first` | — | `sin placeholders` |
@@ -1410,15 +1495,18 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `v7_title` | — | `sin placeholders` |
 | string | `v8_title` | — | `sin placeholders` |
 | string | `v9_title` | — | `sin placeholders` |
+| string | `value_placeholder` | — | `sin placeholders` |
 | string | `version` | — | `sin placeholders` |
 | string | `version_label` | — | `1:s` |
 | string | `video` | — | `sin placeholders` |
 | string | `view_customization` | — | `sin placeholders` |
 | string | `view_customization` | — | `sin placeholders` |
 | string | `view_media` | — | `sin placeholders` |
+| string | `view_mode` | — | `sin placeholders` |
 | string | `view_profile` | — | `sin placeholders` |
 | string | `view_release` | — | `sin placeholders` |
 | string | `view_request` | — | `sin placeholders` |
+| string | `view_type` | — | `sin placeholders` |
 | string | `view_web_gui` | — | `sin placeholders` |
 | string | `viewers` | — | `sin placeholders` |
 | string | `violations` | — | `sin placeholders` |
@@ -1445,10 +1533,18 @@ Los IDs repetidos de `strings.xml` se conservan en este informe porque resolver 
 | string | `watch_time` | — | `sin placeholders` |
 | string | `watch_trailer` | — | `sin placeholders` |
 | string | `watched` | — | `sin placeholders` |
+| string | `watched_percentage` | — | `1:d` |
 | string | `web_api_version` | — | `sin placeholders` |
 | string | `website` | — | `sin placeholders` |
 | string | `wed` | — | `sin placeholders` |
 | string | `week` | — | `sin placeholders` |
+| string | `weekday_friday` | — | `sin placeholders` |
+| string | `weekday_monday` | — | `sin placeholders` |
+| string | `weekday_saturday` | — | `sin placeholders` |
+| string | `weekday_sunday` | — | `sin placeholders` |
+| string | `weekday_thursday` | — | `sin placeholders` |
+| string | `weekday_tuesday` | — | `sin placeholders` |
+| string | `weekday_wednesday` | — | `sin placeholders` |
 | string | `weight` | — | `sin placeholders` |
 | string | `welcome_to_arrmatey` | — | `sin placeholders` |
 | string | `wifi_network_name` | — | `sin placeholders` |
@@ -1467,25 +1563,21 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 
 | Plataforma | Archivos inspeccionados | Literales encontrados | Estáticos traducibles | Mixtos con interpolación | IDs/URLs/datos |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Android Compose | 383 | 245 | 108 | 120 | 17 |
-| iOS SwiftUI | 317 | 227 | 68 | 156 | 3 |
+| Android Compose | 383 | 194 | 70 | 107 | 17 |
+| iOS SwiftUI | 317 | 163 | 13 | 147 | 3 |
 
 ### Candidatos por archivo y línea
 
 | Plataforma | Ubicación | Clase | Literal |
 | --- | --- | --- | --- |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/App.kt:80` | candidato estático traducible | `AppEntryTransition` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/calendar/CalendarDaySection.kt:83` | texto mixto con interpolación | `${date.month.name.take(3)} ${date.day}, ${date.year}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/calendar/CalendarMonthView.kt:213` | texto mixto con interpolación | `${currentMonth.month.name} ${currentMonth.year}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/calendar/EpisodeCalendarItem.kt:128` | texto mixto con interpolación | `S${episode.seasonNumber}E${episode.episodeNumber} • ${episode.title}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ActivityItem.kt:258` | texto mixto con interpolación | `$remainingTimeLabel left` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/AlbumsArea.kt:72` | candidato estático traducible | `iconRotation` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/AlbumsArea.kt:104` | texto mixto con interpolación | `${statistics.trackFileCount}/${statistics.totalTrackCount}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ArrSkeletons.kt:46` | candidato estático traducible | `SkeletonPulse` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ArrSkeletons.kt:55` | candidato estático traducible | `SkeletonTone` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/BooksArea.kt:375` | texto mixto con interpolación | `$BULLET${book.releaseDate?.format(` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/BooksArea.kt:461` | candidato estático traducible | `iconRotation` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/BooksArea.kt:485` | texto mixto con interpolación | `${bookSeries.links.size} books` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/BooksArea.kt:376` | texto mixto con interpolación | `$BULLET${book.releaseDate?.format(` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/BooksArea.kt:462` | candidato estático traducible | `iconRotation` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/CircularCheckbox.kt:30` | candidato estático traducible | `CheckboxColor` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/CircularCheckbox.kt:35` | candidato estático traducible | `BorderColor` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ComicIssuesArea.kt:148` | texto mixto con interpolación | `$BULLET$releaseDate` |
@@ -1493,20 +1585,13 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ConfirmableButton.kt:61` | candidato estático traducible | `ConfirmableButtonContent` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/DiskSpaceSection.kt:127` | texto mixto con interpolación | `${usedSpace.bytesAsFileSizeString()} / ${disk.totalSpace.bytesAsFileSizeString()}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/DiskSpaceSection.kt:132` | texto mixto con interpolación | `${(disk.usedPercentage * 100).toInt()}%` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/DownloadedMediaItemView.kt:221` | texto mixto con interpolación | `Downloaded ${date.format(` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/EpisodeRow.kt:233` | candidato estático traducible | `Watched` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/EpisodeRow.kt:316` | candidato estático traducible | `Play` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/EpisodeRow.kt:348` | candidato estático traducible | `Releases` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/EpisodeRow.kt:369` | candidato estático traducible | `Search` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/EpisodeRow.kt:394` | candidato estático traducible | `EpisodeBookmarkIconAnimation` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/EpisodeRow.kt:397` | candidato estático traducible | `EpisodeBookmarkIconAnimation` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/InstancePresenceChips.kt:151` | texto mixto con interpolación | `• $statusText` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaInstanceFilterRow.kt:131` | texto mixto con interpolación | `chip_bg_${filter.id}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaList.kt:884` | texto mixto con interpolación | `${item.issuesDownloaded}/${item.issueCount}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaList.kt:942` | texto mixto con interpolación | `${item.episodeFileCount}/${item.episodeCount}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaList.kt:1118` | texto mixto con interpolación | `${item.bookFileCount}/${item.bookCount}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaList.kt:1205` | candidato estático traducible | `Mock Studio` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaList.kt:1206` | candidato estático traducible | `Mock Quality` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaList.kt:1207` | candidato estático traducible | `Any • 1080p • HD` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/MediaList.kt:1207` | texto mixto con interpolación | `${mokoString(MR.strings.any)} • 1080p • HD` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/PersonDetailsHeader.kt:53` | candidato estático traducible | `BackdropSlideshow` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ProgressBox.kt:55` | candidato estático traducible | `gradientProgress` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/SeasonsArea.kt:98` | candidato estático traducible | `iconRotation` |
@@ -1519,7 +1604,6 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ServiceSelectionCard.kt:128` | dato dinámico/ID/URL | `SSL` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/SlidableWantedItem.kt:68` | candidato estático traducible | `WantedSlideOffset` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/UpdateCard.kt:75` | texto mixto con interpolación | `${mokoString(MR.strings.version)}: $currentVersion` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/ViewTypeMenuButton.kt:32` | texto mixto con interpolación | `Switch to ${newType.name} view` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/appbar/FloatingNavigationBar.kt:218` | candidato estático traducible | `FloatingBarActionVisibility` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/appbar/FloatingNavigationBar.kt:227` | candidato estático traducible | `FloatingBarActionContainerColor` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/appbar/FloatingNavigationBar.kt:232` | candidato estático traducible | `FloatingBarActionContentColor` |
@@ -1559,9 +1643,6 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/downloads/details/PeersTabContent.kt:46` | texto mixto con interpolación | `${peer.ip}:${peer.port}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/downloads/details/PeersTabContent.kt:59` | texto mixto con interpolación | `$ARROW_DOWN ${peer.downloadSpeed.bytesAsFileSizeString()}/s  $ARROW_UP ${peer.uploadSpeed.bytesAsFileSizeString()}/s  •  ${(peer.progress * 100).toInt()}%` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/mediaserver/MediaServerSourceChips.kt:101` | texto mixto con interpolación | `• $statusText` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/mediaserver/MediaServerSpecsCard.kt:137` | texto mixto con interpolación | `${(progress * 100).toInt()}% watched` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/mediaserver/MediaServerSpecsCard.kt:144` | texto mixto con interpolación | `$mins min left` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/mediaserver/MediaServerSpecsCard.kt:169` | texto mixto con interpolación | `$epWatched / $epTotal episodes watched ($percent%)` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/navigation/TwoPaneMasterDetailNavDisplay.kt:90` | candidato estático traducible | `DetailPaneProgress` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/tracearr/TracearrMediaAnalyticsComponents.kt:242` | texto mixto con interpolación | `${mokoPlural(                                     MR.plurals.plays_count,                                     serverStat.plays.toInt(),                                     serverStat.plays.toInt(),                                 )} • ${(serverStat.watchTimeMs / 1000 / 60).toInt().formatMinutesAsRuntime()}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/components/tracearr/TracearrMediaAnalyticsComponents.kt:361` | texto mixto con interpolación | `${mokoPlural(                         MR.plurals.plays_count,                         watcher.plays.toInt(),                         watcher.plays.toInt(),                     )} • ${(watcher.watchTimeMs / 1000 / 60).toInt().formatMinutesAsRuntime()}` |
@@ -1570,54 +1651,29 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/helpers/FormFactorPreviews.kt:34` | candidato estático traducible | `ArrMatey Adaptive Multi-Device Layout Preview` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditCustomWebpageScreen.kt:159` | dato dinámico/ID/URL | `https://example.com` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditDownloadClientScreen.kt:195` | dato dinámico/ID/URL | `save_button` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditDownloadClientScreen.kt:250` | candidato estático traducible | `Connection Failed` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditDownloadClientScreen.kt:550` | texto mixto con interpolación | `http://192.168.1.100:$defaultPort` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditDownloadClientScreen.kt:569` | candidato estático traducible | `MyHomeWiFi, MyHomeWiFi_5G` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditWolDeviceScreen.kt:140` | candidato estático traducible | `My Media Server` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditWolDeviceScreen.kt:150` | candidato estático traducible | `00:11:22:33:44:55` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditWolDeviceScreen.kt:160` | candidato estático traducible | `255.255.255.255` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddEditWolDeviceScreen.kt:174` | dato dinámico/ID/URL | `9` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/AddInstanceScreen.kt:108` | dato dinámico/ID/URL | `save_button` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ArrConfigurationScreen.kt:720` | dato dinámico/ID/URL | `X-Custom-Header` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ArrConfigurationScreen.kt:729` | candidato estático traducible | `value` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ArrConfigurationScreen.kt:750` | candidato estático traducible | `iconRotation` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ArrConfigurationScreen.kt:834` | candidato estático traducible | `Done icon` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ArrConfigurationScreen.kt:996` | texto mixto con interpolación | `http://192.168.1.100:$defaultPort` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ArrConfigurationScreen.kt:1015` | candidato estático traducible | `MyHomeWiFi, MyHomeWiFi_5G` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ArrLibraryScreen.kt:296` | candidato estático traducible | `SelectionTopBarAnimation` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/BazarrDetailsScreen.kt:495` | candidato estático traducible | `iconRotation` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/BookDetailsScreen.kt:242` | texto mixto con interpolación | `$pageCount pages` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/EditInstanceScreen.kt:122` | dato dinámico/ID/URL | `save_button` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/EpisodeDetailsScreen.kt:197` | candidato estático traducible | `Watch` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ProwlarrIndexersScreen.kt:269` | dato dinámico/ID/URL | `RSS` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ProwlarrSearchScreen.kt:247` | candidato estático traducible | `•` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ProwlarrSearchScreen.kt:255` | candidato estático traducible | `•` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ProwlarrSearchScreen.kt:258` | texto mixto con interpolación | `${result.age}d` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ProwlarrSearchScreen.kt:267` | texto mixto con interpolación | `↑${result.seeders ?: 0}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ProwlarrSearchScreen.kt:273` | texto mixto con interpolación | `↓${result.leechers ?: 0}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/SettingsScreen.kt:293` | candidato estático traducible | `Development Settings` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ShortcutsCustomizationScreen.kt:219` | candidato estático traducible | `Move Up` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ShortcutsCustomizationScreen.kt:226` | candidato estático traducible | `Move Down` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ShortcutsCustomizationScreen.kt:234` | candidato estático traducible | `Disable Shortcut` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/ShortcutsCustomizationScreen.kt:290` | candidato estático traducible | `Enable Shortcut` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:74` | candidato estático traducible | `Reset` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:266` | candidato estático traducible | `Move Up` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:273` | candidato estático traducible | `Move Down` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:282` | candidato estático traducible | `Move to Drawer` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:330` | candidato estático traducible | `Move Up` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:337` | candidato estático traducible | `Move Down` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:346` | candidato estático traducible | `Promote to Nav Bar` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:361` | candidato estático traducible | `Hide Tab` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TabCustomizationScreen.kt:404` | candidato estático traducible | `Restore Tab` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TautulliStatsScreen.kt:235` | texto mixto con interpolación | `${index + 1}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TracearrUserScreen.kt:513` | texto mixto con interpolación | `$g (${genreStat.plays})` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/TracearrUsersScreen.kt:381` | texto mixto con interpolación | `$genreText (${genre.plays})` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/UnifiedLibraryScreen.kt:286` | candidato estático traducible | `SelectionTopBarAnimation` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/UnifiedMediaDetailsScreen.kt:427` | candidato estático traducible | `MonitoredIcon` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/UnifiedSearchScreen.kt:166` | texto mixto con interpolación | `No ${selectedFilter?.displayName} results found` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/AddDashboardCardSheet.kt:190` | candidato estático traducible | `ServiceSectionChevron` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/CombinedDashboard.kt:825` | candidato estático traducible | `Move Card Up` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/CombinedDashboard.kt:850` | candidato estático traducible | `Move Card Down` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/DashboardActiveStreamsSection.kt:166` | texto mixto con interpolación | `$serverOrInstance • ` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/DashboardActiveStreamsSection.kt:198` | texto mixto con interpolación | `$percent%` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/DashboardBazarrSection.kt:53` | candidato estático traducible | `BazarrCardBackgroundAnimation` |
@@ -1643,11 +1699,10 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/DashboardRecentActivitySection.kt:144` | texto mixto con interpolación | `$it • ` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/DashboardSeerrSection.kt:55` | candidato estático traducible | `SeerrCardBackgroundAnimation` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/DashboardSeerrSection.kt:60` | candidato estático traducible | `SeerrCardPaddingAnimation` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:157` | texto mixto con interpolación | `${state.totalItems} Items • ` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:187` | texto mixto con interpolación | `${state.healthItems.size}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:213` | texto mixto con interpolación | `${state.healthItems.size}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:275` | texto mixto con interpolación | `${usedSpace.bytesAsFileSizeString()} / ${disk.totalSpace.bytesAsFileSizeString()}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:280` | texto mixto con interpolación | `(${(disk.usedPercentage * 100).toInt()}%)` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:190` | texto mixto con interpolación | `${state.healthItems.size}` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:216` | texto mixto con interpolación | `${state.healthItems.size}` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:278` | texto mixto con interpolación | `${usedSpace.bytesAsFileSizeString()} / ${disk.totalSpace.bytesAsFileSizeString()}` |
+| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/dashboard/InstanceDashboardSection.kt:283` | texto mixto con interpolación | `(${(disk.usedPercentage * 100).toInt()}%)` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/home/HomeBottomNavBar.kt:126` | candidato estático traducible | `BottomNavIndicatorColor` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/home/HomeBottomNavBar.kt:137` | candidato estático traducible | `BottomNavIconColor` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/home/HomeBottomNavBar.kt:148` | candidato estático traducible | `BottomNavTextColor` |
@@ -1682,13 +1737,10 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/onboarding/NavigationSetupPage.kt:215` | texto mixto con interpolación | `${visibleTabs.size} / 5` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/onboarding/NavigationSetupPage.kt:297` | texto mixto con interpolación | `$position` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/onboarding/NavigationSetupPage.kt:440` | texto mixto con interpolación | `${index + 1}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/onboarding/NavigationSetupPage.kt:480` | candidato estático traducible | `Move Up` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/onboarding/NavigationSetupPage.kt:491` | candidato estático traducible | `Move Down` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/ExportDialog.kt:227` | texto mixto con interpolación | `${exportState.selectedInstanceIds.size}/${exportState.instances.size}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/ExportDialog.kt:272` | texto mixto con interpolación | `${exportState.selectedDownloadClientIds.size}/${exportState.downloadClients.size}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/ExportDialog.kt:317` | texto mixto con interpolación | `${exportState.selectedCustomWebpageIds.size}/${exportState.customWebpages.size}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/ExportDialog.kt:362` | texto mixto con interpolación | `${exportState.selectedMediaServerIds.size}/${exportState.mediaServers.size}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/GenerateQrCodeSheet.kt:142` | candidato estático traducible | `QR Code` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/GenerateQrCodeSheet.kt:271` | texto mixto con interpolación | `${exportState.selectedInstanceIds.size}/${exportState.instances.size}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/GenerateQrCodeSheet.kt:316` | texto mixto con interpolación | `${exportState.selectedDownloadClientIds.size}/${exportState.downloadClients.size}` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/settings/GenerateQrCodeSheet.kt:361` | texto mixto con interpolación | `${exportState.selectedCustomWebpageIds.size}/${exportState.customWebpages.size}` |
@@ -1707,38 +1759,22 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/tracearr/TracearrStreamDetailsSheet.kt:339` | texto mixto con interpolación | `$progressPercent%` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/tracearr/TracearrStreamDetailsSheet.kt:433` | texto mixto con interpolación | `· $sName` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/screens/tracearr/TracearrStreamDetailsSheet.kt:845` | candidato estático traducible | `→` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/DiscoverSectionCustomizationSheet.kt:147` | candidato estático traducible | `Move Up` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/DiscoverSectionCustomizationSheet.kt:163` | candidato estático traducible | `Move Down` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/DiscoverSectionCustomizationSheet.kt:183` | candidato estático traducible | `Hide Section` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/DiscoverSectionCustomizationSheet.kt:240` | candidato estático traducible | `Show Section` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/MediaRequestOrAddSheet.kt:377` | candidato estático traducible | `RequestOrAddContentCrossfade` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/MediaRequestOrAddSheet.kt:651` | candidato estático traducible | `ActionButtonCrossfade` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/QueueItemInfoSheet.kt:113` | texto mixto con interpolación | `$remainingTime left` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/SelectEpisodeDialog.kt:242` | texto mixto con interpolación | `E${ep.episodeNumber}` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/sheets/TabCustomizationSheet.kt:68` | candidato estático traducible | `Reset` |
-| Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/tabs/DiscoverTab.kt:194` | texto mixto con interpolación | `No ${selectedFilter.displayName} results found` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/tabs/DownloadsTab.kt:423` | dato dinámico/ID/URL | `downloads_bottom_padding` |
 | Android Compose | `composeApp/src/androidMain/kotlin/com/dnfapps/arrmatey/ui/tabs/activity/ActiveQueueTabContent.kt:69` | dato dinámico/ID/URL | `active_queue_bottom_padding` |
 | iOS SwiftUI | `iosApp/iosApp/ContentView.swift:126` | candidato estático traducible | `ArrMatey` |
-| iOS SwiftUI | `iosApp/iosApp/ContentView.swift:204` | candidato estático traducible | `Media` |
-| iOS SwiftUI | `iosApp/iosApp/ContentView.swift:212` | candidato estático traducible | `Activity` |
-| iOS SwiftUI | `iosApp/iosApp/ContentView.swift:220` | candidato estático traducible | `Management` |
-| iOS SwiftUI | `iosApp/iosApp/ContentView.swift:228` | candidato estático traducible | `Web Pages` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Calendar/CalendarDayCell.swift:27` | texto mixto con interpolación | `\(date.day)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Calendar/CalendarDaySection.swift:49` | texto mixto con interpolación | `\(totalItems)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Calendar/CalendarFilterMenu.swift:37` | candidato estático traducible | `contentfilter` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Calendar/EpisodeCalendarItem.swift:78` | texto mixto con interpolación | `S\(episode.seasonNumber)E\(episode.episodeNumber) • \(episode.title ?? ` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/AlbumHeaderView.swift:50` | candidato estático traducible | `Releases` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Calendar/CalendarDaySection.swift:72` | texto mixto con interpolación | `\(totalItems)` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Calendar/EpisodeCalendarItem.swift:79` | texto mixto con interpolación | `S\(episode.seasonNumber)E\(episode.episodeNumber) • \(episode.title ?? ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/ArrConfigurationView.swift:608` | dato dinámico/ID/URL | `300` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/ArrConfigurationView.swift:692` | texto mixto con interpolación | `http://192.168.1.100:\(instanceType.defaultPort)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/ArrConfigurationView.swift:707` | candidato estático traducible | `MyHomeWiFi, MyGuestWiFi` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/ArrLibraryView.swift:390` | candidato estático traducible | `Select` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/ArtistDetailsView.swift:81` | texto mixto con interpolación | `\(item.trackFileCount)/\(item.trackCount)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/AuthorDetailsView.swift:81` | texto mixto con interpolación | `\(item.bookFileCount)/\(item.bookCount)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/BazarrSubtitleSearchSheet.swift:70` | texto mixto con interpolación | `· \(result.score)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/BooksArea.swift:212` | texto mixto con interpolación | `\(pos). ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/BooksArea.swift:244` | texto mixto con interpolación | ` \u{2022} \(releaseDate.format(pattern: ` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/BooksArea.swift:315` | texto mixto con interpolación | `\(bookSeries.links.count) books` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/CertificateDetailsView.swift:50` | texto mixto con interpolación | `\(MR.strings().cert_common_name.localized()): \(cn)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/CertificateDetailsView.swift:66` | texto mixto con interpolación | `\(MR.strings().cert_domains_ips.localized()): \(cert.subjectAlternativeNames.joined(separator: ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/CertificateDetailsView.swift:72` | texto mixto con interpolación | `\(MR.strings().cert_issuer.localized()): \(issuer)` |
@@ -1763,29 +1799,21 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/DownloadQueueItemView.swift:87` | candidato estático traducible | ` / ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/DownloadQueueItemView.swift:89` | candidato estático traducible | ` • ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/DownloadQueueItemView.swift:90` | texto mixto con interpolación | `\(Int(item.progress * 100))%` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/DownloadQueueItemView.swift:100` | texto mixto con interpolación | `ETA: \(item.etaString)` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Components/DownloadQueueItemView.swift:100` | texto mixto con interpolación | `\(MR.strings().eta.localized()): \(item.etaString)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/DownloadQueueItemView.swift:106` | texto mixto con interpolación | ` • \(MR.strings().session_uploaded.localized()): \(sessionUp.bytesAsFileSizeString())` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/DownloadedMediaItemView.swift:126` | texto mixto con interpolación | `Downloaded \(date.format(pattern: ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/EpisodeRow.swift:113` | texto mixto con interpolación | `\(episode.episodeNumber). ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/EpisodeRow.swift:123` | texto mixto con interpolación | ` • \(finaleType.resource.localized())` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/EpisodeRow.swift:140` | texto mixto con interpolación | `\(prefix)\(fileSize)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/EpisodeRow.swift:148` | texto mixto con interpolación | `\(prefix)\(dateStr)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/HeaderItemView.swift:35` | dato dinámico/ID/URL | `X-Custom-Header` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/HeaderItemView.swift:51` | candidato estático traducible | `value` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/HeaderItemView.swift:61` | candidato estático traducible | `Restriction` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/HeaderItemView.swift:65` | candidato estático traducible | `Always` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/HeaderItemView.swift:66` | candidato estático traducible | `Remote Only` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/HeaderItemView.swift:67` | candidato estático traducible | `Specific SSIDs` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/InstancePresenceChipsView.swift:48` | texto mixto con interpolación | `• \(statusText)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/MediaFileCard.swift:44` | candidato estático traducible | `Delete` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/MediaInstanceFilterGlassRow.swift:104` | texto mixto con interpolación | `\(count)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/MediaServerSourceChips.swift:62` | texto mixto con interpolación | `• \(statusText)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/MockDetailsView.swift:20` | texto mixto con interpolación | `Status: \(item.statusString)` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Components/MockDetailsView.swift:20` | texto mixto con interpolación | `\(MR.strings().status.localized()): \(item.statusString)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/PlaybackHistoryCardView.swift:73` | texto mixto con interpolación | `\(percent)%` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/PlaybackHistoryCardView.swift:117` | texto mixto con interpolación | `\(serverName) · \(decisionText)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/PlaybackStreamCardView.swift:170` | texto mixto con interpolación | `-\(formatTimeMs(remainingMs))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/PlaybackStreamCardView.swift:174` | texto mixto con interpolación | `\(progressPercentInt)%` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/ReleaseFilterByPickerMenu.swift:132` | candidato estático traducible | `any` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/ReleaseItemView.swift:45` | texto mixto con interpolación | ` • \(secondLine)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/SearchFilterGlassRow.swift:102` | texto mixto con interpolación | `\(count)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/SeasonsArea.swift:101` | texto mixto con interpolación | `\(fileCount)` |
@@ -1794,8 +1822,6 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/SeerrRequestCard.swift:183` | texto mixto con interpolación | `\(season.seasonNumber)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/SeriesDetailsView.swift:90` | texto mixto con interpolación | `\(item.episodeFileCount)/\(item.episodeCount)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/Settings/LibraryRow.swift:30` | texto mixto con interpolación | `v\(version)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/Settings/LibraryRow.swift:62` | candidato estático traducible | `Website` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Components/TracearrMediaAnalyticsComponents.swift:70` | candidato estático traducible | `Time Window` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/TracearrMediaAnalyticsComponents.swift:97` | texto mixto con interpolación | `\(MR.plurals().plays_count.localized(serverStat.plays)) • \(formatMsAsDurationSwift(serverStat.watchTimeMs))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/TracearrMediaAnalyticsComponents.swift:163` | texto mixto con interpolación | `\(MR.plurals().plays_count.localized(watcher.plays)) • \(formatMsAsDurationSwift(watcher.watchTimeMs))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/TracearrMediaAnalyticsComponents.swift:176` | texto mixto con interpolación | `\(pct.intValue)%` |
@@ -1803,7 +1829,6 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Components/TrackRow.swift:42` | candidato estático traducible | `•` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Menu/DownloadQueueFilterMenu.swift:162` | texto mixto con interpolación | `\(activeFiltersCount)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/AddEditDownloadClientScreen.swift:262` | texto mixto con interpolación | `http://192.168.1.100:\(viewModel.uiState.selectedType.defaultPort)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/AddEditDownloadClientScreen.swift:280` | candidato estático traducible | `MyHomeWiFi, MyGuestWiFi` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/ArrInstanceDashboard.swift:109` | texto mixto con interpolación | `\(MR.strings().version.localized()): \(current)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/ArrInstanceDashboard.swift:162` | texto mixto con interpolación | `\(Int(disk.usedPercentage * 100))%` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/BackupRestoreViews.swift:61` | texto mixto con interpolación | `\(viewModel.exportState.selectedInstanceIds.count)/\(viewModel.exportState.instances.count)` |
@@ -1815,10 +1840,6 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/BackupRestoreViews.swift:372` | texto mixto con interpolación | `\(viewModel.importState.selectedCustomWebpageIndices.count)/\(backup.customWebpages.count)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/BackupRestoreViews.swift:405` | texto mixto con interpolación | `\(viewModel.importState.selectedMediaServerIndices.count)/\(backup.mediaServers.count)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/BazarrDetailsScreen.swift:179` | texto mixto con interpolación | `\(episode.episode). ` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/BookDetailsScreen.swift:89` | texto mixto con interpolación | `\(pageCount) pages` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/DevSettingsScreen.swift:31` | candidato estático traducible | `HTTP Logging Level` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/DevSettingsScreen.swift:41` | candidato estático traducible | `Onboarding` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/DevSettingsScreen.swift:47` | candidato estático traducible | `Application Logs` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/DownloadClientDashboard.swift:111` | texto mixto con interpolación | `\(Int(item.progress * 100))%` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/DownloadClientDashboard.swift:120` | texto mixto con interpolación | `\(item.size.bytesAsFileSizeString()) \| \(item.downloadSpeed.bytesAsFileSizeString())/s` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/DownloadClientDashboard.swift:125` | texto mixto con interpolación | `\(MR.strings().session_uploaded.localized()): \(sessionUp.bytesAsFileSizeString())` |
@@ -1826,9 +1847,7 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/DownloadClientDashboard.swift:135` | texto mixto con interpolación | `\(MR.strings().session_uploaded.localized()): \(sessionUp.bytesAsFileSizeString())` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/DownloadClientDashboard.swift:188` | texto mixto con interpolación | `\(MR.strings().version.localized()): \(current)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/DownloadClientDashboard.swift:271` | texto mixto con interpolación | `\(Int(disk.usedPercentage * 100))%` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/EpisodeDetailsScreen.swift:100` | candidato estático traducible | `View Mode` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/InteractiveSearchScreen.swift:133` | texto mixto con interpolación | `\(MR.strings().grab.localized()) (\(MR.strings().advanced.localized()))` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/InteractiveSearchScreen.swift:141` | candidato estático traducible | `Copy Title` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Onboarding/InstancesPageView.swift:83` | texto mixto con interpolación | `\(MR.strings().services.localized()) (\(instances.count))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Onboarding/InstancesPageView.swift:122` | texto mixto con interpolación | `\(MR.strings().download_clients.localized()) (\(downloadClients.count))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Onboarding/InstancesPageView.swift:161` | texto mixto con interpolación | `\(MR.strings().media_servers.localized()) (\(mediaServers.count))` |
@@ -1842,33 +1861,9 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/GenerateQrCodeSheet.swift:156` | texto mixto con interpolación | `\(viewModel.exportState.selectedCustomWebpageIds.count)/\(viewModel.exportState.customWebpages.count)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/GenerateQrCodeSheet.swift:189` | texto mixto con interpolación | `\(viewModel.exportState.selectedMediaServerIds.count)/\(viewModel.exportState.mediaServers.count)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/IntegrationsSettingsView.swift:101` | texto mixto con interpolación | `\(MR.strings().connected.localized())\(userPart) • \(config.label)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:35` | candidato estático traducible | `Connection` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:169` | candidato estático traducible | `Authorizing with Plex...` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:186` | candidato estático traducible | `Sign in with Plex` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:193` | candidato estático traducible | `Server` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:211` | candidato estático traducible | `Mode` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:215` | candidato estático traducible | `Quick Connect` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:216` | candidato estático traducible | `Credentials` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:217` | candidato estático traducible | `Manual Token` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:224` | candidato estático traducible | `Quick Connect Code` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:238` | candidato estático traducible | `Approve this code in your Jellyfin client or web app.` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:247` | candidato estático traducible | `Start Quick Connect` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:264` | candidato estático traducible | `Log In` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:278` | candidato estático traducible | `Mode` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:282` | candidato estático traducible | `Credentials` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:283` | candidato estático traducible | `Manual Token` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/MediaServerConfigurationSheet.swift:300` | candidato estático traducible | `Log In` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/Settings/ServicesSettingsView.swift:65` | candidato estático traducible | `Add custom webpage` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/SettingsScreen.swift:116` | candidato estático traducible | `Simulate crash` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/SettingsScreen.swift:123` | candidato estático traducible | `Dev settings` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/TabConfigurationScreen.swift:101` | candidato estático traducible | `Drop here` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/TabConfigurationScreen.swift:154` | candidato estático traducible | `Drop here` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/TautulliStatsScreen.swift:131` | texto mixto con interpolación | `\(index + 1)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/TracearrUserScreen.swift:259` | texto mixto con interpolación | `\(genre) (\(genreStat.plays))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Screens/TracearrUsersScreen.swift:148` | texto mixto con interpolación | `\(genreText) (\(genre.plays))` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/UnifiedMediaDetailsScreen.swift:255` | candidato estático traducible | `View Mode` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/UnifiedSearchScreen.swift:49` | texto mixto con interpolación | `No \(viewModel.selectedFilter?.displayName ?? ` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Screens/UnifiedSearchScreen.swift:51` | candidato estático traducible | `No results match the selected filter.` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sections/AddArtistForm.swift:156` | texto mixto con interpolación | `\(rootFolder.path) (\(rootFolder.freeSpaceString))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sections/AddAudiobookForm.swift:132` | texto mixto con interpolación | `\(rootFolder.path)\(rootFolder.isDefault ? ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sections/AddAuthorForm.swift:233` | texto mixto con interpolación | `\(rootFolder.path) (\(rootFolder.freeSpaceString))` |
@@ -1877,12 +1872,6 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Sections/AddComicForm.swift:109` | texto mixto con interpolación | `\(folder.path)\(folder.isDefault ? ` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sections/AddMovieForm.swift:156` | texto mixto con interpolación | `\(rootFolder.path) (\(rootFolder.freeSpaceString))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sections/AddSeriesForm.swift:162` | texto mixto con interpolación | `\(rootFolder.path) (\(rootFolder.freeSpaceString))` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Sheets/ArrViewCustomizationSheet.swift:61` | candidato estático traducible | `View Type` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Sheets/ArrViewCustomizationSheet.swift:211` | candidato estático traducible | `Banner Blur` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Sheets/ArrViewCustomizationSheet.swift:241` | candidato estático traducible | `Grid Density` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Sheets/ArrViewCustomizationSheet.swift:255` | candidato estático traducible | `Grid Spacing` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Sheets/ArrViewCustomizationSheet.swift:274` | candidato estático traducible | `Poster Elevation` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Sheets/ArrViewCustomizationSheet.swift:288` | candidato estático traducible | `Poster Radius` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sheets/EditArtistSheet.swift:81` | texto mixto con interpolación | `\(folder.path) (\(folder.freeSpace.bytesAsFileSizeString()))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sheets/EditAudiobookSheet.swift:57` | texto mixto con interpolación | `\(folder.path) (\(folder.freeSpace.bytesAsFileSizeString()))` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sheets/EditAuthorSheet.swift:190` | texto mixto con interpolación | `\(folder.path) (\(folder.freeSpace.bytesAsFileSizeString()))` |
@@ -1905,7 +1894,6 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Sheets/TracearrStreamDetailsSheet.swift:213` | texto mixto con interpolación | `\(progressPercent)%` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Sheets/TracearrStreamDetailsSheet.swift:301` | texto mixto con interpolación | `· \(sName)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/BazarrTab.swift:228` | texto mixto con interpolación | `\(title) (\(year))` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:810` | candidato estático traducible | `No Wake on Lan devices configured` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:976` | texto mixto con interpolación | `\(totalDownloadSpeed.bytesAsFileSizeString())/s` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1009` | texto mixto con interpolación | `\(clientState.activeDownloadsCount) \(MR.strings().downloads.localized())` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1026` | texto mixto con interpolación | `↓ \(transfer.downloadSpeed.bytesAsFileSizeString())/s` |
@@ -1915,14 +1903,9 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1076` | texto mixto con interpolación | `\(download.downloadSpeed.bytesAsFileSizeString())/s` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1143` | texto mixto con interpolación | `\(instanceName) •` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1245` | texto mixto con interpolación | `\(sName) •` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1588` | texto mixto con interpolación | `\(instanceState.totalItems) Items • \(instanceState.sizeOnDisk.bytesAsFileSizeString()) • \(Int(completion * 100))% Downloaded` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1616` | texto mixto con interpolación | `\(usedSpace.bytesAsFileSizeString()) / \(disk.totalSpace.bytesAsFileSizeString())` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1622` | texto mixto con interpolación | `\(Int(disk.usedPercentage * 100))% full` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1683` | texto mixto con interpolación | `\(serviceCards.count)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:2099` | texto mixto con interpolación | `\(season) • \(episode)` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DiscoverTab.swift:243` | texto mixto con interpolación | `No \(filterTitle(for: selectedFilter)) Results` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DiscoverTab.swift:245` | candidato estático traducible | `No results match the selected media type filter.` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DiscoverTab.swift:545` | texto mixto con interpolación | `Known for: \(knownFor)` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1623` | texto mixto con interpolación | `\(usedSpace.bytesAsFileSizeString()) / \(disk.totalSpace.bytesAsFileSizeString())` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:1690` | texto mixto con interpolación | `\(serviceCards.count)` |
+| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DashboardTab.swift:2106` | texto mixto con interpolación | `\(season) • \(episode)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DownloadsTab.swift:364` | texto mixto con interpolación | `\(Int(item.progress * 100))% • \(item.size.bytesAsFileSizeString())` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DownloadsTab.swift:371` | texto mixto con interpolación | `↓ \(item.downloadSpeed.bytesAsFileSizeString())/s` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DownloadsTab.swift:372` | texto mixto con interpolación | `↑ \(item.uploadSpeed.bytesAsFileSizeString())/s` |
@@ -1933,9 +1916,7 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DownloadsTab.swift:476` | texto mixto con interpolación | `↑ \(sessionUp.bytesAsFileSizeString())` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DownloadsTab.swift:644` | texto mixto con interpolación | `↓ \((info?.downloadSpeed ?? 0).bytesAsFileSizeString())/s ↑ \((info?.uploadSpeed ?? 0).bytesAsFileSizeString())/s` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/DownloadsTab.swift:647` | texto mixto con interpolación | `↓ \((info?.downloadSpeed ?? 0).bytesAsFileSizeString())/s` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/LibraryTab.swift:428` | candidato estático traducible | `Select` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/ProwlarrIndexersView.swift:157` | dato dinámico/ID/URL | `RSS` |
-| iOS SwiftUI | `iosApp/iosApp/Views/Tabs/ProwlarrSearchView.swift:43` | texto mixto con interpolación | `Send \"\(result.title ?? MR.strings().unknown.localized())\" to your download client?` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/ProwlarrSearchView.swift:186` | candidato estático traducible | `•` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/ProwlarrSearchView.swift:194` | candidato estático traducible | `•` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/ProwlarrSearchView.swift:202` | candidato estático traducible | `•` |
@@ -1947,9 +1928,9 @@ La clasificación es heurística. Los resultados se separan en texto estático t
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/TracearrTab.swift:851` | texto mixto con interpolación | `\(serverName) · \(decisionText)` |
 | iOS SwiftUI | `iosApp/iosApp/Views/Tabs/TracearrTab.swift:1065` | texto mixto con interpolación | `\(Int(percent))%` |
 
-## Cobertura pendiente para AM-06
+## Cobertura del cambio AM-06
 
-Este cambio conserva el catálogo inglés como base y no añade traducciones españolas parciales. AM-06 debe traducir la interfaz completa, incluidos navegación, ajustes, filtros, calendario, estados, errores, accesibilidad y confirmaciones; después deberá ejecutarse `scripts/validate_localization_catalogs.py` para comprobar claves, placeholders y cantidades plurales.
+AM-06 incorpora un catálogo `es` completo y recursos compartidos para textos visibles de Android Compose e iOS SwiftUI. Se migraron acciones, navegación, ajustes, filtros, estados, errores, accesibilidad, resultados dinámicos y fechas del calendario para que respeten Español (España). Los candidatos que siguen apareciendo en el inventario incluyen datos de ejemplo, nombres de animación, símbolos o valores dinámicos; esta búsqueda heurística no cubre todos los constructores ni sustituye la revisión de pantallas. La evidencia de validación y las comprobaciones físicas pendientes se registran en las notas de AM-06.
 
 <!-- Fin del inventario generado -->
 
@@ -1993,4 +1974,14 @@ El propietario instaló en su POCO el APK Debug del [run 49852380559](https://gi
 
 Se retiró la integración de emulador de Android CI y su runner dedicado. Se conservan compilación, lint, pruebas unitarias comunes/Android, validación de catálogos, publicación del APK Debug y `zizmor`.
 
-La interfaz permanece mayoritariamente en inglés al seleccionar Español (España), lo cual es el comportamiento esperado hasta AM-06: AM-05 persiste la preferencia y mantiene un fallback seguro al catálogo base; AM-06 añadirá y validará la traducción integral.
+Al cerrar AM-05, la interfaz permanecía mayoritariamente en inglés al seleccionar Español (España), y AM-06 debía completar el catálogo sin alterar la preferencia. AM-06 incorpora ahora las 1.483 claves y 23 plurales en `es`; la evidencia de esta implementación se registra a continuación.
+
+### Evidencia AM-06 (2026-12-21)
+
+| Criterio | Evidencia actual |
+| --- | --- |
+| Cobertura del catálogo | `python3 scripts/validate_localization_catalogs.py` confirma paridad de claves, firmas de placeholders y cantidades plurales entre `base` y `es`. |
+| Validadores del repositorio | `python3 -m unittest scripts.tests.test_validate_localization_catalogs` completa 7 pruebas. |
+| Prueba AndroidHost, lint y APK Debug | Añadidos checks de recursos y plurales; no se pudieron ejecutar las tareas Gradle porque el entorno no tiene `java` ni `JAVA_HOME`. |
+| Capturas y persistencia en dispositivo físico | Pendientes de instalar el APK y verificar Sistema, English y Español (España) en el dispositivo del propietario. |
+| SwiftUI | Literales revisados y migrados a recursos MOKO compartidos; no se ha ejecutado compilación Xcode en este entorno. |

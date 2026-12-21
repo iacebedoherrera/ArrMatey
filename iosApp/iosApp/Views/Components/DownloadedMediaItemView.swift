@@ -123,7 +123,7 @@ struct DownloadedMediaItemView: View {
                     }
                     
                     if let date = item.date {
-                        Text("Downloaded \(date.format(pattern: "MMM d, yyyy"))")
+                        Text(MR.strings().downloaded_on.formatted(args: [date.format(pattern: "dd/MM/yyyy")]))
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                             .padding(.top, 2)

@@ -822,7 +822,7 @@ fun CombinedDashboard(
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Default.ArrowUpward,
-                                                            contentDescription = "Move Card Up",
+                                                            contentDescription = mokoString(MR.strings.move_card_up),
                                                             modifier = Modifier.size(18.dp),
                                                         )
                                                     }
@@ -847,7 +847,7 @@ fun CombinedDashboard(
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Default.ArrowDownward,
-                                                            contentDescription = "Move Card Down",
+                                                            contentDescription = mokoString(MR.strings.move_card_down),
                                                             modifier = Modifier.size(18.dp),
                                                         )
                                                     }

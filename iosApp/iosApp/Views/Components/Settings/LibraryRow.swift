@@ -59,7 +59,7 @@ struct LibraryRow: View {
                     }
                     
                     if let website = library.website, let url = URL(string: website) {
-                        Link("Website", destination: url)
+                        Link(MR.strings().website.localized(), destination: url)
                             .font(.subheadline)
                     }
                     

@@ -27,7 +27,8 @@ def placeholder_signature(value: str) -> tuple[str, ...]:
     """Return formatter arguments, preserving implicit order and explicit indexes."""
     signature: list[str] = []
     implicit_index = 0
-    for match in PLACEHOLDER.finditer(value):
+    # printf-style %% is a literal percent sign, not an implicit %f argument.
+    for match in PLACEHOLDER.finditer(value.replace("%%", "")):
         explicit_index, conversion = match.groups()
         if explicit_index:
             signature.append(f"{explicit_index}:{conversion.lower()}")

@@ -807,7 +807,7 @@ struct DashboardWolSection: View {
                 Divider()
 
                 if devices.isEmpty {
-                    Text("No Wake on Lan devices configured")
+                    Text(MR.strings().no_wol_devices_configured.localized())
                         .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 8)
@@ -1548,7 +1548,8 @@ struct CalendarItemRow: View {
         let components = date.toDateComponents()
         let date = Calendar.current.date(from: components)
         let formatter = DateFormatter()
-        formatter.dateFormat = "EEE, MMM d"
+        formatter.locale = appDateLocale()
+        formatter.dateFormat = "EEE d MMM"
         return formatter.string(from: date ?? Date())
     }
 }
@@ -1585,7 +1586,13 @@ struct DashboardInstanceDashboardSection: View {
 
                                 let completion = instanceState.library.isEmpty ? 0 : instanceState.library.map { $0.statusProgress }.reduce(0, +) / Float(instanceState.library.count)
 
-                                Text("\(instanceState.totalItems) Items • \(instanceState.sizeOnDisk.bytesAsFileSizeString()) • \(Int(completion * 100))% Downloaded")
+                                Text(
+                                    MR.strings().items_download_summary.formatted(args: [
+                                        instanceState.totalItems,
+                                        instanceState.sizeOnDisk.bytesAsFileSizeString(),
+                                        Int(completion * 100)
+                                    ])
+                                )
                                     .font(.system(size: 10))
                                     .foregroundColor(.secondary)
                             }
@@ -1619,7 +1626,7 @@ struct DashboardInstanceDashboardSection: View {
 
                                         Spacer()
 
-                                        Text("\(Int(disk.usedPercentage * 100))% full")
+                                        Text(MR.strings().disk_full_percentage.formatted(args: [Int(disk.usedPercentage * 100)]))
                                             .font(.system(size: 8))
                                             .foregroundColor(disk.usedPercentage > 0.9 ? .red : .secondary)
                                     }

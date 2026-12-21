@@ -34,7 +34,8 @@ struct AudiobookDetailsView: View {
     private var releaseDateString: String? {
         if let published = item.publishedDate {
             let formatter = DateFormatter()
-            formatter.dateFormat = "MMMM d, yyyy"
+            formatter.locale = appDateLocale()
+            formatter.dateFormat = "d MMMM yyyy"
             return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(published.epochSeconds)))
         }
         return item.publishYear

@@ -477,7 +477,7 @@ fun NavigationSetupPage(
                                         },
                                         enabled = index > 0,
                                     ) {
-                                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up")
+                                        Icon(Icons.Default.ArrowUpward, contentDescription = mokoString(MR.strings.queue_move_up))
                                     }
 
                                     IconButton(
@@ -488,7 +488,7 @@ fun NavigationSetupPage(
                                         },
                                         enabled = index < visibleTabs.lastIndex,
                                     ) {
-                                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down")
+                                        Icon(Icons.Default.ArrowDownward, contentDescription = mokoString(MR.strings.queue_move_down))
                                     }
                                 }
                             }

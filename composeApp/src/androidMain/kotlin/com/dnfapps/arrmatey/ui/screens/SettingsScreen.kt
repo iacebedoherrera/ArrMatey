@@ -301,7 +301,7 @@ fun SettingsScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
                     Text(
-                        text = "Development Settings",
+                        text = mokoString(MR.strings.developer_settings),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(20.dp),
                     )
