@@ -3,7 +3,7 @@
 ## 1. Catálogo español
 
 - [x] 1.1 Añadir las traducciones españolas de las 1.483 claves únicas de `base/strings.xml` y de sus 23 recursos plurales; verificar que `python3 scripts/validate_localization_catalogs.py` no encuentra claves, placeholders, plurales ni duplicados incompatibles.
-- [ ] 1.2 Añadir pruebas AndroidHost que comprueben traducciones representativas, valores interpolados y formas singular/plural con Español (España); verificar con la tarea Gradle :shared:testAndroidHostTest.
+- [x] 1.2 Añadir pruebas AndroidHost que comprueben traducciones representativas, valores interpolados y formas singular/plural con Español (España); verificar con la tarea Gradle :shared:testAndroidHostTest.
 
 ## 2. Cobertura de pantallas
 
@@ -13,7 +13,7 @@
 
 ## 3. Integración y aceptación
 
-- [ ] 3.1 Verificar cambio de idioma sin perder navegación ni valores de formulario mediante pruebas Compose y recursos comunes.
+- [x] 3.1 Verificar cambio de idioma sin perder navegación ni valores de formulario mediante pruebas Compose y recursos comunes.
 - [ ] 3.2 Ejecutar validadores, pruebas Android y empaquetado Debug; entregar el APK para instalarlo en un dispositivo físico y comprobar English, Español (España) y Sistema.
 - [ ] 3.3 En un dispositivo físico, capturar los flujos principales en español y comprobar persistencia tras cerrar y volver a abrir la aplicación; adjuntar la evidencia al ticket.
 
