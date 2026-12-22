@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.instances.usecase.DismissInfoCardUseCase
 import com.dnfapps.arrmatey.instances.usecase.PlexAuthUseCase
 import com.dnfapps.arrmatey.instances.usecase.SeerrAuthUseCase
 import com.dnfapps.arrmatey.instances.usecase.TestNewInstanceConnectionUseCase
+import com.dnfapps.arrmatey.notifications.NotificationEventType
 import com.dnfapps.arrmatey.utils.isValidUrl
 import com.dnfapps.networking.NetworkResult
 import kotlinx.coroutines.Job
@@ -153,6 +154,17 @@ class AddInstanceViewModel(
         cancelActiveTesting()
         _uiState.update {
             it.copy(notificationsEnabled = !it.notificationsEnabled)
+        }
+    }
+
+    fun toggleNotificationEvent(type: NotificationEventType) {
+        cancelActiveTesting()
+        _uiState.update { state ->
+            val enabledEvents = state.enabledNotificationEvents.toMutableSet()
+            if (!enabledEvents.add(type)) enabledEvents.remove(type)
+            state.copy(
+                enabledNotificationEvents = NotificationEventType.entries.filter { it in enabledEvents },
+            )
         }
     }
 
@@ -637,6 +649,8 @@ class AddInstanceViewModel(
                     localNetworkEnabled = s.localNetworkEnabled,
                     localNetworkEndpoint = s.localNetworkUrl.takeIf { s.localNetworkEnabled && it.isNotBlank() }?.trimEnd('/'),
                     localNetworkSsids = s.localNetworkSsids.filter { it.isNotBlank() },
+                    notificationsEnabled = s.notificationsEnabled,
+                    enabledNotificationEvents = s.enabledNotificationEvents,
                     seerrAuthType = s.seerrAuthType,
                     sessionToken = EncryptedString(s.sessionToken),
                     tlsTrustMode = s.tlsTrustMode,

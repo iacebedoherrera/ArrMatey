@@ -923,6 +923,29 @@
     <string name="instance_notification_channel">%1$s Release Notifications</string>
     <string name="enable_notifications">Enable notifications</string>
     <string name="enable_notifications_description">Receive notifications for new releases</string>
+    <string name="notification_event_preferences">Event notifications</string>
+    <string name="notification_event_preferences_description">Choose which events can notify you for this instance</string>
+    <string name="notification_event_grab">Grab</string>
+    <string name="notification_event_download_completed">Download completed</string>
+    <string name="notification_event_import">Import</string>
+    <string name="notification_event_upgrade">Quality improvement</string>
+    <string name="notification_event_error">Error</string>
+    <string name="notification_event_channel_title">%1$s · %2$s</string>
+    <string name="notification_event_channel_description">ArrMatey event notifications for %1$s (%2$s)</string>
+    <string name="notification_event_grab_title">Download sent</string>
+    <string name="notification_event_grab_body">%2$s was sent to download by %1$s.</string>
+    <string name="notification_event_download_completed_title">Download completed</string>
+    <string name="notification_event_download_completed_body">The download of %2$s completed in %1$s.</string>
+    <string name="notification_event_import_title">Import completed</string>
+    <string name="notification_event_import_body">%2$s was imported in %1$s.</string>
+    <string name="notification_event_upgrade_title">Quality improved</string>
+    <string name="notification_event_upgrade_body">The quality of %2$s was improved in %1$s.</string>
+    <string name="notification_event_error_title">Service needs attention</string>
+    <string name="notification_event_error_body">A problem with %2$s in %1$s needs your attention.</string>
+    <string name="notification_event_generic_body">%1$s reported an event: %2$s.</string>
+    <string name="notification_permission_denied">Android has blocked notifications for ArrMatey. Enable them in system settings to receive event alerts.</string>
+    <string name="notification_open_system_settings">Open notification settings</string>
+    <string name="notification_android_limits">Android may delay alerts to save battery. If you force stop ArrMatey, alerts will not resume until you open the app again.</string>
 
     <!-- View Customization -->
     <string name="view_customization">View Customization</string>
@@ -1299,6 +1322,7 @@
     <string name="onboarding_pref_notifications_desc">Receive alerts for new releases, grabs, and background events.</string>
     <string name="onboarding_notifications_enabled">Notifications Enabled</string>
     <string name="onboarding_notifications_enable_button">Enable Notifications</string>
+    <string name="onboarding_notifications_denied">Notifications are still disabled. You can enable them in Android settings.</string>
     <string name="use_colored_activity_cards">Full Color Activity Cards</string>
     <string name="use_colored_activity_cards_desc">Display queue items with full brand background colors instead of subtle edge accent strips.</string>
     <string name="use_colored_calendar_cards">Full Color Calendar Cards</string>

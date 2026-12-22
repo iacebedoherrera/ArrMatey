@@ -245,6 +245,15 @@ private val MIGRATION_17_18 =
         }
     }
 
+private val MIGRATION_18_19 =
+    object : Migration(18, 19) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "ALTER TABLE instances ADD COLUMN enabledNotificationEvents TEXT NOT NULL DEFAULT '[\"Grab\",\"DownloadCompleted\",\"Import\",\"Upgrade\",\"Error\"]'",
+            )
+        }
+    }
+
 val migrations =
     arrayOf(
         MIGRATION_1_2,
@@ -264,4 +273,5 @@ val migrations =
         MIGRATION_15_16,
         MIGRATION_16_17,
         MIGRATION_17_18,
+        MIGRATION_18_19,
     )

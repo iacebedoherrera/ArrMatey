@@ -7,6 +7,7 @@ import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
 import com.dnfapps.arrmatey.instances.model.TlsTrustMode
+import com.dnfapps.arrmatey.notifications.NotificationEventType
 import com.dnfapps.arrmatey.utils.isValidUrl
 
 data class AddInstanceUiState(
@@ -31,6 +32,7 @@ data class AddInstanceUiState(
     val localNetworkSsids: List<String> = emptyList(),
     val localNetworkUrlError: Boolean = false,
     val notificationsEnabled: Boolean = false,
+    val enabledNotificationEvents: List<NotificationEventType> = NotificationEventType.defaultEnabled,
     val seerrAuthType: SeerrAuthType = SeerrAuthType.ApiKey,
     val sessionToken: String = "",
     val authenticatedUserDisplayName: String? = null,
@@ -58,6 +60,7 @@ data class AddInstanceUiState(
             localNetworkUrl.isNotBlank() ||
             localNetworkSsids.isNotEmpty() ||
             notificationsEnabled ||
+            enabledNotificationEvents != NotificationEventType.defaultEnabled ||
             sessionToken.isNotEmpty() ||
             plexToken.isNotBlank() ||
             tlsTrustMode != TlsTrustMode.SystemDefault ||

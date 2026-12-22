@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.instances.usecase.PlexAuthUseCase
 import com.dnfapps.arrmatey.instances.usecase.SeerrAuthUseCase
 import com.dnfapps.arrmatey.instances.usecase.TestNewInstanceConnectionUseCase
 import com.dnfapps.arrmatey.instances.usecase.UpdateInstanceUseCase
+import com.dnfapps.arrmatey.notifications.NotificationEventType
 import com.dnfapps.arrmatey.notifications.NotificationManager
 import com.dnfapps.arrmatey.utils.isValidUrl
 import com.dnfapps.networking.NetworkResult
@@ -70,6 +71,7 @@ class EditInstanceViewModel(
                         localNetworkUrl = instance.localNetworkEndpoint ?: "",
                         localNetworkSsids = instance.localNetworkSsids,
                         notificationsEnabled = instance.notificationsEnabled,
+                        enabledNotificationEvents = instance.enabledNotificationEvents,
                         seerrAuthType = instance.seerrAuthType,
                         sessionToken = instance.sessionToken.value,
                         authenticatedUserDisplayName = if (instance.sessionToken.value.isNotEmpty()) "Active Session" else null,
@@ -184,6 +186,17 @@ class EditInstanceViewModel(
         cancelActiveTesting()
         _uiState.update {
             it.copy(notificationsEnabled = !it.notificationsEnabled)
+        }
+    }
+
+    fun toggleNotificationEvent(type: NotificationEventType) {
+        cancelActiveTesting()
+        _uiState.update { state ->
+            val enabledEvents = state.enabledNotificationEvents.toMutableSet()
+            if (!enabledEvents.add(type)) enabledEvents.remove(type)
+            state.copy(
+                enabledNotificationEvents = NotificationEventType.entries.filter { it in enabledEvents },
+            )
         }
     }
 
@@ -615,6 +628,7 @@ class EditInstanceViewModel(
                     localNetworkEndpoint = s.localNetworkUrl.takeIf { s.localNetworkEnabled && it.isNotBlank() }?.trimEnd('/'),
                     localNetworkSsids = s.localNetworkSsids.filter { it.isNotBlank() },
                     notificationsEnabled = s.notificationsEnabled,
+                    enabledNotificationEvents = s.enabledNotificationEvents,
                     seerrAuthType = s.seerrAuthType,
                     sessionToken = EncryptedString(s.sessionToken),
                     tlsTrustMode = s.tlsTrustMode,

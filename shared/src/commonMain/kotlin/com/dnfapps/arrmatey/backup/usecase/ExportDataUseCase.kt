@@ -67,6 +67,7 @@ class ExportDataUseCase(
                     slowInstance = instance.slowInstance,
                     customTimeout = instance.customTimeout,
                     notificationsEnabled = instance.notificationsEnabled,
+                    enabledNotificationEvents = instance.enabledNotificationEvents,
                     headers = instance.headers,
                     localNetworkEnabled = instance.localNetworkEnabled,
                     localNetworkSsids = instance.localNetworkSsids,

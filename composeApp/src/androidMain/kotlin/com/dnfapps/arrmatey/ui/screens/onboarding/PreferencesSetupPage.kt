@@ -23,6 +23,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,10 +51,21 @@ fun PreferencesSetupPage(
     modifier: Modifier = Modifier,
 ) {
     var hasNotificationPermission by remember { mutableStateOf(false) }
+    var notificationPermissionDenied by remember { mutableStateOf(false) }
     val notificationHandler =
         rememberNotificationPermissionHandler(
-            onGranted = { hasNotificationPermission = true },
-            onDenied = { hasNotificationPermission = false },
+            onGranted = {
+                hasNotificationPermission = true
+                notificationPermissionDenied = false
+            },
+            onDenied = {
+                hasNotificationPermission = false
+                notificationPermissionDenied = true
+            },
+            onSettingsReturned = { isGranted ->
+                hasNotificationPermission = isGranted
+                notificationPermissionDenied = !isGranted
+            },
         )
 
     LaunchedEffect(Unit) {
@@ -193,10 +205,25 @@ fun PreferencesSetupPage(
                         )
                     }
                 } else {
-                    Button(
-                        onClick = { notificationHandler.requestPermission() },
-                    ) {
-                        Text(mokoString(MR.strings.onboarding_notifications_enable_button))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Button(
+                            onClick = {
+                                notificationPermissionDenied = false
+                                notificationHandler.requestPermission()
+                            },
+                        ) {
+                            Text(mokoString(MR.strings.onboarding_notifications_enable_button))
+                        }
+                        if (notificationPermissionDenied) {
+                            Text(
+                                text = mokoString(MR.strings.onboarding_notifications_denied),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            TextButton(onClick = { notificationHandler.openNotificationSettings() }) {
+                                Text(mokoString(MR.strings.notification_open_system_settings))
+                            }
+                        }
                     }
                 }
             }
