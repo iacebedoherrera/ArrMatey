@@ -24,7 +24,7 @@ El workflow manual crea ramas de release desde `custom` a partir de una versión
 2. **Usar la entrada `X.Y.Z` como `versionName` e incrementar `versionCode` en uno.** El contador parte del valor en el commit de `custom` seleccionado; mantiene la práctica actual de aumentar el código en cada versión.
 3. **Hacer checkout de `GITHUB_SHA`.** Así, el commit de preparación mantiene como padre el commit exacto asociado al dispatch, aunque `custom` avance mientras corre el workflow.
 4. **Crear la rama con un push condicionado a que la referencia remota no exista.** Se usa una lease vacía para que la operación falle si `release/X.Y.Z` ya existe, incluso si un push normal podría avanzar una rama que apuntase al commit base.
-5. **Mantener `contents: write` solo en el job.** El token integrado autentica el push; el resto del workflow conserva permisos vacíos.
+5. **Mantener `contents: write` solo en el job y no persistir las credenciales de checkout.** La acción de checkout se fija por SHA y usa `persist-credentials: false`; `GH_TOKEN` autentica `gh auth setup-git`, que configura Git para el push sin guardar el token en `.git/config`.
 
 ## Risks / Trade-offs
 
