@@ -13,8 +13,8 @@
 
 ## 3. Revisión
 
-- [ ] 3.1 Revisar el diff y confirmar el resultado del check de seguridad de workflows.
+- [x] 3.1 Revisar el diff y confirmar el resultado del check de seguridad de workflows.
 
 ## Nota de validación
 
-No se ejecutaron tests ni el build Android. El entorno no tiene instalados OpenSpec, actionlint, Ruby ni PyYAML; los artefactos OpenSpec se crearon siguiendo la estructura del repositorio y el workflow se revisó manualmente. La primera ejecución de `zizmor` detectó checkout sin pin SHA y credenciales persistentes; ambas observaciones se han corregido y quedan pendientes de verificación en CI.
+No se ejecutaron tests ni el build Android. El entorno no tiene instalados OpenSpec, actionlint, Ruby ni PyYAML; los artefactos OpenSpec se crearon siguiendo la estructura del repositorio y el workflow se revisó manualmente. `zizmor` pasó tras fijar `actions/checkout` por SHA y desactivar la persistencia de credenciales; Android Status Check pasó y el build Android se omitió por el filtro de rutas.
