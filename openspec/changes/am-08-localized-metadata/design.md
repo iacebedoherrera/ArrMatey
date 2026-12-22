@@ -24,7 +24,7 @@ La respuesta de Seerr no identifica el idioma del campo `overview` y puede inclu
 
 ### Idioma de interfaz y locale
 
-Leer el valor de `AppLanguageLocalization.currentLanguage`, actualizado al cargar y cambiar el ajuste de interfaz. Resolver `SpanishEs` a `es-ES` y `English` a `en-US`. Para `System`, leer el locale nativo del dispositivo (Android `Locale.getDefault()` e iOS `NSLocale.preferredLanguages`) en lugar del locale activo de MOKO, que puede representar el idioma personalizado de la app. Usar español cuando el idioma del sistema sea `es`, e inglés en los demás casos. Normalizar tanto etiquetas con guion como con guion bajo antes de comparar el idioma base. Publicar el locale efectivo como un `StateFlow` para que repositorios y pantallas activas reaccionen al cambio.
+Leer el valor de `AppLanguageLocalization.currentLanguage`, actualizado al cargar y cambiar el ajuste de interfaz. Resolver `SpanishEs` a `es-ES` y `English` a `en-US`. Para `System`, usar el locale nativo de la configuración de recursos Android (el mismo que usa la interfaz) o `NSLocale.preferredLanguages` en iOS, no el locale activo de MOKO, que puede representar un idioma personalizado de la app. Usar español cuando el idioma del sistema sea `es`, e inglés en los demás casos. Normalizar tanto etiquetas con guion como con guion bajo antes de comparar el idioma base. Publicar el locale efectivo como un `StateFlow` para que repositorios y pantallas activas reaccionen al cambio.
 
 No se crea una preferencia independiente de idioma de metadatos: la selección de Ajustes es la fuente de verdad. El locale de presentación no se combina con los filtros `originalLanguage`. La región usada para certificados sigue siendo el país del dispositivo y no deriva del idioma de interfaz.
 

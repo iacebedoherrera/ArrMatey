@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Resolver el locale nativo del sistema en formatos con guion y guion bajo; comprobar con pruebas el mapeo de `System`, `SpanishEs` y `English`.
 - [ ] 1.2 Publicar los cambios del locale efectivo y propagar el locale por consultas, resultados, temporadas y episodios; comprobarlo con MockEngine y pruebas KMP.
-- [ ] 1.3 Resolver `System` desde el locale nativo en Android e iOS, incluso después de usar un idioma explícito de MOKO.
+- [ ] 1.3 Resolver `System` desde la configuración nativa de recursos Android y `NSLocale.preferredLanguages` en iOS, incluso después de usar un idioma explícito de MOKO.
 
 ## 2. Caché y fallback
 

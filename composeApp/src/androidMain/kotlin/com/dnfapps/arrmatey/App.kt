@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.model.AppLanguage
@@ -45,12 +46,13 @@ fun App(
     adaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true),
     preferences: PreferencesStore = koinInject(),
 ) {
+    val systemLanguageCode = LocalConfiguration.current.locales[0]?.toLanguageTag()
     val isFirstLaunch by preferences.isFirstLaunch.collectAsStateWithLifecycle(null)
     val showReleaseNotesSheet by preferences.shouldShowReleaseNotes.collectAsStateWithLifecycle(false)
     val appLanguageFlow =
-        remember(preferences) {
+        remember(preferences, systemLanguageCode) {
             preferences.appLanguage
-                .onEach(AppLanguageLocalization::apply)
+                .onEach { language -> AppLanguageLocalization.apply(language, systemLanguageCode) }
                 .map { language -> language as AppLanguage? }
         }
     val appLanguage by appLanguageFlow.collectAsStateWithLifecycle(initialValue = null)

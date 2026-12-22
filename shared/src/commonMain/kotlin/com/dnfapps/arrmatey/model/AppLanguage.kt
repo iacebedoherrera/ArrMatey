@@ -54,9 +54,12 @@ object AppLanguageLocalization {
     val currentSeerrLanguageCode: String
         get() = _currentSeerrLanguageCode.value
 
-    fun apply(language: AppLanguage) {
+    fun apply(
+        language: AppLanguage,
+        systemLanguageCode: String? = null,
+    ) {
         StringDesc.localeType = language.toMokoLocaleType()
         _currentLanguage.value = language
-        _currentSeerrLanguageCode.value = language.toSeerrLanguageCode()
+        _currentSeerrLanguageCode.value = language.toSeerrLanguageCode(systemLanguageCode)
     }
 }
