@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Versión X.Y.Z que se usará en el nombre release/X.Y.Z
+        description: Versión X.Y.Z para release/X.Y.Z y versionName de Android
         required: true
         type: string
 
@@ -30,16 +30,67 @@ jobs:
 
           echo "release_branch=release/$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Create release branch from custom
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_BRANCH: ${{ steps.version.outputs.release_branch }}
-        run: |
-          gh api \
-            --method POST \
-            "/repos/${GITHUB_REPOSITORY}/git/refs" \
-            -f "ref=refs/heads/${RELEASE_BRANCH}" \
-            -f "sha=${GITHUB_SHA}" \
-            > /dev/null
+      - name: Checkout selected custom commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
-          echo "Created `$RELEASE_BRANCH` from `custom` at `$GITHUB_SHA`." >> "$GITHUB_STEP_SUMMARY"
+      - name: Update app version and create release branch
+        env:
+          RELEASE_BRANCH: ${{ steps.version.outputs.release_branch }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION_FILE="composeApp/build.gradle.kts"
+          NEXT_VERSION_CODE=$(python3 - "$VERSION_FILE" "$RELEASE_VERSION" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          version_file = Path(sys.argv[1])
+          release_version = sys.argv[2]
+          content = version_file.read_text(encoding="utf-8")
+          version_code_pattern = re.compile(
+              r"(?m)^(?P<prefix>[ \t]*versionCode = )(?P<value>[0-9]+)(?P<suffix>[ \t]*)$"
+          )
+          version_name_pattern = re.compile(
+              r'(?m)^(?P<prefix>[ \t]*versionName = ")[^"]+(?P<suffix>"[ \t]*)$'
+          )
+          version_code_matches = list(version_code_pattern.finditer(content))
+          version_name_matches = list(version_name_pattern.finditer(content))
+
+          if len(version_code_matches) != 1 or len(version_name_matches) != 1:
+              raise SystemExit(
+                  f"Could not uniquely find Android versionCode and versionName in {version_file}."
+              )
+
+          current_version_code = int(version_code_matches[0].group("value"))
+          if current_version_code >= 2100000000:
+              raise SystemExit("Android versionCode cannot be incremented beyond 2100000000.")
+          next_version_code = current_version_code + 1
+
+          content = version_code_pattern.sub(
+              lambda match: f"{match.group('prefix')}{next_version_code}{match.group('suffix')}",
+              content,
+              count=1,
+          )
+          content = version_name_pattern.sub(
+              lambda match: f"{match.group('prefix')}{release_version}{match.group('suffix')}",
+              content,
+              count=1,
+          )
+          version_file.write_text(content, encoding="utf-8")
+          print(next_version_code)
+          PY
+          )
+
+          git switch -c "$RELEASE_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$VERSION_FILE"
+          git commit -m "chore: prepare release $RELEASE_VERSION"
+
+          git push \
+            --force-with-lease="refs/heads/${RELEASE_BRANCH}:" \
+            origin "HEAD:refs/heads/${RELEASE_BRANCH}"
+
+          echo "Created ${RELEASE_BRANCH} with versionName ${RELEASE_VERSION} and versionCode ${NEXT_VERSION_CODE}." >> "$GITHUB_STEP_SUMMARY"
