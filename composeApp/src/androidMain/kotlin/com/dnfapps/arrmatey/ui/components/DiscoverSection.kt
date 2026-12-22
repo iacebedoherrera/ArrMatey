@@ -47,8 +47,9 @@ fun DiscoverSection(
     onSeeMore: (() -> Unit)? = null,
 ) {
     val items = data.items
+    val error = data.error
 
-    if (items.isNotEmpty() || data.error != null || data.isLoading || data.currentPage > 0) {
+    if (items.isNotEmpty() || error != null || data.isLoading || data.currentPage > 0) {
         val lazyListState = rememberLazyListState()
 
         val shouldLoadMore by remember {
@@ -115,9 +116,9 @@ fun DiscoverSection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when {
-                        data.error != null -> {
+                        error != null -> {
                             Text(
-                                text = data.error,
+                                text = error,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
