@@ -14,16 +14,16 @@ permissions: {}
 jobs:
   distribute:
     name: Build, sign, and distribute release APK
-    if: github.ref == 'refs/heads/custom'
+    if: startsWith(github.ref, 'refs/heads/')
     runs-on: ubuntu-latest
     environment: arrmatey-firebase-release
     permissions:
       contents: read
     steps:
-      - name: Checkout custom branch
+      - name: Checkout selected branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: custom
+          ref: ${{ github.ref }}
           persist-credentials: false
 
       - name: Set up JDK 21
