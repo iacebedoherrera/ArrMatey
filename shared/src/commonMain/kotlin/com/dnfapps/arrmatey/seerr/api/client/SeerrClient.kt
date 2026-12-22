@@ -97,23 +97,19 @@ interface SeerrClient {
 
     suspend fun getDiscoverMovies(
         page: Int = 1,
-        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
     ): NetworkResult<DiscoverResponse>
 
     suspend fun getUpcomingMovies(
         page: Int = 1,
-        today: String,
         language: String = AppLanguageLocalization.currentSeerrLanguageCode,
     ): NetworkResult<DiscoverResponse>
 
     suspend fun getDiscoverTv(
         page: Int = 1,
-        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
     ): NetworkResult<DiscoverResponse>
 
     suspend fun getUpcomingTv(
         page: Int = 1,
-        today: String,
         language: String = AppLanguageLocalization.currentSeerrLanguageCode,
     ): NetworkResult<DiscoverResponse>
 
@@ -328,27 +324,20 @@ class SeerrClientImpl(
 
     override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> = get("discover/trending", mapOf("page" to page, "language" to language))
 
-    override suspend fun getDiscoverMovies(page: Int, language: String): NetworkResult<DiscoverResponse> = get("discover/movies", mapOf("page" to page, "language" to language))
+    // On the general discover routes, Seerr interprets `language` as an original-language filter.
+    override suspend fun getDiscoverMovies(page: Int): NetworkResult<DiscoverResponse> = get("discover/movies", mapOf("page" to page))
 
     override suspend fun getUpcomingMovies(
         page: Int,
-        today: String,
         language: String,
-    ): NetworkResult<DiscoverResponse> = get(
-        "discover/movies",
-        mapOf("page" to page, "primaryReleaseDateGte" to today, "language" to language),
-    )
+    ): NetworkResult<DiscoverResponse> = get("discover/movies/upcoming", mapOf("page" to page, "language" to language))
 
-    override suspend fun getDiscoverTv(page: Int, language: String): NetworkResult<DiscoverResponse> = get("discover/tv", mapOf("page" to page, "language" to language))
+    override suspend fun getDiscoverTv(page: Int): NetworkResult<DiscoverResponse> = get("discover/tv", mapOf("page" to page))
 
     override suspend fun getUpcomingTv(
         page: Int,
-        today: String,
         language: String,
-    ): NetworkResult<DiscoverResponse> = get(
-        "discover/tv",
-        mapOf("page" to page, "firstAirDateGte" to today, "language" to language),
-    )
+    ): NetworkResult<DiscoverResponse> = get("discover/tv/upcoming", mapOf("page" to page, "language" to language))
 
     override suspend fun getMovieGenres(language: String): NetworkResult<List<Genre>> = get("genres/movie", mapOf("language" to language))
 

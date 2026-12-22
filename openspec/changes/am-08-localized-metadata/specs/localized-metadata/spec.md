@@ -7,17 +7,17 @@ Solicita y presenta metadatos de películas, series y episodios en el idioma sel
 ## ADDED Requirements
 
 ### Requirement: Locale de metadatos vinculado al idioma de interfaz
-Las búsquedas, resultados de Discover y detalles de películas, series, temporadas y episodios SHALL solicitar a Seerr el locale correspondiente al idioma configurado en Ajustes. Español (España) SHALL usar `es-ES`, English SHALL usar `en-US`, y System SHALL resolver el idioma efectivo de interfaz entre los recursos disponibles. El locale SHALL mantenerse separado del filtro de idioma original.
+Las búsquedas, tendencias, próximas películas y próximas series, y los detalles de películas, series, temporadas y episodios SHALL solicitar a Seerr el locale correspondiente al idioma configurado en Ajustes cuando la ruta lo acepte como locale de presentación. Español (España) SHALL usar `es-ES`, English SHALL usar `en-US`, y System SHALL resolver el idioma efectivo de interfaz entre los recursos disponibles. Las consultas generales de películas populares y series populares SHALL omitir el parámetro `language`, ya que Seerr lo interpreta como filtro de idioma original en esas rutas. El locale de presentación SHALL mantenerse separado del filtro de idioma original.
 
 #### Scenario: Interfaz configurada en English
 - **GIVEN** que el usuario selecciona English en Ajustes y abre Discover o un detalle de contenido
 - **WHEN** ArrMatey solicita los metadatos a Seerr
-- **THEN** la consulta usa `language=en-US` y la interfaz conserva sus recursos en inglés
+- **THEN** las rutas que aceptan un locale de presentación usan `language=en-US`, las rutas generales de populares omiten ese parámetro y la interfaz conserva sus recursos en inglés
 
 #### Scenario: Interfaz configurada en Español (España)
 - **GIVEN** que el usuario selecciona Español (España) en Ajustes y abre Discover o un detalle de contenido
 - **WHEN** ArrMatey solicita los metadatos a Seerr
-- **THEN** la consulta usa `language=es-ES` y la interfaz conserva sus recursos en español
+- **THEN** las rutas que aceptan un locale de presentación usan `language=es-ES`, las rutas generales de populares omiten ese parámetro y la interfaz conserva sus recursos en español
 
 #### Scenario: Idioma de interfaz del sistema
 - **GIVEN** que el usuario selecciona System en Ajustes

@@ -828,7 +828,7 @@ class CombinedDashboardViewModel(
         }
 
         try {
-            val moviesRes = seerrRepo.client.getDiscoverMovies(page = 1, language = language)
+            val moviesRes = seerrRepo.client.getDiscoverMovies(page = 1)
             if (moviesRes is NetworkResult.Success && generation == discoverDataGeneration) {
                 discoverPageMap[DiscoverCategory.POPULAR_MOVIES] = 1
                 discoverHasMoreMap[DiscoverCategory.POPULAR_MOVIES] = 1 < moviesRes.data.totalPages
@@ -850,7 +850,7 @@ class CombinedDashboardViewModel(
         }
 
         try {
-            val tvRes = seerrRepo.client.getDiscoverTv(page = 1, language = language)
+            val tvRes = seerrRepo.client.getDiscoverTv(page = 1)
             if (tvRes is NetworkResult.Success && generation == discoverDataGeneration) {
                 discoverPageMap[DiscoverCategory.POPULAR_SERIES] = 1
                 discoverHasMoreMap[DiscoverCategory.POPULAR_SERIES] = 1 < tvRes.data.totalPages
@@ -871,15 +871,8 @@ class CombinedDashboardViewModel(
             logger.error(e) { "Error fetching popular tv discover data" }
         }
 
-        val today =
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-                .toString()
-
         try {
-            val upcomingMoviesRes = seerrRepo.client.getUpcomingMovies(page = 1, today = today, language = language)
+            val upcomingMoviesRes = seerrRepo.client.getUpcomingMovies(page = 1, language = language)
             if (upcomingMoviesRes is NetworkResult.Success && generation == discoverDataGeneration) {
                 discoverPageMap[DiscoverCategory.UPCOMING_MOVIES] = 1
                 discoverHasMoreMap[DiscoverCategory.UPCOMING_MOVIES] = 1 < upcomingMoviesRes.data.totalPages
@@ -890,7 +883,7 @@ class CombinedDashboardViewModel(
         }
 
         try {
-            val upcomingTvRes = seerrRepo.client.getUpcomingTv(page = 1, today = today, language = language)
+            val upcomingTvRes = seerrRepo.client.getUpcomingTv(page = 1, language = language)
             if (upcomingTvRes is NetworkResult.Success && generation == discoverDataGeneration) {
                 discoverPageMap[DiscoverCategory.UPCOMING_SERIES] = 1
                 discoverHasMoreMap[DiscoverCategory.UPCOMING_SERIES] = 1 < upcomingTvRes.data.totalPages
@@ -950,7 +943,7 @@ class CombinedDashboardViewModel(
                         }
                     }
                     DiscoverCategory.POPULAR_MOVIES -> {
-                        val res = seerrRepo.client.getDiscoverMovies(page = nextPage, language = language)
+                        val res = seerrRepo.client.getDiscoverMovies(page = nextPage)
                         if (res is NetworkResult.Success && generation == discoverDataGeneration) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()
@@ -963,7 +956,7 @@ class CombinedDashboardViewModel(
                         }
                     }
                     DiscoverCategory.POPULAR_SERIES -> {
-                        val res = seerrRepo.client.getDiscoverTv(page = nextPage, language = language)
+                        val res = seerrRepo.client.getDiscoverTv(page = nextPage)
                         if (res is NetworkResult.Success && generation == discoverDataGeneration) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()
@@ -976,13 +969,7 @@ class CombinedDashboardViewModel(
                         }
                     }
                     DiscoverCategory.UPCOMING_MOVIES -> {
-                        val today =
-                            Clock.System
-                                .now()
-                                .toLocalDateTime(TimeZone.currentSystemDefault())
-                                .date
-                                .toString()
-                        val res = seerrRepo.client.getUpcomingMovies(page = nextPage, today = today, language = language)
+                        val res = seerrRepo.client.getUpcomingMovies(page = nextPage, language = language)
                         if (res is NetworkResult.Success && generation == discoverDataGeneration) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()
@@ -995,13 +982,7 @@ class CombinedDashboardViewModel(
                         }
                     }
                     DiscoverCategory.UPCOMING_SERIES -> {
-                        val today =
-                            Clock.System
-                                .now()
-                                .toLocalDateTime(TimeZone.currentSystemDefault())
-                                .date
-                                .toString()
-                        val res = seerrRepo.client.getUpcomingTv(page = nextPage, today = today, language = language)
+                        val res = seerrRepo.client.getUpcomingTv(page = nextPage, language = language)
                         if (res is NetworkResult.Success && generation == discoverDataGeneration) {
                             discoverPageMap[category] = nextPage
                             discoverHasMoreMap[category] = nextPage < res.data.totalPages && res.data.results.isNotEmpty()

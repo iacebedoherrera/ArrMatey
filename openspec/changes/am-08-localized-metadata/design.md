@@ -10,7 +10,8 @@ La respuesta de Seerr no identifica el idioma del campo `overview` y puede inclu
 
 **Goals:**
 
-- Propagar el locale derivado del idioma de interfaz a las consultas Seerr que devuelven títulos, sinopsis, géneros y episodios.
+- Propagar el locale derivado del idioma de interfaz a las consultas Seerr que usan `language` como locale de presentación, como tendencias, próximas películas y próximas series.
+- No enviar el locale de presentación como `language` a las rutas generales de películas y series de Discover: Seerr lo interpreta como filtro de idioma original y puede devolver listas vacías.
 - Evitar que una respuesta de otra identidad, tipo, temporada o locale se use como caché.
 - Mantener los fallbacks actuales entre Seerr, Arr y el servidor multimedia y no afirmar un idioma que la respuesta no acredita.
 
@@ -35,6 +36,8 @@ Representar las claves como `(mediaType, tmdbId, locale)` para detalles y `(tvTm
 ### Recarga de Discover
 
 El cambio del locale efectivo actualiza los géneros y refresca las fuentes paginadas de tendencias, películas populares, series populares y próximos estrenos. La configuración de categorías visibles permanece intacta. En Discover, toda categoría habilitada conserva su encabezado durante la carga, ante un fallo inicial y cuando la respuesta válida no contiene resultados. Se muestran el progreso, el error con reintento o el estado vacío que corresponda; una categoría no debe desaparecer por carecer de elementos.
+
+Las consultas de películas y series populares no incluyen `language`, ya que Seerr usa ese parámetro como filtro de idioma original en las rutas generales de Discover; esas respuestas usan el locale de la petición de Seerr. Próximas películas y series usan sus rutas `/upcoming`, donde `language` selecciona el locale de presentación sin filtrar el idioma original. Tendencias conserva `language` porque esa ruta lo usa como locale de presentación.
 
 Esta opción conserva el patrón `StateFlow`/`NetworkResult`, evita Room y su migración, y permite usar datos recientes durante interrupciones. Una caché por ID numérico se descarta porque puede mezclar idioma, tipo de medio o temporadas.
 

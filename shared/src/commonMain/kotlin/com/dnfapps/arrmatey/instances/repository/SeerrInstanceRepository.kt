@@ -64,8 +64,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -328,47 +326,31 @@ class SeerrInstanceRepository(
         },
     )
 
-    fun getUpcomingMoviesPaging(): PagingSource<DiscoverResult> {
-        val today =
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-                .toString()
-        return BasePagingSource(
-            fetcher = { page ->
-                client.getUpcomingMovies(page = page, today = today)
-            },
-            processor = { response ->
-                PageResult(
-                    items = response.results,
-                    totalItemCount = response.totalResults,
-                    hasNextPage = response.page < response.totalPages,
-                )
-            },
-        )
-    }
+    fun getUpcomingMoviesPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+        fetcher = { page ->
+            client.getUpcomingMovies(page = page)
+        },
+        processor = { response ->
+            PageResult(
+                items = response.results,
+                totalItemCount = response.totalResults,
+                hasNextPage = response.page < response.totalPages,
+            )
+        },
+    )
 
-    fun getUpcomingTvPaging(): PagingSource<DiscoverResult> {
-        val today =
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-                .toString()
-        return BasePagingSource(
-            fetcher = { page ->
-                client.getUpcomingTv(page = page, today = today)
-            },
-            processor = { response ->
-                PageResult(
-                    items = response.results,
-                    totalItemCount = response.totalResults,
-                    hasNextPage = response.page < response.totalPages,
-                )
-            },
-        )
-    }
+    fun getUpcomingTvPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+        fetcher = { page ->
+            client.getUpcomingTv(page = page)
+        },
+        processor = { response ->
+            PageResult(
+                items = response.results,
+                totalItemCount = response.totalResults,
+                hasNextPage = response.page < response.totalPages,
+            )
+        },
+    )
 
     suspend fun getMovieGenres(): NetworkResult<List<Genre>> = client.getMovieGenres()
 

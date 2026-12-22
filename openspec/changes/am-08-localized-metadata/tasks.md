@@ -3,7 +3,7 @@
 ## 1. Locale de presentación en Seerr
 
 - [ ] 1.1 Resolver el locale nativo del sistema en formatos con guion y guion bajo; comprobar con pruebas el mapeo de `System`, `SpanishEs` y `English`.
-- [ ] 1.2 Publicar los cambios del locale efectivo y propagar el locale por consultas, resultados, temporadas y episodios; comprobarlo con MockEngine y pruebas KMP.
+- [ ] 1.2 Publicar los cambios del locale efectivo; propagarlo por rutas donde `language` sea locale de presentación y no enviarlo a listas populares donde Seerr lo interpreta como `originalLanguage`; comprobar contratos y rutas con MockEngine.
 - [ ] 1.3 Resolver `System` desde la configuración nativa de recursos Android y `NSLocale.preferredLanguages` en iOS, incluso después de usar un idioma explícito de MOKO.
 
 ## 2. Caché y fallback
@@ -29,4 +29,4 @@
 ## Workflow follow-up
 
 - Archivar el cambio OpenSpec después de que las tareas verificables estén completas.
-- Mantener AR-8 en Jira y Notion en revisión hasta demostrar también la validación real de Seerr y las capturas requeridas.
+- Mantener AR-8 en Jira y Notion en curso hasta demostrar también la validación real de Seerr y las capturas requeridas.
