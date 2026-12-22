@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 
+internal expect fun currentSystemLanguageTag(): String?
+
 /** Language used to resolve the application's own interface resources. */
 @Serializable
 enum class AppLanguage(
@@ -29,7 +31,7 @@ enum class AppLanguage(
         English -> "en-US"
         System -> {
             val resolvedSystemLanguage =
-                systemLanguageCode ?: StringDesc.localeType.systemLocale?.language
+                systemLanguageCode ?: currentSystemLanguageTag() ?: StringDesc.localeType.systemLocale?.language
             val languageCode = resolvedSystemLanguage?.replace('_', '-')?.substringBefore('-')
             if (languageCode.equals("es", ignoreCase = true)) {
                 "es-ES"

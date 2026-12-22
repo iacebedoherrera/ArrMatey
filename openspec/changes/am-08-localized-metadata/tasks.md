@@ -2,14 +2,15 @@
 
 ## 1. Locale de presentación en Seerr
 
-- [ ] 1.1 Resolver el locale del sistema en formatos con guion y guion bajo; comprobar con pruebas el mapeo de `System`, `SpanishEs` y `English`.
+- [ ] 1.1 Resolver el locale nativo del sistema en formatos con guion y guion bajo; comprobar con pruebas el mapeo de `System`, `SpanishEs` y `English`.
 - [ ] 1.2 Publicar los cambios del locale efectivo y propagar el locale por consultas, resultados, temporadas y episodios; comprobarlo con MockEngine y pruebas KMP.
+- [ ] 1.3 Resolver `System` desde el locale nativo en Android e iOS, incluso después de usar un idioma explícito de MOKO.
 
 ## 2. Caché y fallback
 
 - [ ] 2.1 Mantener claves de caché por tipo, ID TMDB y locale, añadir invalidación al cambiar locale y hacer reactivas las observaciones abiertas; demostrarlo con pruebas de repositorio.
 - [ ] 2.2 Volver a cargar géneros y las cinco categorías de Discover al cambiar el locale, sin cambiar las preferencias visibles; comprobarlo con pruebas de ViewModel.
-- [ ] 2.3 Mantener visible una categoría con fallo inicial y ofrecer reintento; comprobarlo con pruebas de UI o ViewModel.
+- [ ] 2.3 Mantener visible toda categoría habilitada mientras carga, ante fallo inicial y cuando una respuesta válida no trae resultados; mostrar carga, reintento o estado vacío según corresponda.
 - [ ] 2.4 Mantener una entrada fresca de la misma clave ante timeout o falta de red y descartar entradas caducadas; cubrir ambos casos con pruebas del repositorio.
 - [ ] 2.5 Verificar con fixtures la ausencia de traducción y el `overview` de Seerr sin procedencia lingüística; comprobar fallback a datos originales/locales, ausencia de etiqueta española y que no se invoca ninguna escritura de metadatos en Arr.
 

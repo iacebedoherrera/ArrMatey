@@ -24,7 +24,7 @@ La respuesta de Seerr no identifica el idioma del campo `overview` y puede inclu
 
 ### Idioma de interfaz y locale
 
-Leer el valor de `AppLanguageLocalization.currentLanguage`, actualizado al cargar y cambiar el ajuste de interfaz. Resolver `SpanishEs` a `es-ES` y `English` a `en-US`. Para `System`, usar el locale del sistema solo para escoger entre los recursos de interfaz disponibles: español cuando el idioma del sistema sea `es`, e inglés en los demás casos. Normalizar tanto etiquetas con guion como con guion bajo antes de comparar el idioma base. Publicar el locale efectivo como un `StateFlow` para que repositorios y pantallas activas reaccionen al cambio.
+Leer el valor de `AppLanguageLocalization.currentLanguage`, actualizado al cargar y cambiar el ajuste de interfaz. Resolver `SpanishEs` a `es-ES` y `English` a `en-US`. Para `System`, leer el locale nativo del dispositivo (Android `Locale.getDefault()` e iOS `NSLocale.preferredLanguages`) en lugar del locale activo de MOKO, que puede representar el idioma personalizado de la app. Usar español cuando el idioma del sistema sea `es`, e inglés en los demás casos. Normalizar tanto etiquetas con guion como con guion bajo antes de comparar el idioma base. Publicar el locale efectivo como un `StateFlow` para que repositorios y pantallas activas reaccionen al cambio.
 
 No se crea una preferencia independiente de idioma de metadatos: la selección de Ajustes es la fuente de verdad. El locale de presentación no se combina con los filtros `originalLanguage`. La región usada para certificados sigue siendo el país del dispositivo y no deriva del idioma de interfaz.
 
@@ -34,7 +34,7 @@ Representar las claves como `(mediaType, tmdbId, locale)` para detalles y `(tvTm
 
 ### Recarga de Discover
 
-El cambio del locale efectivo actualiza los géneros y refresca las fuentes paginadas de tendencias, películas populares, series populares y próximos estrenos. La configuración de categorías visibles permanece intacta. En la pantalla Discover, una categoría cuya primera petición falla conserva su encabezado y una acción de reintento; un fallo no debe presentarse como una categoría eliminada.
+El cambio del locale efectivo actualiza los géneros y refresca las fuentes paginadas de tendencias, películas populares, series populares y próximos estrenos. La configuración de categorías visibles permanece intacta. En Discover, toda categoría habilitada conserva su encabezado durante la carga, ante un fallo inicial y cuando la respuesta válida no contiene resultados. Se muestran el progreso, el error con reintento o el estado vacío que corresponda; una categoría no debe desaparecer por carecer de elementos.
 
 Esta opción conserva el patrón `StateFlow`/`NetworkResult`, evita Room y su migración, y permite usar datos recientes durante interrupciones. Una caché por ID numérico se descarta porque puede mezclar idioma, tipo de medio o temporadas.
 

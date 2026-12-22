@@ -24,6 +24,11 @@ Las búsquedas, resultados de Discover y detalles de películas, series, tempora
 - **WHEN** ArrMatey solicita metadatos a Seerr
 - **THEN** solicita el idioma efectivo de interfaz, usando español para un sistema en español y English como fallback para los demás idiomas disponibles
 
+#### Scenario: Volver de un idioma explícito a System
+- **GIVEN** que la interfaz estaba configurada explícitamente en English y el idioma nativo del dispositivo es español
+- **WHEN** el usuario selecciona System en Ajustes
+- **THEN** las nuevas peticiones a Seerr usan `language=es-ES`, independientemente del locale que MOKO tuviera seleccionado antes
+
 #### Scenario: Filtro de idioma original
 - **GIVEN** que el usuario filtra Discover por idioma original
 - **WHEN** ArrMatey carga resultados con el locale configurado en Ajustes
@@ -61,7 +66,7 @@ Cuando una traducción o petición no está disponible, ArrMatey SHALL reutiliza
 - **THEN** usa solo metadatos en caché de la misma identidad y locale o los datos locales ya disponibles, sin modificar Radarr ni Sonarr
 
 ### Requirement: Recarga de Discover tras cambiar el locale
-Cuando cambie el locale efectivo, ArrMatey SHALL volver a cargar tendencias, películas populares, series populares, próximos estrenos de películas y próximos estrenos de series, además de sus géneros. El cambio SHALL conservar las preferencias de visibilidad de categorías. Si falla la carga inicial de una categoría, Discover SHALL mantener visible su sección y ofrecer una acción para reintentar.
+Cuando cambie el locale efectivo, ArrMatey SHALL volver a cargar tendencias, películas populares, series populares, próximos estrenos de películas y próximos estrenos de series, además de sus géneros. El cambio SHALL conservar las preferencias de visibilidad de categorías. Las categorías habilitadas SHALL mantener visible su encabezado mientras cargan, si fallan y si la respuesta válida llega vacía. Discover SHALL mostrar una acción de reintento para errores iniciales y un estado vacío para respuestas sin resultados.
 
 #### Scenario: Cambio del idioma con Discover abierto
 - **GIVEN** que Discover muestra categorías cargadas en un locale anterior
@@ -72,6 +77,11 @@ Cuando cambie el locale efectivo, ArrMatey SHALL volver a cargar tendencias, pel
 - **GIVEN** que la primera petición de una categoría de Discover falla
 - **WHEN** la pantalla presenta las secciones disponibles
 - **THEN** mantiene el encabezado de esa categoría y permite volver a intentar la petición
+
+#### Scenario: Categoría sin resultados
+- **GIVEN** que una categoría está habilitada en las preferencias de Discover
+- **WHEN** su primera petición termina correctamente sin resultados
+- **THEN** conserva el encabezado de la categoría y muestra un estado vacío en vez de ocultarla
 
 ### Requirement: Procedencia de sinopsis no verificada
 ArrMatey SHALL tratar como idioma no verificado una sinopsis de Seerr que no incluya procedencia lingüística, aunque la consulta haya solicitado un locale concreto, y SHALL NOT afirmar que ese texto está localizado en el idioma solicitado.

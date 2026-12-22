@@ -48,7 +48,7 @@ fun DiscoverSection(
 ) {
     val items = data.items
 
-    if (items.isNotEmpty() || data.error != null) {
+    if (items.isNotEmpty() || data.error != null || data.isLoading || data.currentPage > 0) {
         val lazyListState = rememberLazyListState()
 
         val shouldLoadMore by remember {
@@ -114,18 +114,30 @@ fun DiscoverSection(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = data.error.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    IconButton(onClick = onLoadMore) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = mokoString(MR.strings.retry),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
+                    when {
+                        data.error != null -> {
+                            Text(
+                                text = data.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            IconButton(onClick = onLoadMore) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = mokoString(MR.strings.retry),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        data.isLoading || data.currentPage == 0 -> LoadingIndicator()
+                        else -> {
+                            Text(
+                                text = mokoString(MR.strings.no_results_found),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             } else {
