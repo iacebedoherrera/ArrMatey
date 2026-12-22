@@ -52,11 +52,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -121,7 +121,6 @@ class SeerrInstanceRepository(
     init {
         metadataLanguageScope.launch {
             AppLanguageLocalization.currentSeerrLanguageCodeFlow
-                .distinctUntilChanged()
                 .collect { language ->
                     if (language == cachedMetadataLanguage) return@collect
                     cachedMetadataLanguage = language
@@ -564,12 +563,11 @@ class SeerrInstanceRepository(
         tmdbId: Long,
         mediaType: RequestType,
         language: String? = null,
-    ): Flow<NetworkResult<RequestMediaDetails>> =
-        (language?.let { flowOf(it) } ?: AppLanguageLocalization.currentSeerrLanguageCodeFlow)
-            .distinctUntilChanged()
-            .flatMapLatest { activeLanguage ->
-                observeMediaDetailsForLanguage(tmdbId, mediaType, activeLanguage)
-            }
+    ): Flow<NetworkResult<RequestMediaDetails>> = (language?.let { flowOf(it) } ?: AppLanguageLocalization.currentSeerrLanguageCodeFlow)
+        .distinctUntilChanged()
+        .flatMapLatest { activeLanguage ->
+            observeMediaDetailsForLanguage(tmdbId, mediaType, activeLanguage)
+        }
 
     private fun observeMediaDetailsForLanguage(
         tmdbId: Long,

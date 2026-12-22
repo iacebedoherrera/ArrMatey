@@ -50,8 +50,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -430,7 +430,6 @@ class DiscoverViewModel(
     private fun observeLanguageChanges() {
         viewModelScope.launch {
             AppLanguageLocalization.currentSeerrLanguageCodeFlow
-                .distinctUntilChanged()
                 .drop(1)
                 .collectLatest {
                     _movieGenres.value = emptyList()
