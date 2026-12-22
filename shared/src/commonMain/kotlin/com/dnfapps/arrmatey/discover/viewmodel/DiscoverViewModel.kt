@@ -28,6 +28,7 @@ import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -422,6 +424,36 @@ class DiscoverViewModel(
     init {
         observeRepository()
         observeSearchQuery()
+        observeLanguageChanges()
+    }
+
+    private fun observeLanguageChanges() {
+        viewModelScope.launch {
+            AppLanguageLocalization.currentSeerrLanguageCodeFlow
+                .distinctUntilChanged()
+                .drop(1)
+                .collectLatest {
+                    _movieGenres.value = emptyList()
+                    _tvGenres.value = emptyList()
+
+                    seerrRepository.value?.let { repo ->
+                        getGenresUseCase.getMovieGenres(repo).onSuccess { genres ->
+                            _movieGenres.value = genres
+                        }
+                        getGenresUseCase.getTvGenres(repo).onSuccess { genres ->
+                            _tvGenres.value = genres
+                        }
+                    }
+
+                    trendingPagingController?.refresh()
+                    moviesPagingController?.refresh()
+                    tvPagingController?.refresh()
+                    upcomingMoviesPagingController?.refresh()
+                    upcomingTvPagingController?.refresh()
+
+                    _searchQuery.value.takeIf { it.isNotBlank() }?.let(::performSearch)
+                }
+        }
     }
 
     private fun observeRepository() {

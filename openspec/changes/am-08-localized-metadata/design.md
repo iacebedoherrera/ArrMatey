@@ -24,13 +24,17 @@ La respuesta de Seerr no identifica el idioma del campo `overview` y puede inclu
 
 ### Idioma de interfaz y locale
 
-Leer el valor de `AppLanguageLocalization.currentLanguage`, actualizado al cargar y cambiar el ajuste de interfaz. Resolver `SpanishEs` a `es-ES` y `English` a `en-US`. Para `System`, usar el locale del sistema solo para escoger entre los recursos de interfaz disponibles: español cuando el idioma del sistema sea `es`, e inglés en los demás casos. Cada llamada Seerr evalúa la preferencia actual, por lo que cambiar el ajuste también cambia el locale de futuras consultas y la clave de caché.
+Leer el valor de `AppLanguageLocalization.currentLanguage`, actualizado al cargar y cambiar el ajuste de interfaz. Resolver `SpanishEs` a `es-ES` y `English` a `en-US`. Para `System`, usar el locale del sistema solo para escoger entre los recursos de interfaz disponibles: español cuando el idioma del sistema sea `es`, e inglés en los demás casos. Normalizar tanto etiquetas con guion como con guion bajo antes de comparar el idioma base. Publicar el locale efectivo como un `StateFlow` para que repositorios y pantallas activas reaccionen al cambio.
 
 No se crea una preferencia independiente de idioma de metadatos: la selección de Ajustes es la fuente de verdad. El locale de presentación no se combina con los filtros `originalLanguage`. La región usada para certificados sigue siendo el país del dispositivo y no deriva del idioma de interfaz.
 
 ### Identidad y duración de caché
 
-Representar las claves como `(mediaType, tmdbId, locale)` para detalles y `(tvTmdbId, seasonNumber, locale)` para temporadas. La instancia Seerr queda implícita porque cada `SeerrInstanceRepository` pertenece a una instancia. El locale se resuelve desde el idioma de interfaz al hacer cada petición, no al crear el repositorio. Guardar la hora de obtención junto a la respuesta, mantener los datos solo en memoria y considerar válidos detalles y temporadas durante 24 horas. Una entrada caducada no se sirve como fallback; un error de red conserva una entrada fresca que coincida exactamente con la clave.
+Representar las claves como `(mediaType, tmdbId, locale)` para detalles y `(tvTmdbId, seasonNumber, locale)` para temporadas. La instancia Seerr queda implícita porque cada `SeerrInstanceRepository` pertenece a una instancia. El locale se resuelve desde el idioma de interfaz al hacer cada petición, no al crear el repositorio. Guardar la hora de obtención junto a la respuesta, mantener los datos solo en memoria y considerar válidos detalles y temporadas durante 24 horas. Una entrada caducada no se sirve como fallback; un error de red conserva una entrada fresca que coincida exactamente con la clave. Cuando cambia el locale, vaciar ambas cachés y hacer que una observación activa de detalle cambie a la clave y petición nuevas.
+
+### Recarga de Discover
+
+El cambio del locale efectivo actualiza los géneros y refresca las fuentes paginadas de tendencias, películas populares, series populares y próximos estrenos. La configuración de categorías visibles permanece intacta. En la pantalla Discover, una categoría cuya primera petición falla conserva su encabezado y una acción de reintento; un fallo no debe presentarse como una categoría eliminada.
 
 Esta opción conserva el patrón `StateFlow`/`NetworkResult`, evita Room y su migración, y permite usar datos recientes durante interrupciones. Una caché por ID numérico se descarta porque puede mezclar idioma, tipo de medio o temporadas.
 
@@ -40,7 +44,7 @@ Conservar los campos originales de Seerr y la composición existente con Arr y s
 
 ### Cobertura de pruebas
 
-Usar el cliente HTTP simulado compartido para verificar que los query parameters cambian entre Español (España) y English según Ajustes, junto con la resolución de System. Añadir pruebas del repositorio con claves/tiempos controlados para cambio de locale, tipo, temporada, timeout y ausencia de red. Incluir una respuesta de Seerr con `overview` no vacío y procedencia desconocida para asegurar que la UI no lo anuncia como español.
+Usar el cliente HTTP simulado compartido para verificar que los query parameters cambian entre Español (España) y English según Ajustes, junto con la resolución de System en formatos de locale con guion y guion bajo. Añadir pruebas del repositorio con claves/tiempos controlados para cambio de locale, invalidación de caché, tipo, temporada, timeout y ausencia de red. Incluir una respuesta de Seerr con `overview` no vacío y procedencia desconocida para asegurar que la UI no lo anuncia como español. Verificar que cambiar el locale refresca las categorías de Discover y que un error inicial ofrece reintento visible.
 
 ## Risks / Trade-offs
 

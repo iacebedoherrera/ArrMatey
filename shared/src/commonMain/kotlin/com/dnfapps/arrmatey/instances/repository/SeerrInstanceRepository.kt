@@ -45,13 +45,22 @@ import com.dnfapps.networking.asSuccess
 import com.dnfapps.networking.onError
 import com.dnfapps.networking.onSuccess
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -88,6 +97,7 @@ class SeerrInstanceRepository(
     private val now: () -> Instant = { Clock.System.now() },
 ) : InstanceScopedRepository {
     override fun close() {
+        metadataLanguageScope.cancel()
         httpClient.close()
     }
 
@@ -105,6 +115,21 @@ class SeerrInstanceRepository(
         MutableStateFlow<Map<MediaDetailsCacheKey, CachedMediaMetadata<RequestMediaDetails>>>(emptyMap())
     private val _seasonDetailsCache =
         MutableStateFlow<Map<SeasonDetailsCacheKey, CachedMediaMetadata<Season>>>(emptyMap())
+    private val metadataLanguageScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var cachedMetadataLanguage = AppLanguageLocalization.currentSeerrLanguageCode
+
+    init {
+        metadataLanguageScope.launch {
+            AppLanguageLocalization.currentSeerrLanguageCodeFlow
+                .distinctUntilChanged()
+                .collect { language ->
+                    if (language == cachedMetadataLanguage) return@collect
+                    cachedMetadataLanguage = language
+                    _mediaDetailsCache.update { cache -> cache.filterKeys { it.language == language } }
+                    _seasonDetailsCache.update { cache -> cache.filterKeys { it.language == language } }
+                }
+        }
+    }
 
     private val _radarrServices = MutableStateFlow<List<Service>>(emptyList())
     val radarrServices: StateFlow<List<Service>> = _radarrServices.asStateFlow()
@@ -534,10 +559,22 @@ class SeerrInstanceRepository(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeMediaDetails(
         tmdbId: Long,
         mediaType: RequestType,
-        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
+        language: String? = null,
+    ): Flow<NetworkResult<RequestMediaDetails>> =
+        (language?.let { flowOf(it) } ?: AppLanguageLocalization.currentSeerrLanguageCodeFlow)
+            .distinctUntilChanged()
+            .flatMapLatest { activeLanguage ->
+                observeMediaDetailsForLanguage(tmdbId, mediaType, activeLanguage)
+            }
+
+    private fun observeMediaDetailsForLanguage(
+        tmdbId: Long,
+        mediaType: RequestType,
+        language: String,
     ): Flow<NetworkResult<RequestMediaDetails>> = flow {
         val key = MediaDetailsCacheKey(mediaType, tmdbId, language)
         emit(NetworkResult.Loading)

@@ -1,6 +1,9 @@
 package com.dnfapps.arrmatey.model
 
 import dev.icerock.moko.resources.desc.StringDesc
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 
 /** Language used to resolve the application's own interface resources. */
@@ -27,7 +30,8 @@ enum class AppLanguage(
         System -> {
             val resolvedSystemLanguage =
                 systemLanguageCode ?: StringDesc.localeType.systemLocale?.language
-            if (resolvedSystemLanguage?.substringBefore('-')?.equals("es", ignoreCase = true) == true) {
+            val languageCode = resolvedSystemLanguage?.replace('_', '-')?.substringBefore('-')
+            if (languageCode.equals("es", ignoreCase = true)) {
                 "es-ES"
             } else {
                 "en-US"
@@ -38,14 +42,19 @@ enum class AppLanguage(
 
 /** Applies the interface preference to MOKO; metadata clients read the same selected language. */
 object AppLanguageLocalization {
-    var currentLanguage: AppLanguage = AppLanguage.System
-        private set
+    private val _currentLanguage = MutableStateFlow(AppLanguage.System)
+    val currentLanguage: AppLanguage
+        get() = _currentLanguage.value
+
+    private val _currentSeerrLanguageCode = MutableStateFlow(AppLanguage.System.toSeerrLanguageCode())
+    val currentSeerrLanguageCodeFlow: StateFlow<String> = _currentSeerrLanguageCode.asStateFlow()
 
     val currentSeerrLanguageCode: String
-        get() = currentLanguage.toSeerrLanguageCode()
+        get() = _currentSeerrLanguageCode.value
 
     fun apply(language: AppLanguage) {
-        currentLanguage = language
         StringDesc.localeType = language.toMokoLocaleType()
+        _currentLanguage.value = language
+        _currentSeerrLanguageCode.value = language.toSeerrLanguageCode()
     }
 }

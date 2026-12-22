@@ -48,7 +48,7 @@ fun DiscoverSection(
 ) {
     val items = data.items
 
-    if (items.isNotEmpty()) {
+    if (items.isNotEmpty() || data.error != null) {
         val lazyListState = rememberLazyListState()
 
         val shouldLoadMore by remember {
@@ -108,40 +108,62 @@ fun DiscoverSection(
                 }
             }
 
-            LazyRow(
-                state = lazyListState,
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                items(
-                    items = items,
-                    key = { item -> "${item.mediaType}_${item.id}" },
-                    contentType = { "discover_item" },
-                ) { item ->
-                    PosterItem(
-                        item = item,
-                        modifier = Modifier.width(120.dp),
-                        onItemClick = { onItemClick(item) },
+            if (items.isEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = data.error.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-
-                if (data.isLoadingMore) {
-                    item {
-                        LoadingIndicator(modifier = Modifier.padding(16.dp))
+                    IconButton(onClick = onLoadMore) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = mokoString(MR.strings.retry),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
-                } else if (data.loadMoreFailed) {
-                    item {
-                        IconButton(
-                            onClick = onLoadMore,
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = mokoString(MR.strings.retry),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp),
-                            )
+                }
+            } else {
+                LazyRow(
+                    state = lazyListState,
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    items(
+                        items = items,
+                        key = { item -> "${item.mediaType}_${item.id}" },
+                        contentType = { "discover_item" },
+                    ) { item ->
+                        PosterItem(
+                            item = item,
+                            modifier = Modifier.width(120.dp),
+                            onItemClick = { onItemClick(item) },
+                        )
+                    }
+
+                    if (data.isLoadingMore) {
+                        item {
+                            LoadingIndicator(modifier = Modifier.padding(16.dp))
+                        }
+                    } else if (data.loadMoreFailed) {
+                        item {
+                            IconButton(
+                                onClick = onLoadMore,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = mokoString(MR.strings.retry),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }

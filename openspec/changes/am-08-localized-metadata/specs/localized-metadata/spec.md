@@ -30,12 +30,17 @@ Las búsquedas, resultados de Discover y detalles de películas, series, tempora
 - **THEN** mantiene el filtro de idioma original y no lo reutiliza como locale de presentación
 
 ### Requirement: Caché aislada por identidad y locale
-Si ArrMatey reutiliza metadatos en caché, SHALL separar las respuestas por instancia Seerr, tipo de medio, ID TMDB y locale derivado del ajuste actual de idioma de interfaz; las temporadas SHALL incluir además el ID TMDB de la serie y el número de temporada. Un cambio del idioma en Ajustes SHALL impedir que se reutilicen metadatos de otro locale.
+Si ArrMatey reutiliza metadatos en caché, SHALL separar las respuestas por instancia Seerr, tipo de medio, ID TMDB y locale derivado del ajuste actual de idioma de interfaz; las temporadas SHALL incluir además el ID TMDB de la serie y el número de temporada. Un cambio del idioma en Ajustes SHALL invalidar las cachés de detalles y temporadas y SHALL impedir que se reutilicen metadatos de otro locale. Las observaciones activas de detalles SHALL cambiar al locale nuevo y solicitar de nuevo los metadatos.
 
 #### Scenario: Cambio de locale
 - **GIVEN** que existe un detalle en caché para una película con un locale de interfaz
 - **WHEN** ArrMatey solicita el mismo ID en otro locale
 - **THEN** no devuelve la respuesta almacenada para el locale anterior
+
+#### Scenario: Locale cambia mientras un detalle está abierto
+- **GIVEN** que un detalle de película o serie permanece abierto al cambiar el idioma de Ajustes
+- **WHEN** cambia el locale efectivo
+- **THEN** la pantalla deja de observar los metadatos del locale anterior y solicita los del locale nuevo
 
 #### Scenario: IDs iguales para tipos distintos
 - **GIVEN** que una película y una serie comparten el mismo valor numérico de ID
@@ -54,6 +59,19 @@ Cuando una traducción o petición no está disponible, ArrMatey SHALL reutiliza
 - **GIVEN** que Seerr agota el tiempo de espera o no está accesible
 - **WHEN** ArrMatey muestra el detalle
 - **THEN** usa solo metadatos en caché de la misma identidad y locale o los datos locales ya disponibles, sin modificar Radarr ni Sonarr
+
+### Requirement: Recarga de Discover tras cambiar el locale
+Cuando cambie el locale efectivo, ArrMatey SHALL volver a cargar tendencias, películas populares, series populares, próximos estrenos de películas y próximos estrenos de series, además de sus géneros. El cambio SHALL conservar las preferencias de visibilidad de categorías. Si falla la carga inicial de una categoría, Discover SHALL mantener visible su sección y ofrecer una acción para reintentar.
+
+#### Scenario: Cambio del idioma con Discover abierto
+- **GIVEN** que Discover muestra categorías cargadas en un locale anterior
+- **WHEN** el usuario cambia el idioma de interfaz
+- **THEN** las categorías y géneros se solicitan de nuevo con el locale efectivo actual y las categorías visibles no desaparecen por el cambio
+
+#### Scenario: Fallo al cargar una categoría
+- **GIVEN** que la primera petición de una categoría de Discover falla
+- **WHEN** la pantalla presenta las secciones disponibles
+- **THEN** mantiene el encabezado de esa categoría y permite volver a intentar la petición
 
 ### Requirement: Procedencia de sinopsis no verificada
 ArrMatey SHALL tratar como idioma no verificado una sinopsis de Seerr que no incluya procedencia lingüística, aunque la consulta haya solicitado un locale concreto, y SHALL NOT afirmar que ese texto está localizado en el idioma solicitado.
