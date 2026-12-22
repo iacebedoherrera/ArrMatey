@@ -132,3 +132,8 @@ skills-lock.json
 
 .vscode/
 .vscode/*
+
+# Private ntfy integration environment
+**/.env
+**/.env.local
+webhookRelay/deploy/runtime/

@@ -1,0 +1,12 @@
+.git
+.gradle
+**/.gradle
+**/build
+**/.idea
+**/local.properties
+**/google-services.json
+**/.env
+**/.env.local
+webhookRelay/deploy/runtime
+*.jks
+*.keystore

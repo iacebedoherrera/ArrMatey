@@ -1,0 +1,23 @@
+{
+	admin off
+}
+
+(integration_routes) {
+	@relay path /health/live /webhooks/*
+	handle @relay {
+		reverse_proxy ntfy:8080
+	}
+
+	handle {
+		reverse_proxy ntfy:80
+	}
+}
+
+http://:8080 {
+	import integration_routes
+}
+
+https://localhost {
+	tls internal
+	import integration_routes
+}

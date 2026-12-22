@@ -12,4 +12,6 @@ interface WebhookEventStore : AutoCloseable {
     fun markFailed(eventId: String, nextAttemptAt: Instant, maxAttempts: Int)
 
     fun get(eventId: String): StoredWebhookEvent?
+
+    fun deleteDeliveredBefore(cutoff: Instant): Int
 }

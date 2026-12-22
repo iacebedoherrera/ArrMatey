@@ -11,6 +11,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
+import java.time.Instant
 
 fun main() {
     val environment = System.getenv()
@@ -27,7 +29,17 @@ fun main() {
     val dispatcher = OutboxDispatcher(store, NtfyPublisher(ntfyBaseUrl, ntfyTopic, ntfyToken))
     val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     workerScope.launch {
+        var nextRetentionCheck = Instant.MIN
         while (isActive) {
+            val now = Instant.now()
+            if (!now.isBefore(nextRetentionCheck)) {
+                try {
+                    store.deleteDeliveredBefore(now.minus(Duration.ofDays(config.eventRetentionDays.toLong())))
+                } catch (_: Exception) {
+                    System.err.println("Webhook event retention cleanup failed")
+                }
+                nextRetentionCheck = now.plus(Duration.ofHours(1))
+            }
             dispatcher.dispatchDue()
             delay(1_000)
         }

@@ -108,6 +108,14 @@ class SqliteWebhookEventStore private constructor(
     }
 
     @Synchronized
+    override fun deleteDeliveredBefore(cutoff: Instant): Int = connection.prepareStatement(
+        "DELETE FROM webhook_event WHERE delivery_state = 'DELIVERED' AND julianday(delivered_at) < julianday(?)",
+    ).use { statement ->
+        statement.setString(1, cutoff.toString())
+        statement.executeUpdate()
+    }
+
+    @Synchronized
     override fun close() {
         connection.close()
     }

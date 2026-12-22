@@ -17,6 +17,7 @@ El servicio lee la configuración del entorno. `WEBHOOK_INSTANCES` y las credenc
 | `WEBHOOK_DATABASE_PATH` | No | Archivo SQLite; por defecto `data/webhook-events.sqlite`. |
 | `WEBHOOK_BIND_HOST` | No | Dirección de escucha; por defecto `127.0.0.1`. |
 | `WEBHOOK_PORT` | No | Puerto entre 1 y 65535; por defecto `8080`. |
+| `WEBHOOK_EVENT_RETENTION_DAYS` | No | Días que se conservan los eventos entregados; por defecto `30`, rango `1..3650`. |
 
 Por ejemplo, `radarr:main` usa `WEBHOOK_RADARR_MAIN_USERNAME` y `WEBHOOK_RADARR_MAIN_PASSWORD`. Para `sonarr:archive-1`, usa `WEBHOOK_SONARR_ARCHIVE_1_USERNAME` y `WEBHOOK_SONARR_ARCHIVE_1_PASSWORD`.
 
@@ -39,7 +40,7 @@ Un evento nuevo devuelve `202` con su `eventId`; un duplicado devuelve `200`. Se
 - `Grab` genera `GRABBED`. El webhook `Download` de Arr representa la importación: `isUpgrade=false` o ausente genera `IMPORTED`, y `isUpgrade=true` genera `UPGRADED`.
 - Se aceptan `HealthIssue`, `HealthRestored` y `ManualInteractionRequired`. `DownloadFailed`, `ImportFailed` y sus aliases se normalizan si llegan desde una integración configurada; no se consideran triggers nativos garantizados de Connect.
 - `DOWNLOAD_COMPLETED` y `PLEX_INDEXED` son tipos distintos del modelo, pero este servicio no los emite: no consulta qBittorrent ni Plex. Una importación no demuestra que la descarga haya terminado ni que Plex haya indexado el medio.
-- Solo se guarda el evento normalizado. El JSON original, secretos, rutas locales y mensajes libres no se guardan ni se incluyen en las respuestas. Los eventos quedan en SQLite para deduplicación, entrega y consulta de estado; esta versión no aplica una política de purga automática.
+- Solo se guarda el evento normalizado. El JSON original, secretos, rutas locales y mensajes libres no se guardan ni se incluyen en las respuestas. Los eventos entregados se purgan de SQLite cada hora cuando superan `WEBHOOK_EVENT_RETENTION_DAYS` (30 días por defecto). Los eventos pendientes y `failed_final` se conservan para reintento o diagnóstico.
 - La entrega a ntfy usa backoff exponencial desde un segundo, limitado a 15 minutos y diez intentos. Tras diez fallos queda en `failed_final` para inspección local. La entrega es al menos una vez: una caída después de publicar y antes de marcar como entregado puede repetir el aviso; `eventId` permite reconocerlo.
 
 Los fixtures de Radarr 7.0.3.10918 y Sonarr 4.0.20.3014 están en `src/test/resources/fixtures/`. Revisa compatibilidad antes de habilitar una major de Arr distinta.
