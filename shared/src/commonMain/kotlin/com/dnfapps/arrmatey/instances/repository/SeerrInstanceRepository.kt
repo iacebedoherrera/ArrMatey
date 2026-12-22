@@ -5,6 +5,7 @@ import com.dnfapps.arrmatey.client.paging.PageInfo
 import com.dnfapps.arrmatey.client.paging.PageResult
 import com.dnfapps.arrmatey.client.paging.PagingSource
 import com.dnfapps.arrmatey.instances.model.Instance
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.seerr.api.client.SeerrClient
 import com.dnfapps.arrmatey.seerr.api.client.SeerrClientImpl
@@ -57,10 +58,34 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+
+private val MEDIA_METADATA_CACHE_TTL = 24.hours
+
+private data class MediaDetailsCacheKey(
+    val mediaType: RequestType,
+    val tmdbId: Long,
+    val language: String,
+)
+
+private data class SeasonDetailsCacheKey(
+    val tmdbId: Long,
+    val seasonNumber: Int,
+    val language: String,
+)
+
+private data class CachedMediaMetadata<T>(
+    val value: T,
+    val cachedAt: Instant,
+) {
+    fun isFreshAt(now: Instant): Boolean = now >= cachedAt && now - cachedAt < MEDIA_METADATA_CACHE_TTL
+}
 
 class SeerrInstanceRepository(
     override var instance: Instance,
     private val httpClient: HttpClient,
+    private val now: () -> Instant = { Clock.System.now() },
 ) : InstanceScopedRepository {
     override fun close() {
         httpClient.close()
@@ -76,7 +101,10 @@ class SeerrInstanceRepository(
     private val _operationsState = MutableStateFlow(RequestOperationsState())
     val operationsState: StateFlow<RequestOperationsState> = _operationsState.asStateFlow()
 
-    private val _mediaDetailsCache = MutableStateFlow<Map<Long, RequestMediaDetails>>(emptyMap())
+    private val _mediaDetailsCache =
+        MutableStateFlow<Map<MediaDetailsCacheKey, CachedMediaMetadata<RequestMediaDetails>>>(emptyMap())
+    private val _seasonDetailsCache =
+        MutableStateFlow<Map<SeasonDetailsCacheKey, CachedMediaMetadata<Season>>>(emptyMap())
 
     private val _radarrServices = MutableStateFlow<List<Service>>(emptyList())
     val radarrServices: StateFlow<List<Service>> = _radarrServices.asStateFlow()
@@ -490,48 +518,50 @@ class SeerrInstanceRepository(
     suspend fun refreshMediaDetails(
         tmdbId: Long,
         mediaType: RequestType,
+        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
     ) {
+        val key = MediaDetailsCacheKey(mediaType, tmdbId, language)
         val result =
             when (mediaType) {
-                RequestType.Movie -> client.getMovieDetails(tmdbId)
-                RequestType.Tv -> client.getTvDetails(tmdbId)
-                RequestType.Person -> client.getPersonDetails(tmdbId)
+                RequestType.Movie -> client.getMovieDetails(tmdbId, language)
+                RequestType.Tv -> client.getTvDetails(tmdbId, language)
+                RequestType.Person -> client.getPersonDetails(tmdbId, language)
             }
         if (result is NetworkResult.Success<*>) {
-            val currentCache = _mediaDetailsCache.value.toMutableMap()
             result.asSuccess()?.data?.let {
-                currentCache[tmdbId] = it
+                cacheMediaDetails(key, it)
             }
-            _mediaDetailsCache.value = currentCache
         }
     }
 
     fun observeMediaDetails(
         tmdbId: Long,
         mediaType: RequestType,
+        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
     ): Flow<NetworkResult<RequestMediaDetails>> = flow {
+        val key = MediaDetailsCacheKey(mediaType, tmdbId, language)
         emit(NetworkResult.Loading)
 
-        _mediaDetailsCache.value[tmdbId]?.let {
+        getCachedMediaDetails(key)?.let {
             emit(NetworkResult.Success(it))
         }
 
         val result =
             when (mediaType) {
-                RequestType.Movie -> client.getMovieDetails(tmdbId)
-                RequestType.Tv -> client.getTvDetails(tmdbId)
-                RequestType.Person -> client.getPersonDetails(tmdbId)
+                RequestType.Movie -> client.getMovieDetails(tmdbId, language)
+                RequestType.Tv -> client.getTvDetails(tmdbId, language)
+                RequestType.Person -> client.getPersonDetails(tmdbId, language)
             }
         when (result) {
             is NetworkResult.Success<*> -> {
-                val currentCache = _mediaDetailsCache.value.toMutableMap()
-                currentCache[tmdbId] = (result as NetworkResult.Success<RequestMediaDetails>).data
-                _mediaDetailsCache.value = currentCache
+                cacheMediaDetails(key, (result as NetworkResult.Success<RequestMediaDetails>).data)
             }
 
             is NetworkResult.Error -> {
-                emit(result)
-                return@flow
+                if (getCachedMediaDetails(key) == null) {
+                    emit(result)
+                    return@flow
+                }
             }
 
             is NetworkResult.Loading -> {}
@@ -539,10 +569,24 @@ class SeerrInstanceRepository(
 
         _mediaDetailsCache
             .map { cache ->
-                cache[tmdbId]?.let { NetworkResult.Success(it) }
+                cache[key]?.takeIf { it.isFreshAt(now()) }?.let { NetworkResult.Success(it.value) }
                     ?: NetworkResult.Error(message = "Media not found in cache")
             }.collect { emit(it) }
     }
+
+    private fun getCachedMediaDetails(key: MediaDetailsCacheKey): RequestMediaDetails? = _mediaDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
+
+    private fun cacheMediaDetails(
+        key: MediaDetailsCacheKey,
+        value: RequestMediaDetails,
+    ) {
+        val currentTime = now()
+        _mediaDetailsCache.update { cache ->
+            cache.filterValues { it.isFreshAt(currentTime) } + (key to CachedMediaMetadata(value, currentTime))
+        }
+    }
+
+    private fun getCachedSeasonDetails(key: SeasonDetailsCacheKey): Season? = _seasonDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
 
     suspend fun getTvRatings(tmdbId: Long): NetworkResult<RottenTomatoesRating> = client.getTvRatings(tmdbId)
 
@@ -551,7 +595,23 @@ class SeerrInstanceRepository(
     suspend fun getSeasonDetails(
         tmdbId: Long,
         seasonNumber: Int,
-    ): NetworkResult<Season> = client.getSeasonDetails(tmdbId, seasonNumber)
+        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
+    ): NetworkResult<Season> {
+        val key = SeasonDetailsCacheKey(tmdbId, seasonNumber, language)
+        getCachedSeasonDetails(key)?.let { return NetworkResult.Success(it) }
+
+        return when (val result = client.getSeasonDetails(tmdbId, seasonNumber, language)) {
+            is NetworkResult.Success -> {
+                val currentTime = now()
+                _seasonDetailsCache.update { cache ->
+                    cache.filterValues { it.isFreshAt(currentTime) } +
+                        (key to CachedMediaMetadata(result.data, currentTime))
+                }
+                result
+            }
+            else -> result
+        }
+    }
 
     suspend fun submitIssue(issue: IssueBody): NetworkResult<Issue> = client.submitIssue(issue)
 

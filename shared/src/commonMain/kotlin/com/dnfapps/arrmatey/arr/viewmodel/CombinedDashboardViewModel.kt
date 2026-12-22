@@ -740,11 +740,11 @@ class CombinedDashboardViewModel(
         val mediaServerMatch = serverIndex.findMatch(
             tmdbId = item.id,
             tvdbId = item.mediaInfo?.tvdbId,
-            title = item.title ?: item.name,
+            title = item.displayTitle,
             year = year,
             mediaType = expectedMediaType,
         )
-        val cleanTitle = (item.title ?: item.name)?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
+        val cleanTitle = item.displayTitle.takeIf { it.isNotBlank() }?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
         val arrMatch = when (item.mediaType) {
             RequestType.Movie -> {
                 libraryIndex.findMovie(

@@ -537,7 +537,7 @@ fun SeerrMediaItem(
                     ) {
                         val titleColor = if (hasBanner) Color.White else MaterialTheme.colorScheme.onSurface
                         Text(
-                            text = item.title ?: item.name ?: mokoString(MR.strings.unknown),
+                            text = item.displayTitle.ifBlank { mokoString(MR.strings.unknown) },
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Bold,
                             color = titleColor,

@@ -172,12 +172,12 @@ class DiscoverViewModel(
             val mediaServerMatch = serverIndex.findMatch(
                 tmdbId = item.id,
                 tvdbId = item.mediaInfo?.tvdbId,
-                title = item.title ?: item.name,
+                title = item.displayTitle,
                 year = year,
                 mediaType = expectedMediaType,
             )
 
-            val cleanTitle = (item.title ?: item.name)?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
+            val cleanTitle = item.displayTitle.takeIf { it.isNotBlank() }?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
             val arrMatch = when (item.mediaType) {
                 RequestType.Movie -> {
                     libraryIndex.findMovie(
@@ -361,7 +361,11 @@ class DiscoverViewModel(
 
                     is SearchResult.SeerrMediaResult -> {
                         val tmdbId = result.result.id
-                        val cleanTitle = (result.result.title ?: result.result.name)?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
+                        val cleanTitle =
+                            result.result.displayTitle
+                                .takeIf { it.isNotBlank() }
+                                ?.replace(CLEAN_TITLE_REGEX, "")
+                                ?.lowercase()
                         val match =
                             if (result.result.mediaType == RequestType.Movie) {
                                 libraryIndex.findMovie(tmdbId = tmdbId, cleanTitle = cleanTitle)

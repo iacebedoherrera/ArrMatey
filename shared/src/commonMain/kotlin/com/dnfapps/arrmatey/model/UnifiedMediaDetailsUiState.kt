@@ -137,13 +137,17 @@ sealed interface UnifiedMediaDetailsUiState {
         }
 
         val displayTitle: String?
-            get() = seerrMedia?.displayTitle ?: arrMedia?.title ?: mediaServerItem?.title
+            get() = seerrMedia?.displayTitle?.takeIf { it.isNotBlank() }
+                ?: arrMedia?.title?.takeIf { it.isNotBlank() }
+                ?: mediaServerItem?.title?.takeIf { it.isNotBlank() }
 
         val tagline: String?
             get() = seerrMedia?.tagline
 
         val overview: String?
-            get() = seerrMedia?.overview ?: arrMedia?.overview ?: mediaServerItem?.summary
+            get() = seerrMedia?.overview?.takeIf { it.isNotBlank() }
+                ?: arrMedia?.overview?.takeIf { it.isNotBlank() }
+                ?: mediaServerItem?.summary?.takeIf { it.isNotBlank() }
 
         val bannerUrl: String?
             get() = seerrMedia?.fullBackdropPath ?: arrMedia?.getBanner()?.remoteUrl ?: mediaServerItem?.backdropUrl
@@ -238,7 +242,7 @@ sealed interface UnifiedMediaDetailsUiState {
                 }
 
         val genres: List<String>
-            get() = seerrMedia?.genres?.map { it.name } ?: arrMedia?.genres ?: emptyList()
+            get() = seerrMedia?.genres?.map { it.name }?.takeIf { it.isNotEmpty() } ?: arrMedia?.genres ?: emptyList()
 
         fun getCertification(countryCode: String): String? = seerrMedia?.getCertification(countryCode) ?: arrMedia?.certification
     }
