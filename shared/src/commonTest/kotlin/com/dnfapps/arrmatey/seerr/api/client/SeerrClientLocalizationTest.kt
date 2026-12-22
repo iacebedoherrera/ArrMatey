@@ -67,9 +67,9 @@ class SeerrClientLocalizationTest {
 
             assertTrue(client.getTrending() is NetworkResult.Success)
             assertTrue(client.getDiscoverMovies() is NetworkResult.Success)
-            assertTrue(client.getUpcomingMovies(today = "2026-12-21") is NetworkResult.Success)
+            assertTrue(client.getUpcomingMovies() is NetworkResult.Success)
             assertTrue(client.getDiscoverTv() is NetworkResult.Success)
-            assertTrue(client.getUpcomingTv(today = "2026-12-21") is NetworkResult.Success)
+            assertTrue(client.getUpcomingTv() is NetworkResult.Success)
             assertTrue(client.search("arr matey") is NetworkResult.Success)
             assertTrue(client.getMovieGenres() is NetworkResult.Success)
             assertTrue(client.getTvGenres() is NetworkResult.Success)
@@ -81,7 +81,13 @@ class SeerrClientLocalizationTest {
             assertTrue(client.getTvSimilar(202) is NetworkResult.Success)
             assertTrue(client.getSeasonDetails(202, 1) is NetworkResult.Success)
 
-            assertTrue(requests.all { it.second == "es-ES" })
+            assertEquals("es-ES", requests.first { it.first == "/api/v1/discover/trending" }.second)
+            assertEquals(null, requests.first { it.first == "/api/v1/discover/movies" }.second)
+            assertEquals("es-ES", requests.first { it.first == "/api/v1/discover/movies/upcoming" }.second)
+            assertEquals(null, requests.first { it.first == "/api/v1/discover/tv" }.second)
+            assertEquals("es-ES", requests.first { it.first == "/api/v1/discover/tv/upcoming" }.second)
+            assertEquals("es-ES", requests.first { it.first == "/api/v1/search" }.second)
+            assertEquals("es-ES", requests.first { it.first == "/api/v1/genres/movie" }.second)
 
             AppLanguageLocalization.apply(AppLanguage.English)
             assertTrue(client.getMovieDetails(101) is NetworkResult.Success)

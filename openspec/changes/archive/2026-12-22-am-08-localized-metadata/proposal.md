@@ -9,6 +9,8 @@ ArrMatey ya obtiene metadatos de Seerr, pero sus consultas no siguen el idioma d
 - Resolver el locale de metadatos desde el idioma de interfaz configurado: `es-ES` para Español (España), `en-US` para English y el idioma efectivo de la interfaz cuando se elige System.
 - Mantener separado el locale de presentación de cualquier filtro de idioma original.
 - Aislar las entradas en caché por instancia, tipo e ID TMDB, temporada cuando corresponda e idioma solicitado.
+- Invalidar detalles y temporadas cacheados al cambiar el locale, actualizar los detalles abiertos y volver a cargar las categorías de Discover y sus géneros.
+- Mantener visibles las secciones de Discover si una petición falla, con una acción para reintentar la carga.
 - Definir fallback por campo para traducciones ausentes, errores, timeout y falta de red; conservar los datos de Arr/servidores y no escribir metadatos en Radarr o Sonarr.
 - Mantener sincronizados los metadatos y la preferencia del idioma de interfaz, sin cambiar el país usado para certificaciones.
 - Cubrir respuestas localizadas, campos vacíos y el fallback de sinopsis sin procedencia lingüística verificable.
