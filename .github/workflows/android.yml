@@ -42,6 +42,7 @@ jobs:
             shared:
               - 'shared/**'
               - 'networking/**'
+              - 'webhookRelay/**'
               - 'scripts/localization_inventory.py'
               - 'scripts/validate_localization_catalogs.py'
               - 'scripts/tests/test_localization_inventory.py'
@@ -102,6 +103,7 @@ jobs:
         # The `test` lifecycle task only reaches :composeApp.
         run: >
           ./gradlew spotlessCheck lintDebug
+          :webhookRelay:test
           :shared:testAndroidHostTest
           :networking:testAndroidHostTest
           :composeApp:testDebugUnitTest

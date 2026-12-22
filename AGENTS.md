@@ -14,7 +14,8 @@
 - `shared/src/commonMain/kotlin` contiene código Kotlin Multiplatform compartido.
 - `networking` contiene el módulo de red compartido.
 - `iosApp/iosApp` contiene la aplicación iOS en SwiftUI.
-- Los módulos Gradle incluidos en `settings.gradle.kts` son `:composeApp`, `:shared` y `:networking`.
+- `webhookRelay` contiene el servicio JVM de entrada para webhooks y su outbox.
+- Los módulos Gradle incluidos son `:composeApp`, `:shared`, `:networking`, `:fcmPrototype` y `:webhookRelay`.
 
 ## OpenSpec
 
@@ -29,12 +30,12 @@ Los artefactos OpenSpec se escriben en español. Conserva los títulos estructur
 
 ## Validación Android
 
-`.github/workflows/android.yml` ejecuta CI en `main`, `master` y `custom`, en PR dirigidas a esas ramas y manualmente. El filtro por rutas cubre `composeApp`, `shared`, `networking`, `gradle/`, los archivos Gradle de raíz y el propio workflow. Una PR fuera de esos filtros mantiene el job `Android Status Check` y muestra que el build se omitió intencionalmente.
+`.github/workflows/android.yml` ejecuta CI en `main`, `master` y `custom`, en PR dirigidas a esas ramas y manualmente. El filtro por rutas cubre `composeApp`, `shared`, `networking`, `webhookRelay`, `gradle/`, los archivos Gradle de raíz y el propio workflow. Una PR fuera de esos filtros mantiene el job `Android Status Check` y muestra que el build se omitió intencionalmente.
 
 Para reproducir el conjunto de checks de cambios compartidos o de build:
 
 ```bash
-./gradlew spotlessCheck lintDebug :shared:testAndroidHostTest :networking:testAndroidHostTest :composeApp:testDebugUnitTest :composeApp:assembleDebug --continue
+./gradlew spotlessCheck lintDebug :webhookRelay:test :shared:testAndroidHostTest :networking:testAndroidHostTest :composeApp:testDebugUnitTest :composeApp:assembleDebug --continue
 ```
 
 Para cambios únicamente en `composeApp`, el workflow ejecuta:
