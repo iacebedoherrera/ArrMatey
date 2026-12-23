@@ -127,18 +127,23 @@ class NtfyNotificationWorker(
         event: NtfyNotificationEvent,
         mediaServerManager: MediaServerManager,
     ): Boolean? {
-        if (event.type != NotificationEventType.Import || event.mediaTitle.isNullOrBlank()) return null
+        if (event.type != NotificationEventType.Import) return null
+        val mediaTitle = event.mediaTitle?.takeIf(String::isNotBlank) ?: return null
         val repository = mediaServerManager.getRepository(MediaServerType.Plex) ?: return null
-        val result = try {
+        return try {
             withTimeoutOrNull(PLEX_CHECK_TIMEOUT_MILLIS) {
-                repository.search(event.mediaTitle, PlexAvailabilityMatcher.SEARCH_LIMIT)
+                PlexAvailabilityMatcher.verify(
+                    repository = repository,
+                    source = event.source,
+                    mediaTitle = mediaTitle,
+                    mediaYear = event.mediaYear,
+                )
             } ?: return null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             return null
         }
-        return PlexAvailabilityMatcher.verify(event.source, event.mediaTitle, event.mediaYear, result)
     }
 
     private suspend fun findInstance(

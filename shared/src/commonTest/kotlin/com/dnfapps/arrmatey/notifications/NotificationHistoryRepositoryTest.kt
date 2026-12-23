@@ -105,8 +105,7 @@ class NotificationHistoryRepositoryTest {
                 .take(limit)
         }
 
-        override suspend fun findByEventKey(eventKey: String): NotificationHistoryEntry? =
-            entries.value.firstOrNull { it.eventKey == eventKey }
+        override suspend fun findByEventKey(eventKey: String): NotificationHistoryEntry? = entries.value.firstOrNull { it.eventKey == eventKey }
 
         override suspend fun upsert(entry: NotificationHistoryEntry) {
             entries.value = entries.value.filterNot { it.eventKey == entry.eventKey } + entry

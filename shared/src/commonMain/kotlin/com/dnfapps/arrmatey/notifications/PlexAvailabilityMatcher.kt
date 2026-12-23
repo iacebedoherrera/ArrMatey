@@ -2,12 +2,25 @@ package com.dnfapps.arrmatey.notifications
 
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
+import com.dnfapps.arrmatey.mediaserver.repository.MediaServerRepository
 import com.dnfapps.networking.NetworkResult
 
 object PlexAvailabilityMatcher {
     const val SEARCH_LIMIT = 100
 
-    fun verify(
+    suspend fun verify(
+        repository: MediaServerRepository,
+        source: String,
+        mediaTitle: String,
+        mediaYear: Int?,
+    ): Boolean? = verifySearchResult(
+        source = source,
+        mediaTitle = mediaTitle,
+        mediaYear = mediaYear,
+        result = repository.search(mediaTitle, SEARCH_LIMIT),
+    )
+
+    internal fun verifySearchResult(
         source: String,
         mediaTitle: String?,
         mediaYear: Int?,

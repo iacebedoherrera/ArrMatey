@@ -12,7 +12,7 @@ class PlexAvailabilityMatcherTest {
     fun `confirms one exact title type and year match`() {
         assertEquals(
             true,
-            PlexAvailabilityMatcher.verify(
+            PlexAvailabilityMatcher.verifySearchResult(
                 source = "radarr",
                 mediaTitle = "Dune",
                 mediaYear = 2024,
@@ -25,7 +25,7 @@ class PlexAvailabilityMatcherTest {
     fun `rejects title type and year mismatches`() {
         assertEquals(
             false,
-            PlexAvailabilityMatcher.verify(
+            PlexAvailabilityMatcher.verifySearchResult(
                 source = "radarr",
                 mediaTitle = "Dune",
                 mediaYear = 2024,
@@ -34,7 +34,7 @@ class PlexAvailabilityMatcherTest {
         )
         assertEquals(
             false,
-            PlexAvailabilityMatcher.verify(
+            PlexAvailabilityMatcher.verifySearchResult(
                 source = "radarr",
                 mediaTitle = "Dune",
                 mediaYear = null,
@@ -52,12 +52,20 @@ class PlexAvailabilityMatcherTest {
             ),
         )
 
-        assertEquals(null, PlexAvailabilityMatcher.verify("radarr", "Dune", 2024, duplicateResults))
+        assertEquals(null, PlexAvailabilityMatcher.verifySearchResult("radarr", "Dune", 2024, duplicateResults))
         assertEquals(
             null,
-            PlexAvailabilityMatcher.verify("radarr", "Dune", 2024, NetworkResult.Error(message = "offline")),
+            PlexAvailabilityMatcher.verifySearchResult(
+                "radarr",
+                "Dune",
+                2024,
+                NetworkResult.Error(message = "offline"),
+            ),
         )
-        assertEquals(null, PlexAvailabilityMatcher.verify("radarr", null, 2024, NetworkResult.Success(emptyList())))
+        assertEquals(
+            null,
+            PlexAvailabilityMatcher.verifySearchResult("radarr", null, 2024, NetworkResult.Success(emptyList())),
+        )
     }
 
     private fun item(
