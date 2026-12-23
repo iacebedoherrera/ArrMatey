@@ -35,12 +35,14 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.json.JsonObject
 import org.koin.core.component.KoinComponent
 
 abstract class BaseArrClient(
     protected val httpClient: HttpClient,
 ) : KoinComponent,
-    ArrClient {
+    ArrClient,
+    ConnectNotificationClient {
     protected abstract val instance: Instance
 
     protected open val apiBase: String
@@ -218,6 +220,21 @@ abstract class BaseArrClient(
     override suspend fun getHealth(): NetworkResult<List<ArrHealth>> = get("health")
 
     override suspend fun getUpdates(): NetworkResult<List<ArrUpdate>> = get("update")
+
+    override suspend fun getConnectNotifications(): NetworkResult<List<JsonObject>> = get("notification")
+
+    override suspend fun getConnectNotificationSchema(): NetworkResult<List<JsonObject>> = get("notification/schema")
+
+    override suspend fun testConnectNotification(notification: JsonObject): NetworkResult<Unit> =
+        post("notification/test", notification)
+
+    override suspend fun createConnectNotification(notification: JsonObject): NetworkResult<JsonObject> =
+        post("notification", notification)
+
+    override suspend fun updateConnectNotification(id: Int, notification: JsonObject): NetworkResult<Unit> =
+        put("notification/$id", notification)
+
+    override suspend fun deleteConnectNotification(id: Int): NetworkResult<Unit> = delete("notification/$id")
 
     override suspend fun updateMonitoring(
         ids: List<Long>,

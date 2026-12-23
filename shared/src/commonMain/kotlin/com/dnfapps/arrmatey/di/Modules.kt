@@ -162,6 +162,7 @@ import com.dnfapps.arrmatey.mediaserver.usecase.JellyfinQuickConnectUseCase
 import com.dnfapps.arrmatey.mediaserver.usecase.ResolveSonarrEpisodeUseCase
 import com.dnfapps.arrmatey.mediaserver.viewmodel.MediaServerLibraryViewModel
 import com.dnfapps.arrmatey.mediaserver.viewmodel.MediaServerSettingsViewModel
+import com.dnfapps.arrmatey.notifications.webhook.ConnectWebhookSetupViewModel
 import com.dnfapps.arrmatey.monitoring.usecase.GetPlaybackStreamsUseCase
 import com.dnfapps.arrmatey.monitoring.usecase.TerminatePlaybackStreamUseCase
 import com.dnfapps.arrmatey.monitoring.viewmodel.MonitoringHistoryViewModel
@@ -615,6 +616,7 @@ val viewModelModule =
             )
         }
         viewModelOf(::MoreScreenViewModel)
+        viewModelOf(::ConnectWebhookSetupViewModel)
         viewModelOf(::AddInstanceViewModel)
         viewModel { (instanceId: Long) ->
             EditInstanceViewModel(instanceId, get(), get(), get(), get(), get(), get(), get())
