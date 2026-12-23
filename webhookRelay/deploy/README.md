@@ -40,6 +40,8 @@ El script construye la imagen JVM, inicia los servicios, confía solo para la pr
 
 El smoke test usa un `downloadId` único para que las ejecuciones repetidas no confundan deduplicación con fallo. Solo usa el fixture de este repositorio y el ntfy local.
 
+En GitHub Actions, `create-ci-env.sh` genera credenciales aleatorias de un solo uso y ejecuta el mismo smoke test sin secretos almacenados en el repositorio.
+
 ## Acceso privado y TLS
 
 Compose limita los dos puertos a `127.0.0.1`: `18443` ofrece TLS con una CA local para el smoke test, y `18080` expone el proxy HTTP solo en loopback para que Tailscale Serve pueda terminar TLS. La red de Compose es interna; ntfy y el relay no tienen puertos publicados propios.

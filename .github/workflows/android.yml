@@ -116,6 +116,26 @@ jobs:
           :composeApp:testDebugUnitTest
           :composeApp:assembleDebug --continue
 
+      - name: Prepare isolated webhook relay smoke-test credentials
+        if: ${{ needs.changes.outputs.shared == 'true' }}
+        run: bash webhookRelay/deploy/scripts/create-ci-env.sh
+
+      - name: Run private ntfy integration smoke test
+        if: ${{ needs.changes.outputs.shared == 'true' }}
+        run: bash webhookRelay/deploy/scripts/smoke-test.sh
+
+      - name: Clean up private ntfy integration stack
+        if: always()
+        run: |
+          env_file="webhookRelay/deploy/.env"
+          if [[ -f "$env_file" ]]; then
+            docker compose \
+              --project-directory webhookRelay/deploy \
+              --env-file "$env_file" \
+              --file webhookRelay/deploy/compose.yaml \
+              down --volumes --remove-orphans
+          fi
+
       - name: Run FCM Prototype Tests and Build Debug APK
         if: ${{ needs.changes.outputs.fcmPrototype == 'true' }}
         run: >
