@@ -17,12 +17,15 @@ import com.dnfapps.arrmatey.MainActivity
 import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
+import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.shared.icon
 import com.dnfapps.arrmatey.utils.MokoStrings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.context.GlobalContext
 
 class NtfyNotificationWorker(
@@ -41,18 +44,23 @@ class NtfyNotificationWorker(
     private suspend fun syncNotifications() {
         val store = NtfyNotificationConfigStore(applicationContext)
         val config = store.load() ?: return
-        if (!notificationsAllowed(applicationContext)) return
 
         val since = store.cursor() ?: config.initialSinceEpochSeconds.toString()
         val lines = NtfyNotificationClient().poll(config, since)
         val instanceRepository = GlobalContext.get().get<InstanceRepository>()
+        val historyRepository = GlobalContext.get().get<NotificationHistoryRepository>()
+        val mediaServerManager = GlobalContext.get().get<MediaServerManager>()
         val strings = GlobalContext.get().get<MokoStrings>()
         val publisher = AndroidNotificationEventPublisher(applicationContext, strings)
 
         lines.forEach { line ->
             val ntfyMessageId = NtfyNotificationEventParser.ntfyMessageId(line) ?: return@forEach
             val event = NtfyNotificationEventParser.parse(line)
-            if (event != null && !process(event, instanceRepository, store, publisher)) return
+            if (event != null &&
+                !process(event, instanceRepository, historyRepository, mediaServerManager, store, publisher)
+            ) {
+                return
+            }
             store.saveCursor(ntfyMessageId)
         }
     }
@@ -60,26 +68,77 @@ class NtfyNotificationWorker(
     private suspend fun process(
         event: NtfyNotificationEvent,
         instanceRepository: InstanceRepository,
+        historyRepository: NotificationHistoryRepository,
+        mediaServerManager: MediaServerManager,
         store: NtfyNotificationConfigStore,
         publisher: AndroidNotificationEventPublisher,
     ): Boolean {
-        val eventKey = "${event.source}:${event.remoteInstanceId}:${event.eventId}"
-        if (store.hasCompletedEvent(eventKey)) return true
+        val eventKey = event.eventKey
 
         val instance = findInstance(event, instanceRepository) ?: return true
         if (!instance.isNotificationEnabledFor(event.type)) {
             store.markEventCompleted(eventKey)
             return true
         }
-        if (!notificationsAllowed(applicationContext)) return false
+
+        val existingEntry = historyRepository.find(eventKey)
+        val plexAvailable = existingEntry?.plexAvailable ?: verifyPlexAvailability(event, mediaServerManager)
+        val entry = existingEntry?.copy(plexAvailable = plexAvailable) ?: NotificationHistoryEntry(
+            eventKey = eventKey,
+            source = event.source,
+            remoteInstanceId = event.remoteInstanceId,
+            localInstanceId = instance.id,
+            eventId = event.eventId,
+            mediaId = event.mediaId,
+            fileId = event.fileId?.toString(),
+            mediaTitle = event.mediaTitle,
+            mediaYear = event.mediaYear,
+            downloadId = event.downloadId,
+            downloadClient = event.downloadClient,
+            eventType = event.type.name,
+            occurredAtEpochMillis = event.occurredAtEpochSeconds
+                ?.takeIf { it in 0..253_402_300_799L }
+                ?.times(1_000L)
+                ?: System.currentTimeMillis(),
+            receivedAtEpochMillis = System.currentTimeMillis(),
+            plexAvailable = plexAvailable,
+        )
+        historyRepository.save(entry)
+
+        if (store.hasCompletedEvent(eventKey)) return true
+        if (!notificationsAllowed(applicationContext)) {
+            store.markEventCompleted(eventKey)
+            return true
+        }
 
         val channelId = publisher.ensureChannel(instance, event.type)
-        if (publisher.isChannelBlocked(channelId)) return false
+        if (publisher.isChannelBlocked(channelId)) {
+            store.markEventCompleted(eventKey)
+            return true
+        }
 
         store.markEventPending(eventKey)
-        if (!publisher.publish(eventKey, instance, event)) return false
+        if (!publisher.publish(eventKey, instance, event, plexAvailable)) return false
         store.markEventCompleted(eventKey)
         return true
+    }
+
+    private suspend fun verifyPlexAvailability(
+        event: NtfyNotificationEvent,
+        mediaServerManager: MediaServerManager,
+    ): Boolean? {
+        if (event.type != NotificationEventType.Import || event.mediaTitle.isNullOrBlank()) return null
+        val repository = mediaServerManager.getRepository(MediaServerType.Plex) ?: return null
+        val result = try {
+            withTimeoutOrNull(PLEX_CHECK_TIMEOUT_MILLIS) {
+                repository.search(event.mediaTitle, PlexAvailabilityMatcher.SEARCH_LIMIT)
+            } ?: return null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return null
+        }
+        return PlexAvailabilityMatcher.verify(event.source, event.mediaTitle, event.mediaYear, result)
     }
 
     private suspend fun findInstance(
@@ -107,6 +166,10 @@ class NtfyNotificationWorker(
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     }
+
+    private companion object {
+        const val PLEX_CHECK_TIMEOUT_MILLIS = 10_000L
+    }
 }
 
 private class AndroidNotificationEventPublisher(
@@ -130,6 +193,7 @@ private class AndroidNotificationEventPublisher(
         eventKey: String,
         instance: Instance,
         event: NtfyNotificationEvent,
+        plexAvailable: Boolean?,
     ): Boolean {
         if (!compatNotifications.areNotificationsEnabled()) return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -139,7 +203,7 @@ private class AndroidNotificationEventPublisher(
         }
 
         val channelId = ensureChannel(instance, event.type)
-        val content = formatter.format(event.type, instance.label, event.mediaTitle)
+        val content = formatter.format(event.type, instance.label, event.mediaTitle, plexAvailable)
         val notificationTag = "arrmatey:event:$eventKey"
         val notificationIntent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW

@@ -10,12 +10,16 @@ import androidx.lifecycle.lifecycleScope
 import com.dnfapps.arrmatey.arr.service.ActivityQueueService
 import com.dnfapps.arrmatey.compose.TabItem
 import com.dnfapps.arrmatey.compose.TabManager
+import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientRepository
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
+import com.dnfapps.arrmatey.navigation.ActivityScreen
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.toDetails
 import com.dnfapps.arrmatey.navigation.toSearch
 import com.dnfapps.arrmatey.notifications.NotificationConstants
+import com.dnfapps.arrmatey.notifications.NotificationEventKey
+import com.dnfapps.arrmatey.notifications.NotificationHistoryRepository
 import com.dnfapps.arrmatey.notifications.NtfyNotificationWorkScheduler
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shortcuts.AppShortcutManager
@@ -27,6 +31,8 @@ class MainActivity : ComponentActivity() {
     private val shortcutManager: AppShortcutManager by inject()
     private val navigationManager: NavigationManager by inject()
     private val tabManager: TabManager by inject()
+    private val notificationHistoryRepository: NotificationHistoryRepository by inject()
+    private val downloadClientRepository: DownloadClientRepository by inject()
 
     override fun onResume() {
         super.onResume()
@@ -121,7 +127,14 @@ class MainActivity : ComponentActivity() {
                 Intent.ACTION_VIEW -> {
                     val data = intent.data ?: return
                     if (data.scheme == "arrmatey" && data.host == "notification") {
-                        navigationManager.navigateToTab(TabItem.Standard.ACTIVITY)
+                        val eventKey = data.pathSegments.singleOrNull()
+                            ?.takeIf { NotificationEventKey.isValid(it) }
+                        if (eventKey == null) {
+                            navigationManager.openActivityTab()
+                            navigationManager.activity.clearAndStartWith(ActivityScreen.NotificationHistory())
+                        } else {
+                            openNotification(eventKey)
+                        }
                         return
                     }
                     val pathSegments = data.pathSegments
@@ -146,6 +159,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun openNotification(eventKey: String) {
+        lifecycleScope.launch {
+            val entry = notificationHistoryRepository.find(eventKey)
+            if (entry == null) {
+                navigationManager.openActivityTab()
+                navigationManager.activity.clearAndStartWith(ActivityScreen.NotificationHistory(eventKey))
+                return@launch
+            }
+            notificationHistoryRepository.setRead(eventKey, true)
+            val downloadClients = runCatching { downloadClientRepository.getAllDownloadClients() }
+                .getOrDefault(emptyList())
+            navigationManager.openNotification(entry, downloadClients)
         }
     }
 

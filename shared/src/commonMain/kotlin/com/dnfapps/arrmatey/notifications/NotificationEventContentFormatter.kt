@@ -15,6 +15,7 @@ class NotificationEventContentFormatter(
         type: NotificationEventType,
         instanceName: String,
         mediaName: String?,
+        plexAvailable: Boolean? = null,
     ): NotificationEventContent {
         val safeMediaName = mediaName?.trim()?.takeIf(String::isNotEmpty)
         val message =
@@ -24,7 +25,15 @@ class NotificationEventContentFormatter(
                     listOf(instanceName, strings.getString(type.label)),
                 )
             } else {
-                strings.getString(type.body, listOf(instanceName, safeMediaName))
+                val body = when {
+                    type == NotificationEventType.Import && plexAvailable == true ->
+                        MR.strings.notification_event_import_plex_available_body
+                    type == NotificationEventType.Import && plexAvailable == false ->
+                        MR.strings.notification_event_import_plex_unconfirmed_body
+                    type == NotificationEventType.Import -> MR.strings.notification_event_import_plex_unverified_body
+                    else -> type.body
+                }
+                strings.getString(body, listOf(instanceName, safeMediaName))
             }
 
         return NotificationEventContent(

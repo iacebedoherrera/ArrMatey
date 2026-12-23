@@ -60,6 +60,7 @@ class WebhookPayloadNormalizer(
             ?: root["episodeFiles"]?.asArray()?.firstOrNull()?.asObject()
         val fileId = fileObject?.identifier("id")
         val downloadId = root.string("downloadId")
+        val mediaYear = mediaObject?.string("year")?.toIntOrNull()?.takeIf { it in 1800..2200 }
         val identityFields = listOf(
             source.pathSegment,
             instanceId,
@@ -100,6 +101,8 @@ class WebhookPayloadNormalizer(
                 mediaTitle = mediaTitle,
                 quality = quality,
                 downloadClient = root.string("downloadClient")?.trim()?.take(100),
+                downloadId = downloadId?.trim()?.takeIf { it.matches(DOWNLOAD_ID_PATTERN) },
+                mediaYear = mediaYear,
             ),
         )
     }
@@ -171,5 +174,6 @@ class WebhookPayloadNormalizer(
     private companion object {
         val VERSION_PATTERN = Regex("(\\d+)(?:\\.\\d+){2,3}")
         val USER_AGENT_PATTERN = Regex("(radarr|sonarr)/([0-9]+(?:\\.[0-9]+){2,3})", RegexOption.IGNORE_CASE)
+        val DOWNLOAD_ID_PATTERN = Regex("[A-Za-z0-9._-]{1,128}")
     }
 }
