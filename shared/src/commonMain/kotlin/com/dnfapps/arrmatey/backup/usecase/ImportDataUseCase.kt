@@ -105,6 +105,8 @@ class ImportDataUseCase(
                         customTimeout = export.customTimeout,
                         selected = shouldBeSelected,
                         notificationsEnabled = export.notificationsEnabled,
+                        enabledNotificationEvents = export.enabledNotificationEvents,
+                        notificationRelayId = export.notificationRelayId,
                         headers = export.headers,
                         localNetworkEnabled = export.localNetworkEnabled,
                         localNetworkSsids = export.localNetworkSsids,

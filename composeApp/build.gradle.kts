@@ -202,6 +202,7 @@ dependencies {
     implementation(libs.kmp.logger)
     implementation(libs.androidx.lifecycle.viewmodelCompose)
     implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.compose.material3.alpha)
     implementation(libs.kotlinx.datetime)
 

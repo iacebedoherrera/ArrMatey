@@ -15,6 +15,7 @@ import com.dnfapps.arrmatey.arr.api.model.SeriesStatistics
 import com.dnfapps.arrmatey.instances.model.InstanceHeader
 import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
+import com.dnfapps.arrmatey.notifications.NotificationEventType
 import com.dnfapps.arrmatey.utils.EncryptionManager
 import kotlinx.serialization.json.Json
 import org.koin.core.component.KoinComponent
@@ -114,6 +115,16 @@ class Converters : KoinComponent {
 
     @TypeConverter
     fun retrieveStringList(value: String): List<String> = json.decodeFromString<List<String>>(value)
+
+    @TypeConverter
+    fun storeNotificationEventTypeList(list: List<NotificationEventType>): String = json.encodeToString(list)
+
+    @TypeConverter
+    fun retrieveNotificationEventTypeList(value: String): List<NotificationEventType> = try {
+        json.decodeFromString<List<NotificationEventType>>(value)
+    } catch (e: Exception) {
+        NotificationEventType.defaultEnabled
+    }
 
     @TypeConverter
     fun storeIntList(list: List<Int>): String = json.encodeToString(list)

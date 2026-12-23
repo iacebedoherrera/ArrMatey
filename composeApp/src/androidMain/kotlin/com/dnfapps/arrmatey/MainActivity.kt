@@ -16,6 +16,7 @@ import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.toDetails
 import com.dnfapps.arrmatey.navigation.toSearch
 import com.dnfapps.arrmatey.notifications.NotificationConstants
+import com.dnfapps.arrmatey.notifications.NtfyNotificationWorkScheduler
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shortcuts.AppShortcutManager
 import kotlinx.coroutines.launch
@@ -26,6 +27,11 @@ class MainActivity : ComponentActivity() {
     private val shortcutManager: AppShortcutManager by inject()
     private val navigationManager: NavigationManager by inject()
     private val tabManager: TabManager by inject()
+
+    override fun onResume() {
+        super.onResume()
+        NtfyNotificationWorkScheduler.schedule(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -114,6 +120,10 @@ class MainActivity : ComponentActivity() {
                 }
                 Intent.ACTION_VIEW -> {
                     val data = intent.data ?: return
+                    if (data.scheme == "arrmatey" && data.host == "notification") {
+                        navigationManager.navigateToTab(TabItem.Standard.ACTIVITY)
+                        return
+                    }
                     val pathSegments = data.pathSegments
                     if (pathSegments.size >= 2) {
                         val type = pathSegments[0] // "movie", "tv", or "person"
