@@ -61,8 +61,7 @@ class ConnectWebhookSetupViewModel(
     private val _states = MutableStateFlow<Map<Long, ConnectWebhookSetupState>>(emptyMap())
     val states: StateFlow<Map<Long, ConnectWebhookSetupState>> = _states.asStateFlow()
 
-    fun savedRelayBaseUrl(instance: Instance): String =
-        ownershipStore.get(instance.id)?.destinationUrl?.substringBefore("/webhooks/").orEmpty()
+    fun savedRelayBaseUrl(instance: Instance): String = ownershipStore.get(instance.id)?.destinationUrl?.substringBefore("/webhooks/").orEmpty()
 
     fun detect(instance: Instance, relayBaseUrl: String) {
         val destinationUrl = buildConnectWebhookDestination(instance, relayBaseUrl)
@@ -73,12 +72,13 @@ class ConnectWebhookSetupViewModel(
             return
         }
         launch(instance) { client ->
-            when (val result =
-                ConnectWebhookManager(client).detect(
-                    destinationUrl,
-                    instance.getEffectiveBaseUrl(),
-                    ownershipStore.get(instance.id),
-                )
+            when (
+                val result =
+                    ConnectWebhookManager(client).detect(
+                        destinationUrl,
+                        instance.getEffectiveBaseUrl(),
+                        ownershipStore.get(instance.id),
+                    )
             ) {
                 is NetworkResult.Error -> updateFailure(instance.id, result.code)
                 NetworkResult.Loading -> updateState(instance.id) { it.copy(isBusy = false) }
@@ -90,11 +90,11 @@ class ConnectWebhookSetupViewModel(
                             records = result.data.records,
                             ownedRecord = result.data.ownedRecord,
                             message =
-                                if (result.data.records.isEmpty()) {
-                                    ConnectWebhookMessage.NoWebhookFound
-                                } else {
-                                    ConnectWebhookMessage.WebhookFound
-                                },
+                            if (result.data.records.isEmpty()) {
+                                ConnectWebhookMessage.NoWebhookFound
+                            } else {
+                                ConnectWebhookMessage.WebhookFound
+                            },
                             isError = false,
                         )
                     }
@@ -179,11 +179,11 @@ class ConnectWebhookSetupViewModel(
                             records = listOf(setup.record),
                             ownedRecord = setup.record.takeIf { setup.ownedByArrMatey },
                             message =
-                                if (setup.ownedByArrMatey) {
-                                    ConnectWebhookMessage.AlreadyConfigured
-                                } else {
-                                    ConnectWebhookMessage.ExistingUnchanged
-                                },
+                            if (setup.ownedByArrMatey) {
+                                ConnectWebhookMessage.AlreadyConfigured
+                            } else {
+                                ConnectWebhookMessage.ExistingUnchanged
+                            },
                             isError = false,
                         )
                     }
@@ -347,8 +347,7 @@ class ConnectWebhookSetupViewModel(
         }
     }
 
-    private fun state(instanceId: Long): ConnectWebhookSetupState =
-        _states.value[instanceId] ?: ConnectWebhookSetupState()
+    private fun state(instanceId: Long): ConnectWebhookSetupState = _states.value[instanceId] ?: ConnectWebhookSetupState()
 
     private fun updateState(
         instanceId: Long,

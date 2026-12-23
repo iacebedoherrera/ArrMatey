@@ -80,8 +80,7 @@ class ConnectWebhookManager(
         }
     }
 
-    suspend fun testExisting(record: ConnectWebhookRecord): NetworkResult<Unit> =
-        client.testConnectNotification(record.resource)
+    suspend fun testExisting(record: ConnectWebhookRecord): NetworkResult<Unit> = client.testConnectNotification(record.resource)
 
     suspend fun setup(
         config: ConnectWebhookConfig,
@@ -163,7 +162,7 @@ class ConnectWebhookManager(
             return NetworkResult.Error(message = "The ArrMatey Connect webhook has no verifiable event settings")
         }
         val restoreEventNames = if (enabled) {
-            ownership.restoreEventNames ?: eventNames
+            ownership.restoreEventNames ?: eventNames.toSet()
         } else {
             eventNames.filterTo(mutableSetOf()) { current.boolean(it) == true }
         }
@@ -286,23 +285,21 @@ class ConnectWebhookManager(
             resource.boolean("supports${eventName.replaceFirstChar { it.uppercase() }}") != false
     }
 
-    private fun JsonObject.destinationUrl(): String? =
-        (this["fields"] as? JsonArray)
-            ?.firstNotNullOfOrNull { field ->
-                val fieldObject = field as? JsonObject ?: return@firstNotNullOfOrNull null
-                if (fieldObject.string("name").equals("url", ignoreCase = true)) {
-                    fieldObject["value"]?.jsonPrimitive?.contentOrNull
-                } else {
-                    null
-                }
+    private fun JsonObject.destinationUrl(): String? = (this["fields"] as? JsonArray)
+        ?.firstNotNullOfOrNull { field ->
+            val fieldObject = field as? JsonObject ?: return@firstNotNullOfOrNull null
+            if (fieldObject.string("name").equals("url", ignoreCase = true)) {
+                fieldObject["value"]?.jsonPrimitive?.contentOrNull
+            } else {
+                null
             }
+        }
 
     private fun JsonObject.string(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
 
     private fun JsonObject.integer(key: String): Int? = this[key]?.jsonPrimitive?.longOrNull?.toInt()
 
-    private fun JsonObject.boolean(key: String): Boolean? =
-        this[key]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()
+    private fun JsonObject.boolean(key: String): Boolean? = this[key]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()
 
     companion object {
         const val APP_NOTIFICATION_NAME = "ArrMatey Webhook Relay"
@@ -333,11 +330,10 @@ class ConnectWebhookManager(
 private fun ConnectWebhookOwnership.owns(
     record: ConnectWebhookRecord,
     currentServerBaseUrl: String,
-): Boolean =
-    notificationId == record.id &&
-        serverBaseUrl.trimEnd('/') == currentServerBaseUrl.trimEnd('/') &&
-        destinationUrl == record.destinationUrl &&
-        record.name == ConnectWebhookManager.APP_NOTIFICATION_NAME
+): Boolean = notificationId == record.id &&
+    serverBaseUrl.trimEnd('/') == currentServerBaseUrl.trimEnd('/') &&
+    destinationUrl == record.destinationUrl &&
+    record.name == ConnectWebhookManager.APP_NOTIFICATION_NAME
 
 fun buildConnectWebhookDestination(
     instance: Instance,

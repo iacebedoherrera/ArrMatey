@@ -250,8 +250,7 @@ class ConnectWebhookManagerTest {
             return listError ?: NetworkResult.Success(notifications.toList())
         }
 
-        override suspend fun getConnectNotificationSchema(): NetworkResult<List<JsonObject>> =
-            NetworkResult.Success(listOf(webhookSchema()))
+        override suspend fun getConnectNotificationSchema(): NetworkResult<List<JsonObject>> = NetworkResult.Success(listOf(webhookSchema()))
 
         override suspend fun testConnectNotification(notification: JsonObject): NetworkResult<Unit> {
             testCalls++

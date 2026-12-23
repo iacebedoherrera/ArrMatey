@@ -225,14 +225,11 @@ abstract class BaseArrClient(
 
     override suspend fun getConnectNotificationSchema(): NetworkResult<List<JsonObject>> = get("notification/schema")
 
-    override suspend fun testConnectNotification(notification: JsonObject): NetworkResult<Unit> =
-        post("notification/test", notification)
+    override suspend fun testConnectNotification(notification: JsonObject): NetworkResult<Unit> = post("notification/test", notification)
 
-    override suspend fun createConnectNotification(notification: JsonObject): NetworkResult<JsonObject> =
-        post("notification", notification)
+    override suspend fun createConnectNotification(notification: JsonObject): NetworkResult<JsonObject> = post("notification", notification)
 
-    override suspend fun updateConnectNotification(id: Int, notification: JsonObject): NetworkResult<Unit> =
-        put("notification/$id", notification)
+    override suspend fun updateConnectNotification(id: Int, notification: JsonObject): NetworkResult<Unit> = put("notification/$id", notification)
 
     override suspend fun deleteConnectNotification(id: Int): NetworkResult<Unit> = delete("notification/$id")
 

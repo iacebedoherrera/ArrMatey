@@ -22,18 +22,19 @@ class AndroidConnectWebhookOwnershipStore(context: Context) : ConnectWebhookOwne
 
     override fun save(ownership: ConnectWebhookOwnership) {
         val key = ownership.instanceId.toString()
+        val restoreEventNames = ownership.restoreEventNames
         check(
             preferences.edit()
                 .putInt(key + NOTIFICATION_ID_SUFFIX, ownership.notificationId)
                 .putString(key + SERVER_URL_SUFFIX, ownership.serverBaseUrl)
                 .putString(key + DESTINATION_URL_SUFFIX, ownership.destinationUrl)
                 .also { editor ->
-                    if (ownership.restoreEventNames == null) {
+                    if (restoreEventNames == null) {
                         editor.remove(key + RESTORE_EVENT_NAMES_SUFFIX)
                     } else {
                         editor.putString(
                             key + RESTORE_EVENT_NAMES_SUFFIX,
-                            ownership.restoreEventNames.sorted().joinToString(","),
+                            restoreEventNames.sorted().joinToString(","),
                         )
                     }
                 }
