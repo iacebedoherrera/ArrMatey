@@ -82,10 +82,13 @@ services:
       - caddy-config:/config
     networks:
       - integration
+      - edge
 
 networks:
   integration:
     internal: true
+  edge:
+    driver: bridge
 
 volumes:
   ntfy-cache:

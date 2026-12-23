@@ -44,7 +44,7 @@ En GitHub Actions, `create-ci-env.sh` genera credenciales aleatorias de un solo 
 
 ## Acceso privado y TLS
 
-Compose limita los dos puertos a `127.0.0.1`: `18443` ofrece TLS con una CA local para el smoke test, y `18080` expone el proxy HTTP solo en loopback para que Tailscale Serve pueda terminar TLS. La red de Compose es interna; ntfy y el relay no tienen puertos publicados propios.
+Compose limita los dos puertos a `127.0.0.1`: `18443` ofrece TLS con una CA local para el smoke test, y `18080` expone el proxy HTTP solo en loopback para que Tailscale Serve pueda terminar TLS. ntfy y el relay solo usan la red interna `integration`; Caddy conecta esa red con `edge`, una bridge privada de Compose para publicar sus dos puertos locales. ntfy y el relay no publican puertos propios.
 
 Cuando el operador decida integrar este entorno en un tailnet existente, puede revisar primero `tailscale serve status` y configurar manualmente `tailscale serve 18080` en el host Docker. Serve ofrece HTTPS solo dentro del tailnet; no ejecutes `tailscale funnel`. Esta tarea no aplica esa configuración ni enlaza Radarr/Sonarr reales. El acceso seguirá sujeto a las ACL del tailnet y a la autenticación Basic de `webhookRelay` o la ACL de ntfy.
 
