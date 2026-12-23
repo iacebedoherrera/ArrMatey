@@ -21,15 +21,17 @@
 
 ## 4. Validar y registrar
 
-- [ ] 4.1 Ejecutar los checks del workflow Android aplicables.
-- [x] 4.2 Revisar el diff y registrar resultados/limitaciones en AR-13; los criterios de aceptación siguen pendientes de demostración por CI.
+- [x] 4.1 Ejecutar los checks del workflow Android aplicables.
+- [x] 4.2 Revisar el diff y registrar resultados/limitaciones en AR-13.
 
 ## Resultados de validación
 
 - `git diff --check`: correcto.
 - `python3 scripts/validate_localization_catalogs.py`: correcto; el validador avisa de 27 definiciones duplicadas preexistentes en el catálogo base.
 - Catálogos Connect: 48 claves en inglés base y 48 en español; conjuntos idénticos y sin valores vacíos.
-- `./gradlew :shared:testAndroidHostTest :composeApp:compileDebugKotlinAndroid`: no ejecutado; Gradle termina antes de configurar porque `JAVA_HOME` no está definido y no hay `java` en `PATH`.
+- Con JDK 21 y Android SDK en `/tmp/arrmatey-toolchain`, `./gradlew spotlessCheck lintDebug :webhookRelay:test :shared:testAndroidHostTest :networking:testAndroidHostTest :composeApp:testDebugUnitTest :composeApp:assembleDebug --continue`: `BUILD SUCCESSFUL`; 589 tests, 0 fallos ni errores. Los 11 tests de `ConnectWebhookManagerTest` pasan, incluidos configuración repetida sin duplicados, fallo de permisos sin borrar conexiones, fallo parcial seguro y desactivación/reactivación reversible.
+- CI de la PR #29, run `51428678097` sobre `3e133ded`: `Detect Changes`, `Lint, Test, and Build Android` y `Android Status Check` en verde; también pasan el smoke test privado de ntfy, su limpieza y el build/test FCM.
+- El run anterior `51398756659`, sobre `b5fbe051`, falló por el tipo `Collection<String>`/`Set<String>?` y Spotless. El arreglo corrigió el tipo; la validación completa descubrió y corrigió además el import de extensiones Moko y un smart cast nullable entre módulos.
 - La CLI OpenSpec no está instalada en este entorno; el cambio se redactó con la estructura `spec-driven` del repositorio, pero no se pudo validar con la CLI.
-- Las pruebas de manager y rutas HTTP están añadidas, pero no se consideran demostradas hasta que puedan ejecutarse en un entorno con JDK 21 y Android SDK.
-- La decisión técnica, el commit y la PR se registraron en el comentario 10016 de AR-13; el issue sigue «En curso» y la validación de CI está pendiente.
+- Los criterios de aceptación quedan demostrados por las pruebas de manager aprobadas y el workflow verde. Las rutas HTTP de ambos clientes también se incluyen en la suite compartida.
+- Decisiones y evidencia inicial: comentario 10016 de AR-13. Corrección y resultado local: comentario 10018. AR-13 permanece «En curso» mientras la PR #29 siga abierta; no se ha marcado como completada.
