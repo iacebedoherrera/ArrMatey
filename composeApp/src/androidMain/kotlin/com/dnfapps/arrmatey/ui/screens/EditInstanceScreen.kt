@@ -167,6 +167,7 @@ fun EditInstanceScreen(
                     onTestLocalConnection = { viewModel.testLocalConnection() },
                     onToggleNotificationsEnabled = { viewModel.toggleNotificationsEnabled() },
                     onToggleNotificationEvent = { viewModel.toggleNotificationEvent(it) },
+                    onNotificationRelayIdChanged = { viewModel.setNotificationRelayId(it) },
                     onSeerrAuthTypeChanged = { viewModel.setSeerrAuthType(it) },
                     onLoginLocal = { email, pass -> viewModel.loginLocal(email, pass) },
                     onLoginPlex = { token -> viewModel.loginPlex(token) },

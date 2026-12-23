@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 @Composable
@@ -28,7 +29,7 @@ fun rememberNotificationPermissionHandler(
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission(),
         ) { isGranted ->
-            if (isGranted) {
+            if (isGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                 currentOnGranted.value()
             } else {
                 currentOnDenied.value()
@@ -40,11 +41,7 @@ fun rememberNotificationPermissionHandler(
             ActivityResultContracts.StartActivityForResult(),
         ) {
             val isGranted =
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS,
-                    ) == PackageManager.PERMISSION_GRANTED
+                notificationsAllowed(context)
             currentOnSettingsReturned.value(isGranted)
         }
 
@@ -58,23 +55,22 @@ fun rememberNotificationPermissionHandler(
                             Manifest.permission.POST_NOTIFICATIONS,
                         )
                     if (checkPermission == PackageManager.PERMISSION_GRANTED) {
-                        currentOnGranted.value()
+                        if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                            currentOnGranted.value()
+                        } else {
+                            currentOnDenied.value()
+                        }
                     } else {
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                } else {
+                } else if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
                     currentOnGranted.value()
+                } else {
+                    currentOnDenied.value()
                 }
             }
 
-            override fun isGranted(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            }
+            override fun isGranted(): Boolean = notificationsAllowed(context)
 
             override fun openNotificationSettings() {
                 val intent =
@@ -93,6 +89,15 @@ fun rememberNotificationPermissionHandler(
         }
     }
 }
+
+private fun notificationsAllowed(context: android.content.Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+    (
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        )
 
 interface NotificationPermissionHandler {
     fun requestPermission()

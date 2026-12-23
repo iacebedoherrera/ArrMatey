@@ -49,6 +49,7 @@ data class Instance(
     val selected: Boolean = false,
     val notificationsEnabled: Boolean = false,
     val enabledNotificationEvents: List<NotificationEventType> = NotificationEventType.defaultEnabled,
+    val notificationRelayId: String? = null,
     val headers: List<InstanceHeader> = emptyList(),
     val localNetworkEnabled: Boolean = false,
     val localNetworkSsids: List<String> = emptyList(),

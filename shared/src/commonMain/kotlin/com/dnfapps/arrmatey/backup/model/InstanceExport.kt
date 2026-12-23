@@ -19,6 +19,7 @@ data class InstanceExport(
     val customTimeout: Long? = null,
     val notificationsEnabled: Boolean = true,
     val enabledNotificationEvents: List<NotificationEventType> = NotificationEventType.defaultEnabled,
+    val notificationRelayId: String? = null,
     val headers: List<InstanceHeader> = emptyList(),
     val localNetworkEnabled: Boolean = false,
     val localNetworkSsids: List<String> = emptyList(),

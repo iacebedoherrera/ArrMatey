@@ -251,6 +251,9 @@ private val MIGRATION_18_19 =
             connection.execSQL(
                 "ALTER TABLE instances ADD COLUMN enabledNotificationEvents TEXT NOT NULL DEFAULT '[\"Grab\",\"DownloadCompleted\",\"Import\",\"Upgrade\",\"Error\"]'",
             )
+            connection.execSQL(
+                "ALTER TABLE instances ADD COLUMN notificationRelayId TEXT DEFAULT NULL",
+            )
         }
     }
 

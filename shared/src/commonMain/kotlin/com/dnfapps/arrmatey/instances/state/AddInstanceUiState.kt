@@ -33,6 +33,7 @@ data class AddInstanceUiState(
     val localNetworkUrlError: Boolean = false,
     val notificationsEnabled: Boolean = false,
     val enabledNotificationEvents: List<NotificationEventType> = NotificationEventType.defaultEnabled,
+    val notificationRelayId: String = "",
     val seerrAuthType: SeerrAuthType = SeerrAuthType.ApiKey,
     val sessionToken: String = "",
     val authenticatedUserDisplayName: String? = null,

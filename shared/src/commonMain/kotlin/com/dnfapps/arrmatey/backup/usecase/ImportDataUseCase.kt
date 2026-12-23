@@ -106,6 +106,7 @@ class ImportDataUseCase(
                         selected = shouldBeSelected,
                         notificationsEnabled = export.notificationsEnabled,
                         enabledNotificationEvents = export.enabledNotificationEvents,
+                        notificationRelayId = export.notificationRelayId,
                         headers = export.headers,
                         localNetworkEnabled = export.localNetworkEnabled,
                         localNetworkSsids = export.localNetworkSsids,

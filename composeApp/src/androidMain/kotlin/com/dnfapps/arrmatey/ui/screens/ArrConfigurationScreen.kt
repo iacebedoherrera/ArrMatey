@@ -118,6 +118,7 @@ fun ArrConfigurationScreen(
     onTestLocalConnection: () -> Unit,
     onToggleNotificationsEnabled: () -> Unit,
     onToggleNotificationEvent: (NotificationEventType) -> Unit,
+    onNotificationRelayIdChanged: (String) -> Unit = {},
     onSeerrAuthTypeChanged: (SeerrAuthType) -> Unit = {},
     onLoginLocal: ((String, String) -> Unit)? = null,
     onLoginPlex: ((String) -> Unit)? = null,
@@ -634,6 +635,14 @@ fun ArrConfigurationScreen(
                                     onCheckedChange = { onToggleNotificationEvent(eventType) },
                                 )
                             }
+                            AMOutlinedTextField(
+                                label = mokoString(MR.strings.notification_relay_instance_id),
+                                value = uiState.notificationRelayId,
+                                onValueChange = onNotificationRelayIdChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                description = mokoString(MR.strings.notification_relay_instance_id_description),
+                                singleLine = true,
+                            )
                         }
                     }
                     if (notificationPermissionDenied) {

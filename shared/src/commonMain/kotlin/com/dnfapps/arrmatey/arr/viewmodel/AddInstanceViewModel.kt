@@ -168,6 +168,16 @@ class AddInstanceViewModel(
         }
     }
 
+    fun setNotificationRelayId(value: String) {
+        _uiState.update {
+            it.copy(
+                notificationRelayId = value.filter { character ->
+                    character in 'A'..'Z' || character in 'a'..'z' || character in '0'..'9' || character == '.' || character == '_' || character == '-'
+                }.take(64),
+            )
+        }
+    }
+
     fun ensureInitialized(
         initialType: InstanceType,
         isTypeLocked: Boolean,
@@ -651,6 +661,7 @@ class AddInstanceViewModel(
                     localNetworkSsids = s.localNetworkSsids.filter { it.isNotBlank() },
                     notificationsEnabled = s.notificationsEnabled,
                     enabledNotificationEvents = s.enabledNotificationEvents,
+                    notificationRelayId = s.notificationRelayId.trim().takeIf(String::isNotEmpty),
                     seerrAuthType = s.seerrAuthType,
                     sessionToken = EncryptedString(s.sessionToken),
                     tlsTrustMode = s.tlsTrustMode,

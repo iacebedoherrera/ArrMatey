@@ -72,6 +72,7 @@ class EditInstanceViewModel(
                         localNetworkSsids = instance.localNetworkSsids,
                         notificationsEnabled = instance.notificationsEnabled,
                         enabledNotificationEvents = instance.enabledNotificationEvents,
+                        notificationRelayId = instance.notificationRelayId.orEmpty(),
                         seerrAuthType = instance.seerrAuthType,
                         sessionToken = instance.sessionToken.value,
                         authenticatedUserDisplayName = if (instance.sessionToken.value.isNotEmpty()) "Active Session" else null,
@@ -196,6 +197,16 @@ class EditInstanceViewModel(
             if (!enabledEvents.add(type)) enabledEvents.remove(type)
             state.copy(
                 enabledNotificationEvents = NotificationEventType.entries.filter { it in enabledEvents },
+            )
+        }
+    }
+
+    fun setNotificationRelayId(value: String) {
+        _uiState.update {
+            it.copy(
+                notificationRelayId = value.filter { character ->
+                    character in 'A'..'Z' || character in 'a'..'z' || character in '0'..'9' || character == '.' || character == '_' || character == '-'
+                }.take(64),
             )
         }
     }
@@ -629,6 +640,7 @@ class EditInstanceViewModel(
                     localNetworkSsids = s.localNetworkSsids.filter { it.isNotBlank() },
                     notificationsEnabled = s.notificationsEnabled,
                     enabledNotificationEvents = s.enabledNotificationEvents,
+                    notificationRelayId = s.notificationRelayId.trim().takeIf(String::isNotEmpty),
                     seerrAuthType = s.seerrAuthType,
                     sessionToken = EncryptedString(s.sessionToken),
                     tlsTrustMode = s.tlsTrustMode,

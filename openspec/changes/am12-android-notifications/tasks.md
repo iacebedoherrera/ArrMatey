@@ -9,16 +9,16 @@
 ## 2. Permiso, canales y presentación localizada
 
 - [ ] 2.1 Gestionar permiso concedido o denegado en la configuración; si se deniega, explicar el estado y ofrecer acceso a ajustes Android; verificar los dos resultados.
-- [ ] 2.2 Definir nombres de canal y textos de Grab, Descarga completada, Import, Mejora y Error en español y en el idioma base; verificar resolución de recursos y canal estable por instancia/categoría.
-- [ ] 2.3 Añadir en la interfaz una explicación localizada de Doze, ahorro de batería y detención forzada; verificar que indica que hace falta abrir de nuevo la aplicación tras forzar su detención.
+- [x] 2.2 Definir nombres de canal y textos de Grab, Descarga completada, Import, Mejora y Error en español y en el idioma base; verificar resolución de recursos y canal estable por instancia/categoría.
+- [x] 2.3 Añadir en la interfaz una explicación localizada de Doze, ahorro de batería y detención forzada; verificar que indica que hace falta abrir de nuevo la aplicación tras forzar su detención.
 
-## 3. Receptor remoto y entrega idempotente (bloqueado por AM-11)
+## 3. Receptor ntfy y entrega idempotente
 
-- [ ] 3.1 Integrar el receptor Android según el transporte, autenticación y sobre de evento confirmados en AR-11; verificar con un evento válido del relay de prueba.
-- [ ] 3.2 Aplicar preferencias por instancia y categoría antes de publicar Grab, Import y Error; verificar también que un evento deshabilitado no notifica.
-- [ ] 3.3 Persistir identidad `(instanceId, eventId)` y reanudar entregas nuevas tras reconexión sin repetir avisos; verificar reenvío duplicado y entrega pendiente con el transporte de AR-11.
+- [x] 3.1 Integrar el receptor Android con sondeos ntfy autenticados, token cifrado, cursor y sobre estable del relay; verificar mensajes válidos e inválidos y la publicación de metadatos del relay.
+- [x] 3.2 Aplicar preferencias por instancia y categoría antes de publicar Grab, Import y Error; verificar también que un evento deshabilitado no notifica.
+- [ ] 3.3 Persistir identidad `(source, instanceId, eventId)` y reanudar entregas nuevas tras reconexión sin repetir avisos; verificar reenvío duplicado y entrega pendiente con el formato ntfy de AR-11.
 
 ## 4. Validación y evidencia
 
-- [ ] 4.1 Ejecutar los checks Android afectados, generar un APK Debug instalable y registrar comandos y resultados; verificar que el build termina correctamente.
+- [x] 4.1 Ejecutar los checks Android afectados, generar un APK Debug instalable y registrar comandos y resultados; verificar que el build termina correctamente.
 - [ ] 4.2 Validar en un Android real los permisos, Grab/Import/Error, canales, reintento tras reconectar y detención forzada; adjuntar evidencia y registrar las limitaciones observadas.

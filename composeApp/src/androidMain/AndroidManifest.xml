@@ -17,6 +17,8 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:name=".ArrMateyApplication"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="${appLabel}"
@@ -48,6 +50,12 @@
                 <data android:pathPrefix="/movie/" />
                 <data android:pathPrefix="/tv/" />
                 <data android:pathPrefix="/person/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="arrmatey" android:host="notification" />
             </intent-filter>
         </activity>
 

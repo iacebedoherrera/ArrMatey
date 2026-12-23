@@ -44,7 +44,11 @@ La aplicación SHALL crear canales Android estables por instancia y categoría, 
 - **THEN** el aviso usa un texto localizado genérico sin fallar ni mostrar valores internos del transporte
 
 ### Requirement: Recepción validada de eventos remotos
-El receptor SHALL aceptar solo eventos del transporte configurado cuyo identificador, instancia y categoría sean válidos. SHALL ignorar eventos inválidos, desconocidos o dirigidos a una instancia no configurada.
+El receptor SHALL aceptar solo mensajes del ntfy configurado mediante TLS (salvo loopback) y credenciales de solo lectura. El sobre SHALL contener un identificador de evento estable, fuente, ID de instancia remota y tipo admitido. SHALL ignorar eventos inválidos, desconocidos o dirigidos a una instancia no configurada. La credencial SHALL guardarse cifrada mediante Android Keystore.
+
+#### Scenario: Configuración del tópico privado
+- **WHEN** la persona guarda URL, tópico y token de lectura válidos
+- **THEN** ArrMatey inicia una sincronización y programa sondeos de ntfy con el intervalo periódico mínimo permitido por WorkManager
 
 #### Scenario: Evento válido
 - **WHEN** el transporte entrega un evento válido para una instancia configurada
@@ -54,8 +58,12 @@ El receptor SHALL aceptar solo eventos del transporte configurado cuyo identific
 - **WHEN** la carga no contiene los campos requeridos o declara un tipo no admitido
 - **THEN** la aplicación no publica una notificación y no expone la carga ni credenciales en registros visibles
 
+#### Scenario: ID de instancia remoto
+- **WHEN** un mensaje de ntfy incluye un ID remoto asociado a una instancia ArrMatey
+- **THEN** la aplicación aplica solo las preferencias de esa instancia y su fuente correspondiente
+
 ### Requirement: Reconexión sin avisos duplicados
-La aplicación SHALL identificar de forma duradera cada evento por instancia e identificador estable, para que un reenvío tras reconectar no produzca un segundo aviso visible.
+La aplicación SHALL identificar de forma duradera cada evento por fuente, instancia remota e identificador estable del relay, para que un reenvío tras reconectar no produzca un segundo aviso visible. SHALL consultar los mensajes ntfy retenidos desde el cursor duradero anterior y SHALL evitar sondeos más frecuentes que los 15 minutos mínimos de WorkManager.
 
 #### Scenario: Evento reenviado al reconectar
 - **WHEN** el transporte vuelve a entregar un evento ya procesado después de una desconexión
@@ -64,6 +72,10 @@ La aplicación SHALL identificar de forma duradera cada evento por instancia e i
 #### Scenario: Evento pendiente recibido tras reconectar
 - **WHEN** un evento nuevo y aún vigente llega después de recuperar la conexión
 - **THEN** la aplicación lo procesa una sola vez de acuerdo con sus preferencias actuales
+
+#### Scenario: Detención forzada y reanudación
+- **WHEN** la persona vuelve a abrir ArrMatey tras forzar su detención
+- **THEN** la aplicación vuelve a programar la sincronización y procesa los mensajes ntfy aún retenidos sin duplicar los ya procesados
 
 ### Requirement: Límites de entrega Android
 La aplicación SHALL explicar que Doze, el ahorro de batería, la conectividad y la detención forzada pueden retrasar o impedir avisos. SHALL indicar que Android no permite a la aplicación reanudarse por su cuenta tras una detención forzada; la persona debe abrirla de nuevo.

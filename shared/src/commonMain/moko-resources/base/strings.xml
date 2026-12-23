@@ -925,6 +925,19 @@
     <string name="enable_notifications_description">Receive notifications for new releases</string>
     <string name="notification_event_preferences">Event notifications</string>
     <string name="notification_event_preferences_description">Choose which events can notify you for this instance</string>
+    <string name="notification_relay_instance_id">Relay instance ID</string>
+    <string name="notification_relay_instance_id_description">Optional. It must match this instance ID in WEBHOOK_INSTANCES. When blank, the local ID or the only configured instance of this service is used.</string>
+    <string name="notification_transport_title">ntfy notification connection</string>
+    <string name="notification_transport_description">Configure the private server and topic where webhookRelay publishes Radarr and Sonarr events.</string>
+    <string name="notification_transport_server">ntfy server</string>
+    <string name="notification_transport_topic">Topic</string>
+    <string name="notification_transport_read_token">Read token</string>
+    <string name="notification_transport_security_note">Use HTTPS and an ntfy token with read-only access. The token is encrypted on this device and is not included in backups. The phone must be able to reach the server, for example through Tailscale.</string>
+    <string name="notification_transport_save">Save connection</string>
+    <string name="notification_transport_saved">Connection saved. Sync is scheduled.</string>
+    <string name="notification_transport_invalid">Could not save. Check the HTTPS server, topic, and token.</string>
+    <string name="notification_transport_remove">Remove connection</string>
+    <string name="notification_transport_removed">The ntfy connection was removed.</string>
     <string name="notification_event_grab">Grab</string>
     <string name="notification_event_download_completed">Download completed</string>
     <string name="notification_event_import">Import</string>
@@ -945,7 +958,7 @@
     <string name="notification_event_generic_body">%1$s reported an event: %2$s.</string>
     <string name="notification_permission_denied">Android has blocked notifications for ArrMatey. Enable them in system settings to receive event alerts.</string>
     <string name="notification_open_system_settings">Open notification settings</string>
-    <string name="notification_android_limits">Android may delay alerts to save battery. If you force stop ArrMatey, alerts will not resume until you open the app again.</string>
+    <string name="notification_android_limits">ArrMatey checks ntfy at least every 15 minutes; Doze and battery saving may delay sync. The private server must be reachable over LAN or Tailscale. Alert recovery depends on the ntfy server retention period (72 hours in the AR-11 deployment; 12 hours in ntfy's default config). After a force stop, sync cannot resume until you open the app again.</string>
 
     <!-- View Customization -->
     <string name="view_customization">View Customization</string>
