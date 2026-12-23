@@ -1,0 +1,98 @@
+name: ${COMPOSE_PROJECT_NAME:-arrmatey-ntfy-integration}
+
+services:
+  ntfy:
+    image: ${NTFY_IMAGE:-binwiederhier/ntfy:v2.38.4}
+    command: ["serve"]
+    init: true
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Madrid}
+      NTFY_BASE_URL: ${NTFY_PUBLIC_URL:-https://localhost:18443}
+      NTFY_LISTEN_HTTP: ":80"
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_CACHE_DURATION: ${NTFY_CACHE_DURATION:-72h}
+      NTFY_AUTH_FILE: /var/lib/ntfy/auth.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_AUTH_USERS: ${NTFY_AUTH_USERS:?Set hashed ntfy users in webhookRelay/deploy/.env}
+      NTFY_AUTH_ACCESS: ${NTFY_AUTH_ACCESS:?Set per-topic ACLs in webhookRelay/deploy/.env}
+      NTFY_AUTH_TOKENS: ${NTFY_AUTH_TOKENS:?Set ntfy access tokens in webhookRelay/deploy/.env}
+    volumes:
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-auth:/var/lib/ntfy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q --tries=1 http://localhost:80/v1/health -O - | grep -q '"healthy":[[:space:]]*true'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - integration
+
+  webhook-relay:
+    build:
+      context: ../..
+      dockerfile: webhookRelay/Dockerfile
+    depends_on:
+      ntfy:
+        condition: service_healthy
+    network_mode: service:ntfy
+    restart: unless-stopped
+    environment:
+      WEBHOOK_INSTANCES: ${WEBHOOK_INSTANCES:-radarr:main}
+      WEBHOOK_RADARR_MAIN_USERNAME: ${WEBHOOK_RADARR_MAIN_USERNAME:?Set test-only Radarr webhook credentials}
+      WEBHOOK_RADARR_MAIN_PASSWORD: ${WEBHOOK_RADARR_MAIN_PASSWORD:?Set test-only Radarr webhook credentials}
+      WEBHOOK_DATABASE_PATH: /var/lib/arrmatey/webhook-events.sqlite
+      WEBHOOK_BIND_HOST: 0.0.0.0
+      WEBHOOK_PORT: "8080"
+      WEBHOOK_EVENT_RETENTION_DAYS: ${WEBHOOK_EVENT_RETENTION_DAYS:-30}
+      NTFY_BASE_URL: http://127.0.0.1
+      NTFY_TOPIC: ${NTFY_TOPIC:?Set one private topic per user}
+      NTFY_TOKEN: ${NTFY_RELAY_TOKEN:?Set the write-only relay token}
+    volumes:
+      - relay-data:/var/lib/arrmatey
+    healthcheck:
+      test:
+        - CMD
+        - java
+        - -cp
+        - /opt/webhookRelay/lib/*
+        - com.dnfapps.arrmatey.webhookrelay.RelayHealthcheck
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2.11.9-alpine}
+    depends_on:
+      ntfy:
+        condition: service_healthy
+      webhook-relay:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HTTPS_HOST_PORT:-18443}:443"
+      - "127.0.0.1:${TAILSCALE_PROXY_PORT:-18080}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - integration
+      - edge
+
+networks:
+  integration:
+    internal: true
+  edge:
+    driver: bridge
+
+volumes:
+  ntfy-cache:
+  ntfy-auth:
+  relay-data:
+  caddy-data:
+  caddy-config:

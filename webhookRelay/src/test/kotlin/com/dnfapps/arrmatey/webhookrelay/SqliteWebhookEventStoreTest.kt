@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SqliteWebhookEventStoreTest {
@@ -75,11 +76,40 @@ class SqliteWebhookEventStoreTest {
         }
     }
 
-    private fun fixtureEvent(): NormalizedWebhookEvent = (
+    @Test
+    fun `retention deletes only delivered events older than cutoff`() {
+        val store = SqliteWebhookEventStore.inMemory()
+        val now = Instant.parse("2026-12-21T13:00:00Z")
+        val cutoff = now.minusSeconds(30 * 24 * 60 * 60L)
+        val expired = fixtureEvent("expired-download-id")
+        val retained = fixtureEvent("retained-download-id")
+        val pending = fixtureEvent("pending-download-id")
+        val failed = fixtureEvent("failed-download-id")
+
+        try {
+            store.insertIfAbsent(expired, now.minusSeconds(31 * 24 * 60 * 60L))
+            store.markDelivered(expired.eventId, cutoff.minusSeconds(1))
+            store.insertIfAbsent(retained, now.minusSeconds(31 * 24 * 60 * 60L))
+            store.markDelivered(retained.eventId, cutoff.plusSeconds(1))
+            store.insertIfAbsent(pending, now.minusSeconds(31 * 24 * 60 * 60L))
+            store.insertIfAbsent(failed, now.minusSeconds(31 * 24 * 60 * 60L))
+            store.markFailed(failed.eventId, now, maxAttempts = 1)
+
+            assertEquals(1, store.deleteDeliveredBefore(cutoff))
+            assertNull(store.get(expired.eventId))
+            assertEquals(DeliveryState.DELIVERED, store.get(retained.eventId)?.deliveryState)
+            assertEquals(DeliveryState.PENDING, store.get(pending.eventId)?.deliveryState)
+            assertEquals(DeliveryState.FAILED_FINAL, store.get(failed.eventId)?.deliveryState)
+        } finally {
+            store.close()
+        }
+    }
+
+    private fun fixtureEvent(downloadId: String = "secret-download-id"): NormalizedWebhookEvent = (
         WebhookPayloadNormalizer().normalize(
             WebhookSource.RADARR,
             "main",
-            """{"eventType":"Grab","applicationVersion":"7.0.3.10918","date":"2026-12-21T13:00:00Z","downloadId":"secret-download-id","movie":{"id":12,"title":"Arrival"}}""",
+            """{"eventType":"Grab","applicationVersion":"7.0.3.10918","date":"2026-12-21T13:00:00Z","downloadId":"$downloadId","movie":{"id":12,"title":"Arrival"}}""",
             null,
         ) as NormalizationResult.Event
         ).value

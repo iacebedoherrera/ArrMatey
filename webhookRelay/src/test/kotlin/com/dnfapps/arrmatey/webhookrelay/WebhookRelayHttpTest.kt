@@ -199,6 +199,7 @@ class WebhookRelayHttpTest {
         databasePath = ":memory:",
         bindHost = "127.0.0.1",
         port = 0,
+        eventRetentionDays = 30,
     )
 
     private fun fixture(path: String): String = javaClass.classLoader.getResourceAsStream("fixtures/$path")?.bufferedReader()?.use { it.readText() }

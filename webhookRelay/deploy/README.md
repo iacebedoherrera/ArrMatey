@@ -1,0 +1,75 @@
+# Entorno privado de ntfy y webhookRelay
+
+Esta pila local sirve para demostrar el flujo Radarr → `webhookRelay` → ntfy. No configura Proxmox, servicios *arr, Tailscale, DNS, firewall ni certificados del homelab. Solo publica puertos del host en loopback y no usa Tailscale Funnel.
+
+## Preparar secretos de prueba
+
+1. Copia `.env.example` a `.env` y sustituye los valores `REPLACE_*` por credenciales de prueba. `.env` y los datos de ejecución están ignorados por Git.
+2. Genera dos hashes de contraseña para ntfy con la versión fijada:
+
+   ```bash
+   docker run --rm -it binwiederhier/ntfy:v2.38.4 user hash
+   ```
+
+3. Genera dos tokens con el CLI fijado y reemplaza los valores de `NTFY_RELAY_TOKEN`, `NTFY_SUBSCRIBER_TOKEN` y `NTFY_AUTH_TOKENS`:
+
+   ```bash
+   docker run --rm binwiederhier/ntfy:v2.38.4 token generate
+   ```
+
+   Cada token generado comienza por `tk_` y tiene 32 caracteres en total. Mantén entre comillas simples `NTFY_AUTH_USERS` en `.env`; así se preservan los `$` del hash bcrypt.
+4. Mantén `NTFY_AUTH_DEFAULT_ACCESS=deny-all` (lo define Compose), `NTFY_AUTH_ACCESS` y `NTFY_AUTH_TOKENS` con el patrón del ejemplo. El usuario `webhook-relay` solo puede escribir en `arrmatey-ivan`; `ivan` solo puede leer su tópico. Los tokens ntfy heredan todos los permisos de su usuario, por lo que el relay no debe usar una cuenta administradora.
+5. Cambia `NTFY_TOPIC` y los usuarios ACL para el destinatario de prueba. La configuración actual de `webhookRelay` publica a un tópico por instancia de despliegue; para otro usuario crea otro proyecto Compose y otro tópico.
+
+No pongas contraseñas, hashes ni tokens reales en este archivo versionado ni en fixtures. Usa exclusivamente credenciales aisladas de prueba.
+
+## Arrancar y probar
+
+Desde la raíz del repositorio:
+
+```bash
+bash webhookRelay/deploy/scripts/smoke-test.sh
+```
+
+El script construye la imagen JVM, inicia los servicios, confía solo para la prueba en la CA local de Caddy y comprueba:
+
+- `GET /health/live` del receptor y `/v1/health` de ntfy por HTTPS;
+- rechazo `401` de un webhook sin credenciales;
+- aceptación `202` de un fixture Radarr autenticado;
+- rechazo de lectura anónima del tópico y disponibilidad del evento para el token lector.
+
+El smoke test usa un `downloadId` único para que las ejecuciones repetidas no confundan deduplicación con fallo. Solo usa el fixture de este repositorio y el ntfy local.
+
+En GitHub Actions, `create-ci-env.sh` genera credenciales aleatorias de un solo uso y ejecuta el mismo smoke test sin secretos almacenados en el repositorio.
+
+## Acceso privado y TLS
+
+Compose limita los dos puertos a `127.0.0.1`: `18443` ofrece TLS con una CA local para el smoke test, y `18080` expone el proxy HTTP solo en loopback para que Tailscale Serve pueda terminar TLS. ntfy y el relay solo usan la red interna `integration`; Caddy conecta esa red con `edge`, una bridge privada de Compose para publicar sus dos puertos locales. ntfy y el relay no publican puertos propios.
+
+Cuando el operador decida integrar este entorno en un tailnet existente, puede revisar primero `tailscale serve status` y configurar manualmente `tailscale serve 18080` en el host Docker. Serve ofrece HTTPS solo dentro del tailnet; no ejecutes `tailscale funnel`. Esta tarea no aplica esa configuración ni enlaza Radarr/Sonarr reales. El acceso seguirá sujeto a las ACL del tailnet y a la autenticación Basic de `webhookRelay` o la ACL de ntfy.
+
+## Salud, caché y retención
+
+Compose informa ntfy y el relay como saludables mediante `GET /v1/health` y `/health/live`. Para comprobarlo manualmente después de ejecutar el smoke test:
+
+```bash
+docker compose --project-directory webhookRelay/deploy \
+  --env-file webhookRelay/deploy/.env \
+  --file webhookRelay/deploy/compose.yaml ps
+curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443/health/live
+curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443/v1/health
+```
+
+ntfy guarda mensajes en SQLite durante 72 horas por defecto (`NTFY_CACHE_DURATION`). El relay purga cada hora eventos `DELIVERED` con más de 30 días (`WEBHOOK_EVENT_RETENTION_DAYS`); mantiene pendientes y fallidos para reintento o diagnóstico.
+
+## Rollback
+
+Antes de cambiar tags o código, detén la pila y guarda una copia de los volúmenes persistentes y de `.env`. Para detenerla:
+
+```bash
+docker compose --project-directory webhookRelay/deploy \
+  --env-file webhookRelay/deploy/.env \
+  --file webhookRelay/deploy/compose.yaml down
+```
+
+`down` conserva los volúmenes; no añadas `-v`. Restaura la revisión del relay y el tag de ntfy que se probaron antes, y vuelve a arrancar con `bash webhookRelay/deploy/scripts/smoke-test.sh`. Si la versión ntfy modificó el esquema de sus datos, restaura primero la copia de los volúmenes previa a la actualización.

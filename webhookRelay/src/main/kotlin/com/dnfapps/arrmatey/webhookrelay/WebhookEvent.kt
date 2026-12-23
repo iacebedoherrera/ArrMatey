@@ -35,6 +35,7 @@ data class RelayConfig(
     val databasePath: String,
     val bindHost: String,
     val port: Int,
+    val eventRetentionDays: Int,
 ) {
     companion object {
         fun fromEnvironment(environment: Map<String, String> = System.getenv()): RelayConfig {
@@ -67,12 +68,18 @@ data class RelayConfig(
             val port = portValue?.toIntOrNull() ?: if (portValue == null) 8080 else error("WEBHOOK_PORT must be an integer")
             require(port in 1..65535) { "WEBHOOK_PORT must be between 1 and 65535" }
 
+            val retentionValue = environment["WEBHOOK_EVENT_RETENTION_DAYS"]?.takeIf(String::isNotBlank)
+            val eventRetentionDays = retentionValue?.toIntOrNull()
+                ?: if (retentionValue == null) 30 else error("WEBHOOK_EVENT_RETENTION_DAYS must be an integer")
+            require(eventRetentionDays in 1..3650) { "WEBHOOK_EVENT_RETENTION_DAYS must be between 1 and 3650" }
+
             return RelayConfig(
                 instances = instances,
                 databasePath = environment["WEBHOOK_DATABASE_PATH"]?.takeIf(String::isNotBlank)
                     ?: "data/webhook-events.sqlite",
                 bindHost = environment["WEBHOOK_BIND_HOST"]?.takeIf(String::isNotBlank) ?: "127.0.0.1",
                 port = port,
+                eventRetentionDays = eventRetentionDays,
             )
         }
     }

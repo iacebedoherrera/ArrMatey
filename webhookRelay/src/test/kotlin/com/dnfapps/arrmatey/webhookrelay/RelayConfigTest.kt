@@ -17,12 +17,14 @@ class RelayConfigTest {
                 "WEBHOOK_DATABASE_PATH" to "/var/lib/arrmatey/events.sqlite",
                 "WEBHOOK_BIND_HOST" to "0.0.0.0",
                 "WEBHOOK_PORT" to "9090",
+                "WEBHOOK_EVENT_RETENTION_DAYS" to "45",
             ),
         )
 
         assertEquals("/var/lib/arrmatey/events.sqlite", config.databasePath)
         assertEquals("0.0.0.0", config.bindHost)
         assertEquals(9090, config.port)
+        assertEquals(45, config.eventRetentionDays)
         assertEquals("radarr-password", config.instances[WebhookSource.RADARR to "main"]?.password)
         assertEquals("sonarr-password", config.instances[WebhookSource.SONARR to "archive-1"]?.password)
     }
@@ -38,5 +40,18 @@ class RelayConfigTest {
 
         assertFails { RelayConfig.fromEnvironment(environment) }
         assertFails { RelayConfig.fromEnvironment(environment + ("WEBHOOK_PORT" to "not-a-port")) }
+    }
+
+    @Test
+    fun `event retention defaults to thirty days and rejects invalid values`() {
+        val environment = mapOf(
+            "WEBHOOK_INSTANCES" to "radarr:main",
+            "WEBHOOK_RADARR_MAIN_USERNAME" to "radarr-user",
+            "WEBHOOK_RADARR_MAIN_PASSWORD" to "radarr-password",
+        )
+
+        assertEquals(30, RelayConfig.fromEnvironment(environment).eventRetentionDays)
+        assertFails { RelayConfig.fromEnvironment(environment + ("WEBHOOK_EVENT_RETENTION_DAYS" to "0")) }
+        assertFails { RelayConfig.fromEnvironment(environment + ("WEBHOOK_EVENT_RETENTION_DAYS" to "not-a-number")) }
     }
 }
