@@ -41,7 +41,7 @@ mkdir -p "$runtime_dir"
 
 ready=false
 for _ in $(seq 1 45); do
-	if curl --insecure --silent --show-error --fail "$base_url/health/live" >/dev/null; then
+	if curl --ipv4 --insecure --silent --show-error --fail "$base_url/health/live" >/dev/null; then
 		ready=true
 		break
 	fi
@@ -49,12 +49,14 @@ for _ in $(seq 1 45); do
 done
 if [[ "$ready" != true ]]; then
 	echo "The TLS endpoint did not become ready." >&2
+	"${compose[@]}" ps --all >&2
+	"${compose[@]}" logs --no-color --tail=80 caddy ntfy webhook-relay >&2 || true
 	exit 1
 fi
 
 "${compose[@]}" cp caddy:/data/caddy/pki/authorities/local/root.crt "$ca_file"
-curl --silent --show-error --fail --cacert "$ca_file" "$base_url/health/live" | grep -qx ok
-curl --silent --show-error --fail --cacert "$ca_file" "$base_url/v1/health" | grep -q '"healthy"'
+curl --ipv4 --silent --show-error --fail --cacert "$ca_file" "$base_url/health/live" | grep -qx ok
+curl --ipv4 --silent --show-error --fail --cacert "$ca_file" "$base_url/v1/health" | grep -q '"healthy"'
 
 run_id="$(date +%s%N)"
 payload_file="$(mktemp)"
@@ -62,7 +64,7 @@ response_file="$(mktemp)"
 trap 'rm -f "$payload_file" "$response_file"' EXIT
 sed "s/radarr-hash-001/smoke-$run_id/" "$fixture" >"$payload_file"
 
-unauthorized_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+unauthorized_status=$(curl --ipv4 --silent --show-error --output /dev/null --write-out '%{http_code}' \
 	--cacert "$ca_file" \
 	--header 'Content-Type: application/json' \
 	--data-binary "@$payload_file" \
@@ -72,7 +74,7 @@ if [[ "$unauthorized_status" != 401 ]]; then
 	exit 1
 fi
 
-incorrect_credentials_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+incorrect_credentials_status=$(curl --ipv4 --silent --show-error --output /dev/null --write-out '%{http_code}' \
 	--cacert "$ca_file" \
 	--user "$WEBHOOK_RADARR_MAIN_USERNAME:incorrect-test-password" \
 	--header 'Content-Type: application/json' \
@@ -83,7 +85,7 @@ if [[ "$incorrect_credentials_status" != 401 ]]; then
 	exit 1
 fi
 
-accepted_status=$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+accepted_status=$(curl --ipv4 --silent --show-error --output "$response_file" --write-out '%{http_code}' \
 	--cacert "$ca_file" \
 	--user "$WEBHOOK_RADARR_MAIN_USERNAME:$WEBHOOK_RADARR_MAIN_PASSWORD" \
 	--header 'Content-Type: application/json' \
@@ -94,7 +96,7 @@ if [[ "$accepted_status" != 202 ]]; then
 	exit 1
 fi
 
-anonymous_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+anonymous_status=$(curl --ipv4 --silent --show-error --output /dev/null --write-out '%{http_code}' \
 	--cacert "$ca_file" \
 	"$base_url/$NTFY_TOPIC/json?poll=1")
 if [[ "$anonymous_status" != 401 && "$anonymous_status" != 403 ]]; then
@@ -102,7 +104,7 @@ if [[ "$anonymous_status" != 401 && "$anonymous_status" != 403 ]]; then
 	exit 1
 fi
 
-anonymous_publish_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+anonymous_publish_status=$(curl --ipv4 --silent --show-error --output /dev/null --write-out '%{http_code}' \
 	--cacert "$ca_file" \
 	--header 'Content-Type: text/plain' \
 	--data 'unauthorized test message' \
@@ -114,7 +116,7 @@ fi
 
 delivered=false
 for _ in $(seq 1 20); do
-	messages=$(curl --silent --show-error --fail --cacert "$ca_file" \
+	messages=$(curl --ipv4 --silent --show-error --fail --cacert "$ca_file" \
 		--header "Authorization: Bearer $NTFY_SUBSCRIBER_TOKEN" \
 		"$base_url/$NTFY_TOPIC/json?poll=1")
 	if [[ "$messages" == *Arrival* ]]; then
