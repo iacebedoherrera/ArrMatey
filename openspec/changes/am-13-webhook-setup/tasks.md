@@ -22,7 +22,7 @@
 ## 4. Validar y registrar
 
 - [ ] 4.1 Ejecutar los checks del workflow Android aplicables.
-- [ ] 4.2 Revisar el diff, marcar únicamente tareas demostradas y registrar resultados/limitaciones en AR-13.
+- [x] 4.2 Revisar el diff y registrar resultados/limitaciones en AR-13; los criterios de aceptación siguen pendientes de demostración por CI.
 
 ## Resultados de validación
 
@@ -32,3 +32,4 @@
 - `./gradlew :shared:testAndroidHostTest :composeApp:compileDebugKotlinAndroid`: no ejecutado; Gradle termina antes de configurar porque `JAVA_HOME` no está definido y no hay `java` en `PATH`.
 - La CLI OpenSpec no está instalada en este entorno; el cambio se redactó con la estructura `spec-driven` del repositorio, pero no se pudo validar con la CLI.
 - Las pruebas de manager y rutas HTTP están añadidas, pero no se consideran demostradas hasta que puedan ejecutarse en un entorno con JDK 21 y Android SDK.
+- La decisión técnica, el commit y la PR se registraron en el comentario 10016 de AR-13; el issue sigue «En curso» y la validación de CI está pendiente.
