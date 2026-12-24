@@ -6,7 +6,6 @@ import com.dnfapps.arrmatey.database.migrations.migrations
 import io.mockk.every
 import io.mockk.mockk
 import java.sql.DriverManager
-import java.sql.Connection as JdbcConnection
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -14,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import java.sql.Connection as JdbcConnection
 
 class NotificationHistoryMigrationTest {
     @Test
@@ -121,12 +121,11 @@ class NotificationHistoryMigrationTest {
         }
     }
 
-    private fun JdbcConnection.queryStrings(sql: String, column: String): List<String> =
-        createStatement().use { statement ->
-            statement.executeQuery(sql).use { resultSet ->
-                buildList {
-                    while (resultSet.next()) add(resultSet.getString(column))
-                }
+    private fun JdbcConnection.queryStrings(sql: String, column: String): List<String> = createStatement().use { statement ->
+        statement.executeQuery(sql).use { resultSet ->
+            buildList {
+                while (resultSet.next()) add(resultSet.getString(column))
             }
         }
+    }
 }
