@@ -50,6 +50,26 @@ class SqliteFcmInstallationStoreTest {
     }
 
     @Test
+    fun `FCM invalidation clears only the token that received an unregistered response`() {
+        val store = SqliteFcmInstallationStore.inMemory(encryptionKey)
+        try {
+            store.enroll(firstId, firstCredential, "initial-installation-token", now)
+            val staleTarget = store.activeInstallations().single()
+            store.rotate(firstId, firstCredential, "replacement-installation-token", now.plusSeconds(5))
+
+            assertFalse(store.invalidateToken(firstId, staleTarget.tokenForSend(), now.plusSeconds(10)))
+            assertEquals("replacement-installation-token", store.activeInstallations().single().tokenForSend())
+            assertEquals(true, store.invalidateToken(firstId, "replacement-installation-token", now.plusSeconds(15)))
+            assertEquals(emptyList(), store.activeInstallations())
+
+            assertEquals(true, store.rotate(firstId, firstCredential, "refreshed-installation-token", now.plusSeconds(20)))
+            assertEquals("refreshed-installation-token", store.activeInstallations().single().tokenForSend())
+        } finally {
+            store.close()
+        }
+    }
+
+    @Test
     fun `persisted tokens are encrypted and can be reopened with the external key`() {
         val databasePath = Files.createTempFile("arrmatey-fcm-installations", ".sqlite")
         val token = "sensitive-fcm-token-sentinel-1234567890"

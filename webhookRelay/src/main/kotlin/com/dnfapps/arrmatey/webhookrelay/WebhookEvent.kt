@@ -14,6 +14,11 @@ enum class WebhookSource(val pathSegment: String, val supportedMajor: Int) {
     }
 }
 
+enum class RelayNotificationTransport {
+    NTFY,
+    FCM,
+}
+
 enum class NormalizedEventType {
     GRABBED,
     DOWNLOAD_COMPLETED,
@@ -41,6 +46,8 @@ data class RelayConfig(
     val port: Int,
     val eventRetentionDays: Int,
     val fcmInstallation: FcmInstallationConfig? = null,
+    val fcmService: FcmServiceConfig? = null,
+    val notificationTransport: RelayNotificationTransport = RelayNotificationTransport.NTFY,
 ) {
     companion object {
         fun fromEnvironment(environment: Map<String, String> = System.getenv()): RelayConfig {
@@ -89,6 +96,29 @@ data class RelayConfig(
                 FcmInstallationConfig.fromEnvironmentValues(enrollmentKey, encryptionKeyValue)
             }
 
+            val fcmProjectId = environment["FCM_PROJECT_ID"]?.takeIf(String::isNotBlank)
+            val credentialsPath = environment["GOOGLE_APPLICATION_CREDENTIALS"]?.takeIf(String::isNotBlank)
+            require((fcmProjectId == null) == (credentialsPath == null)) {
+                "FCM_PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS must be configured together"
+            }
+            val fcmService = if (fcmProjectId == null || credentialsPath == null) {
+                null
+            } else {
+                FcmServiceConfig(fcmProjectId, java.nio.file.Path.of(credentialsPath))
+            }
+
+            val notificationTransport = when (environment["NOTIFICATION_TRANSPORT"]?.trim()?.lowercase() ?: "ntfy") {
+                "ntfy" -> RelayNotificationTransport.NTFY
+                "fcm" -> RelayNotificationTransport.FCM
+                else -> error("NOTIFICATION_TRANSPORT must be ntfy or fcm")
+            }
+            if (notificationTransport == RelayNotificationTransport.FCM) {
+                require(fcmService != null) { "FCM_PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS are required for FCM delivery" }
+                require(fcmInstallation != null) {
+                    "$FCM_ENROLLMENT_KEY_ENV and $FCM_ENCRYPTION_KEY_ENV are required for FCM delivery"
+                }
+            }
+
             return RelayConfig(
                 instances = instances,
                 databasePath = environment["WEBHOOK_DATABASE_PATH"]?.takeIf(String::isNotBlank)
@@ -97,6 +127,8 @@ data class RelayConfig(
                 port = port,
                 eventRetentionDays = eventRetentionDays,
                 fcmInstallation = fcmInstallation,
+                fcmService = fcmService,
+                notificationTransport = notificationTransport,
             )
         }
 

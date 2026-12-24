@@ -54,7 +54,6 @@ class NtfyNotificationConfigStore(context: Context) {
             editor
                 .putLong(KEY_INITIAL_SINCE, System.currentTimeMillis() / 1000L)
                 .remove(KEY_CURSOR)
-                .remove(KEY_EVENT_LEDGER)
         }
         check(editor.commit()) { "Could not save ntfy settings" }
     }
@@ -73,51 +72,6 @@ class NtfyNotificationConfigStore(context: Context) {
 
     fun saveCursor(messageId: String) {
         check(preferences.edit().putString(KEY_CURSOR, messageId).commit()) { "Could not save ntfy cursor" }
-    }
-
-    fun hasCompletedEvent(eventKey: String): Boolean = ledger()[eventKey]?.first == "completed"
-
-    fun markEventPending(eventKey: String) {
-        updateLedger(eventKey, "pending")
-    }
-
-    fun markEventCompleted(eventKey: String) {
-        updateLedger(eventKey, "completed")
-    }
-
-    fun isEventPending(eventKey: String): Boolean = ledger()[eventKey]?.first == "pending"
-
-    private fun updateLedger(
-        eventKey: String,
-        status: String,
-    ) {
-        val values = ledger().toMutableMap()
-        values[eventKey] = status to (System.currentTimeMillis() / 1000L)
-        val retained = values.entries
-            .sortedByDescending { it.value.second }
-            .take(MAX_LEDGER_ENTRIES)
-            .associate { it.key to it.value }
-        preferences.edit()
-            .putStringSet(KEY_EVENT_LEDGER, retained.mapTo(mutableSetOf()) { (key, value) -> "$key|${value.first}|${value.second}" })
-            .commit()
-            .also { check(it) { "Could not save notification event state" } }
-    }
-
-    private fun ledger(): Map<String, Pair<String, Long>> {
-        val cutoff = System.currentTimeMillis() / 1000L - EVENT_RETENTION_SECONDS
-        val records = preferences.getStringSet(KEY_EVENT_LEDGER, emptySet()).orEmpty()
-        val parsed = records.mapNotNull { record ->
-            val lastSeparator = record.lastIndexOf('|')
-            val statusSeparator = record.lastIndexOf('|', lastSeparator - 1)
-            if (lastSeparator < 0 || statusSeparator < 0) return@mapNotNull null
-            val timestamp = record.substring(lastSeparator + 1).toLongOrNull() ?: return@mapNotNull null
-            if (timestamp < cutoff) return@mapNotNull null
-            val key = record.substring(0, statusSeparator)
-            val status = record.substring(statusSeparator + 1, lastSeparator)
-            if (key.isBlank() || status !in setOf("pending", "completed")) return@mapNotNull null
-            key to (status to timestamp)
-        }
-        return parsed.toMap()
     }
 
     private fun normalizeBaseUrl(value: String): String {
@@ -174,14 +128,11 @@ class NtfyNotificationConfigStore(context: Context) {
         const val KEY_TOKEN = "encrypted_read_token"
         const val KEY_CURSOR = "last_ntfy_message_id"
         const val KEY_INITIAL_SINCE = "initial_since_epoch_seconds"
-        const val KEY_EVENT_LEDGER = "event_ledger"
         const val ANDROID_KEY_STORE = "AndroidKeyStore"
         const val KEY_ALIAS = "ArrMateyNtfyReadToken"
         const val CIPHER_TRANSFORMATION = "AES/GCM/NoPadding"
         const val GCM_IV_LENGTH = 12
         const val GCM_TAG_LENGTH = 128
-        const val EVENT_RETENTION_SECONDS = 3 * 24 * 60 * 60L
-        const val MAX_LEDGER_ENTRIES = 10_000
         val TOPIC_PATTERN = Regex("[A-Za-z0-9_-]{1,128}")
         val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "::1")
     }

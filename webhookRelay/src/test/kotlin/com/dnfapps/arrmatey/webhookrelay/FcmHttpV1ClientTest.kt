@@ -21,7 +21,7 @@ class FcmHttpV1ClientTest {
     fun `authorized request contains versioned data only with Android ttl and priority`() = withServer { server ->
         val authorization = AtomicReference<String?>()
         val requestBody = AtomicReference<String?>()
-        server.createContext(SEND_PATH) { exchange ->
+        server.server.createContext(SEND_PATH) { exchange ->
             authorization.set(exchange.requestHeaders.getFirst("Authorization"))
             requestBody.set(exchange.requestBody.bufferedReader(StandardCharsets.UTF_8).readText())
             respond(exchange, 200, """{"name":"projects/arrmatey-test-123/messages/message-id"}""")
@@ -45,7 +45,7 @@ class FcmHttpV1ClientTest {
 
     @Test
     fun `FCM unregistered response is classified as invalid token without leaking it`() = withServer { server ->
-        server.createContext(SEND_PATH) { exchange ->
+        server.server.createContext(SEND_PATH) { exchange ->
             respond(
                 exchange,
                 404,
@@ -65,7 +65,7 @@ class FcmHttpV1ClientTest {
 
     @Test
     fun `generic invalid argument does not invalidate installation`() = withServer { server ->
-        server.createContext(SEND_PATH) { exchange ->
+        server.server.createContext(SEND_PATH) { exchange ->
             respond(
                 exchange,
                 400,
@@ -85,7 +85,7 @@ class FcmHttpV1ClientTest {
 
     @Test
     fun `quota failure honours Retry-After with at least one minute`() = withServer { server ->
-        server.createContext(SEND_PATH) { exchange ->
+        server.server.createContext(SEND_PATH) { exchange ->
             exchange.responseHeaders.add("Retry-After", "120")
             respond(
                 exchange,
@@ -107,7 +107,7 @@ class FcmHttpV1ClientTest {
 
     @Test
     fun `quota failure enforces minimum retry delay when header is absent`() = withServer { server ->
-        server.createContext(SEND_PATH) { exchange ->
+        server.server.createContext(SEND_PATH) { exchange ->
             respond(exchange, 429, """{"error":{"status":"QUOTA_EXCEEDED"}}""")
         }
 

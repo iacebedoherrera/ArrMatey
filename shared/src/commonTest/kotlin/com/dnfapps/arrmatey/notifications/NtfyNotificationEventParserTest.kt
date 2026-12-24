@@ -14,7 +14,7 @@ class NtfyNotificationEventParserTest {
             """{"id":"ntfy-id","event":"message","message":"Example movie","click":"$click"}""",
         )
 
-        assertEquals("ntfy-id", event?.ntfyMessageId)
+        assertEquals("ntfy-id", event?.transportMessageId)
         assertEquals("radarr", event?.source)
         assertEquals("main", event?.remoteInstanceId)
         assertEquals(eventId, event?.eventId)

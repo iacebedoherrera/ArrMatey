@@ -97,7 +97,18 @@ class FcmInstallationTarget(
 interface FcmInstallationTargetSource {
     fun activeTargets(): List<FcmInstallationTarget>
 
-    fun invalidate(installationId: String)
+    fun invalidate(target: FcmInstallationTarget): Boolean
+}
+
+class FcmInstallationStoreTargetSource(
+    private val store: FcmInstallationStore,
+    private val now: () -> Instant = Instant::now,
+) : FcmInstallationTargetSource {
+    override fun activeTargets(): List<FcmInstallationTarget> = store.activeInstallations().map { installation ->
+        FcmInstallationTarget(installation.installationId, installation.tokenForSend())
+    }
+
+    override fun invalidate(target: FcmInstallationTarget): Boolean = store.invalidateToken(target.installationId, target.tokenForSend(), now())
 }
 
 fun interface FcmMessageSender {
@@ -188,14 +199,20 @@ class FcmHttpV1Client(
     }
 
     private fun requestBody(registrationToken: String, event: NormalizedWebhookEvent): String = buildJsonObject {
-        put("message", buildJsonObject {
-            put("token", JsonPrimitive(registrationToken))
-            put("data", JsonObject(FcmEventDataMapper.map(event).mapValues { JsonPrimitive(it.value) }))
-            put("android", buildJsonObject {
-                put("priority", JsonPrimitive(FCM_ANDROID_PRIORITY))
-                put("ttl", JsonPrimitive(FCM_ANDROID_TTL))
-            })
-        })
+        put(
+            "message",
+            buildJsonObject {
+                put("token", JsonPrimitive(registrationToken))
+                put("data", JsonObject(FcmEventDataMapper.map(event).mapValues { JsonPrimitive(it.value) }))
+                put(
+                    "android",
+                    buildJsonObject {
+                        put("priority", JsonPrimitive(FCM_ANDROID_PRIORITY))
+                        put("ttl", JsonPrimitive(FCM_ANDROID_TTL))
+                    },
+                )
+            },
+        )
     }.toString()
 
     private fun parseApiException(httpStatus: Int, responseBody: String, retryAfterHeader: String?): FcmApiException {
@@ -222,9 +239,12 @@ class FcmHttpV1Client(
             }
             ?.firstOrNull()
         val fcmErrorCode = fcmDetail?.string("errorCode")
-        val isInvalidToken = apiStatus == "UNREGISTERED" || fcmErrorCode == "UNREGISTERED" ||
+        val isInvalidToken = apiStatus == "UNREGISTERED" ||
+            fcmErrorCode == "UNREGISTERED" ||
             (fcmDetail != null && fcmErrorCode == "INVALID_ARGUMENT")
-        val isRetryable = httpStatus == 408 || httpStatus == 429 || httpStatus in 500..599 ||
+        val isRetryable = httpStatus == 408 ||
+            httpStatus == 429 ||
+            httpStatus in 500..599 ||
             apiStatus in setOf("QUOTA_EXCEEDED", "UNAVAILABLE", "INTERNAL")
         val parsedRetryAfter = parseRetryAfter(retryAfterHeader)
         val retryAfter = when {
@@ -281,17 +301,19 @@ class FcmEventPublisher(
             } catch (failure: FcmApiException) {
                 when {
                     failure.isInvalidToken -> {
-                        try {
-                            targetSource.invalidate(target.installationId)
+                        val invalidated = try {
+                            targetSource.invalidate(target)
                         } catch (_: Exception) {
                             temporaryFailure = true
                             retryAfter = maxDuration(retryAfter, failure.retryAfter)
                             continue
                         }
-                        try {
-                            reportInvalidation(target.installationId)
-                        } catch (_: Exception) {
-                            // Reporting must not undo a successful invalidation.
+                        if (invalidated) {
+                            try {
+                                reportInvalidation(target.installationId)
+                            } catch (_: Exception) {
+                                // Reporting must not undo a successful invalidation.
+                            }
                         }
                     }
 

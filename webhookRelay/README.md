@@ -1,27 +1,28 @@
 # Receptor de webhooks
 
-`webhookRelay` es un servicio JVM que recibe notificaciones Connect de Radarr 7.x y Sonarr 4.x, guarda un evento reducido en SQLite y lo entrega a ntfy desde una cola reintentable.
+`webhookRelay` es un servicio JVM que recibe notificaciones Connect de Radarr 7.x y Sonarr 4.x, guarda un evento reducido en SQLite y lo entrega al transporte configurado (`ntfy` o FCM HTTP v1) desde una cola reintentable.
 
 ## Configuración
 
-El runtime actual lee la configuración del entorno. `WEBHOOK_INSTANCES` y las credenciales de cada instancia, además de las tres variables de ntfy, son obligatorias. El cliente FCM HTTP v1 está implementado como componente, pero su selección desde `Main` permanece desactivada hasta integrar el registro de instalaciones de AR-32.
+El runtime lee la configuración del entorno. `WEBHOOK_INSTANCES` y las credenciales de cada instancia son obligatorias. `NOTIFICATION_TRANSPORT` elige `ntfy` (valor predeterminado) o `fcm`; cada transporte requiere sus propias variables. El registro seguro de instalaciones y el publicador FCM comparten el SQLite del outbox.
 
 | Variable | Obligatoria | Valor / formato |
 | --- | --- | --- |
 | `WEBHOOK_INSTANCES` | Sí | Lista separada por comas de `radarr:<id>` y/o `sonarr:<id>`, por ejemplo `radarr:main,sonarr:main`. |
 | `WEBHOOK_<FUENTE>_<ID>_USERNAME` | Sí, por instancia | Usuario Basic Auth. `<FUENTE>` y `<ID>` se convierten a mayúsculas y todo carácter que no sea letra o número se sustituye por `_`. |
 | `WEBHOOK_<FUENTE>_<ID>_PASSWORD` | Sí, por instancia | Contraseña Basic Auth independiente por instancia. |
-| `NTFY_BASE_URL` | Sí | URL base de ntfy; se exige HTTPS salvo cuando el host es loopback. |
-| `NTFY_TOPIC` | Sí | Tópico ntfy con letras, números, `_` o `-`. |
-| `NTFY_TOKEN` | Sí en el transporte ntfy actual | Token Bearer para ntfy. |
-| `FCM_PROJECT_ID` | Cuando se active FCM | ID del proyecto destino de Firebase. |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Cuando se active FCM | Ruta absoluta al JSON de cuenta de servicio montado como secreto dentro del servidor. El contenido no se pasa por variables de entorno. |
+| `NOTIFICATION_TRANSPORT` | No | `ntfy` (predeterminado) o `fcm`. Cambiar a `ntfy` permite rollback sin borrar instalaciones. |
+| `NTFY_BASE_URL` | Cuando `ntfy` está activo | URL base de ntfy; se exige HTTPS salvo cuando el host es loopback. |
+| `NTFY_TOPIC` | Cuando `ntfy` está activo | Tópico ntfy con letras, números, `_` o `-`. |
+| `NTFY_TOKEN` | Cuando `ntfy` está activo | Token Bearer para ntfy. |
+| `FCM_PROJECT_ID` | Cuando `fcm` está activo | ID del proyecto destino de Firebase. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Cuando `fcm` está activo | Ruta absoluta al JSON de cuenta de servicio montado como secreto dentro del servidor. El contenido no se pasa por variables de entorno. |
 | `WEBHOOK_DATABASE_PATH` | No | Archivo SQLite; por defecto `data/webhook-events.sqlite`. |
 | `WEBHOOK_BIND_HOST` | No | Dirección de escucha; por defecto `127.0.0.1`. |
 | `WEBHOOK_PORT` | No | Puerto entre 1 y 65535; por defecto `8080`. |
 | `WEBHOOK_EVENT_RETENTION_DAYS` | No | Días que se conservan los eventos entregados; por defecto `30`, rango `1..3650`. |
-| `FCM_INSTALLATION_ENROLLMENT_KEY` | No | Clave aleatoria de 32 bytes en base64url para permitir altas FCM del propietario del relay. |
-| `FCM_TOKEN_ENCRYPTION_KEY` | No | Clave aleatoria AES de 32 bytes codificada en Base64 para cifrar tokens FCM en SQLite. |
+| `FCM_INSTALLATION_ENROLLMENT_KEY` | Cuando `fcm` está activo | Clave aleatoria de 32 bytes en base64url para permitir altas FCM del propietario del relay. |
+| `FCM_TOKEN_ENCRYPTION_KEY` | Cuando `fcm` está activo | Clave aleatoria AES de 32 bytes codificada en Base64 para cifrar tokens FCM en SQLite. |
 
 Por ejemplo, `radarr:main` usa `WEBHOOK_RADARR_MAIN_USERNAME` y `WEBHOOK_RADARR_MAIN_PASSWORD`. Para `sonarr:archive-1`, usa `WEBHOOK_SONARR_ARCHIVE_1_USERNAME` y `WEBHOOK_SONARR_ARCHIVE_1_PASSWORD`.
 
@@ -64,16 +65,16 @@ Un evento nuevo devuelve `202` con su `eventId`; un duplicado devuelve `200`. Se
 
 ## Transporte FCM HTTP v1
 
-El contrato data-only de los componentes FCM usa `arrmatey.event.v1` con los campos `schema`, `source`, `instanceId`, `eventId`, `type` y `title` opcional. Cada reintento conserva el mismo `eventId`, para que el cliente pueda deduplicar aunque FCM haya aceptado una solicitud cuya respuesta se perdió. No se envía un bloque `notification`: ArrMatey debe aplicar sus preferencias antes de crear una notificación local.
+El contrato data-only usa `arrmatey.event.v1` con los campos `schema`, `source`, `instanceId`, `eventId`, `type` y `title` opcional. Cada reintento conserva el mismo `eventId`, para que ArrMatey deduplique por `source + instanceId + eventId` aunque FCM haya aceptado una solicitud cuya respuesta se perdió. No se envía un bloque `notification`: el servicio Android valida el sobre, usa las preferencias de esa instancia y crea una notificación local con la misma clave estable que ntfy.
 
 El JSON HTTP v1 establece prioridad Android `NORMAL` y TTL `86400s` (24 horas). La prioridad normal puede retrasar mensajes durante Doze y FCM puede descartarlos al vencer el TTL. Una respuesta 2xx solo significa que FCM aceptó la solicitud; no existe en este flujo un acuse de recepción, presentación ni lectura del dispositivo.
 
-Para habilitar el runtime tras integrar AR-32, configura `FCM_PROJECT_ID` y monta el JSON de cuenta de servicio fuera del contexto de build en una ruta protegida; dentro del contenedor, `GOOGLE_APPLICATION_CREDENTIALS` debe apuntar a esa ruta. Concede a la cuenta el permiso Firebase Cloud Messaging necesario. El token OAuth corto se obtiene con el scope `https://www.googleapis.com/auth/firebase.messaging`. No pongas el JSON en Git, `.env`, fixtures, logs, argumentos de proceso, recursos Android ni imágenes. `.gitignore` y `.dockerignore` excluyen archivos de cuenta de servicio y credenciales FCM.
+Para habilitar el runtime, configura `NOTIFICATION_TRANSPORT=fcm`, `FCM_PROJECT_ID`, `FCM_INSTALLATION_ENROLLMENT_KEY` y `FCM_TOKEN_ENCRYPTION_KEY`. Monta el JSON de cuenta de servicio fuera del contexto de build en una ruta protegida; Compose lo expone como `/run/secrets/fcm-service-account.json` y `GOOGLE_APPLICATION_CREDENTIALS` apunta a esa ruta. El fichero de host debe ser legible por el UID 10001 del contenedor y limitar su lectura al servicio. Concede a la cuenta el permiso Firebase Cloud Messaging necesario. El token OAuth corto se obtiene con el scope `https://www.googleapis.com/auth/firebase.messaging`. No pongas el JSON en Git, `.env`, fixtures, logs, argumentos de proceso, recursos Android ni imágenes. `.gitignore` y `.dockerignore` excluyen archivos de cuenta de servicio y credenciales FCM.
 
-Las pruebas automatizadas usan un servidor HTTP local y un proveedor de token falso; no requieren una cuenta Firebase, token de instalación ni secreto real. La prueba física debe usar un proyecto Firebase de prueba y una instalación autorizada después de integrar AR-32. No se debe copiar un token FCM a una variable del servidor para sustituir el registro de instalaciones.
+Las pruebas automatizadas usan un servidor HTTP local y un proveedor de token falso; no requieren una cuenta Firebase, token de instalación ni secreto real. La prueba física debe usar un proyecto Firebase de prueba y una instalación autorizada por el flujo de ArrMatey. No se debe copiar un token FCM a una variable del servidor para sustituir el registro de instalaciones.
 
-El outbox reintenta errores de red, cuota e indisponibilidad de forma acotada; para cuota respeta el mínimo de un minuto y `Retry-After`. Un `UNREGISTERED` o un `INVALID_ARGUMENT` específico de FCM para un mensaje válido invalida el destino por ID de instalación. Un error genérico de payload no invalida tokens. Tras el máximo de intentos el evento queda `failed_final`; FCM no ofrece garantía exactly-once ni confirma entrega al dispositivo.
+El outbox reintenta errores de red, cuota e indisponibilidad de forma acotada; para cuota respeta el mínimo de un minuto y `Retry-After`. Un `UNREGISTERED` o un `INVALID_ARGUMENT` específico de FCM para un mensaje válido borra el token activo solo si sigue siendo el token enviado y reporta el ID de instalación. Un error genérico de payload no invalida tokens. La rotación puede registrar un token nuevo después de la invalidación. Si una entrega a un destino falla transitoriamente después de que otro la aceptó, se repite el evento con el mismo `eventId` y el cliente lo deduplica. Tras el máximo de intentos el evento queda `failed_final`; FCM no ofrece garantía exactly-once ni confirma entrega al dispositivo.
 
-El adaptador de `FcmInstallationTargetSource` y la selección del publicador en `Main` están pendientes del merge de AR-32. Hasta entonces el runtime continúa usando ntfy y no se debe declarar habilitado el envío FCM a instalaciones reales.
+Para rollback, cambia `NOTIFICATION_TRANSPORT` a `ntfy` y reinicia el relay. Los eventos ya aceptados por FCM permanecen `accepted_by_transport`; solo se procesan los que sigan pendientes. Conserva el JSON de servicio y las claves de instalación bajo gestión protegida y no las copies a la imagen.
 
 Los fixtures de Radarr 7.0.3.10918 y Sonarr 4.0.20.3014 están en `src/test/resources/fixtures/`. Revisa compatibilidad antes de habilitar una major de Arr distinta.
