@@ -5,7 +5,6 @@ import androidx.sqlite.SQLiteStatement
 import com.dnfapps.arrmatey.database.migrations.migrations
 import io.mockk.every
 import io.mockk.mockk
-import java.sql.DriverManager
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -13,6 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import java.sql.DriverManager
 import java.sql.Connection as JdbcConnection
 
 class NotificationHistoryMigrationTest {
