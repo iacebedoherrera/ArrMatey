@@ -23,5 +23,5 @@
 
 ## 5. Validación y entrega
 
-- [ ] 5.1 Ejecutar validación estricta OpenSpec, los checks Gradle compartidos de `AGENTS.md` y `git diff --check`; registrar resultados exactos y límites del entorno.
-- [ ] 5.2 Revisar el diff, abrir una PR hacia `custom`, enlazarla en Kandev y registrar en AR-31 evidencia, alcance bloqueado y resultados de validación.
+- [x] 5.1 Ejecutar validación estricta OpenSpec, intentar los checks Gradle compartidos de `AGENTS.md` y verificar `git diff --check`; registrar que Gradle no pudo arrancar porque falta JDK/`java`.
+- [x] 5.2 Revisar el diff, abrir la PR en borrador n.º 31 hacia `custom`, enlazarla en Kandev y registrar en AR-31 evidencia, alcance bloqueado y resultados de validación.
