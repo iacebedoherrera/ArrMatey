@@ -26,6 +26,9 @@ fun main() {
     val databasePath = Path.of(config.databasePath)
     databasePath.parent?.let(Files::createDirectories)
     val store = SqliteWebhookEventStore.open(config.databasePath)
+    val fcmInstallationStore = config.fcmInstallation?.let { fcmConfig ->
+        SqliteFcmInstallationStore.open(config.databasePath, fcmConfig.encryptionKey)
+    }
     val dispatcher = OutboxDispatcher(store, NtfyPublisher(ntfyBaseUrl, ntfyTopic, ntfyToken))
     val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     workerScope.launch {
@@ -47,10 +50,11 @@ fun main() {
 
     try {
         embeddedServer(Netty, host = config.bindHost, port = config.port) {
-            webhookRelayModule(config, store)
+            webhookRelayModule(config, store, fcmInstallationStore = fcmInstallationStore)
         }.start(wait = true)
     } finally {
         workerScope.cancel()
+        fcmInstallationStore?.close()
         store.close()
     }
 }

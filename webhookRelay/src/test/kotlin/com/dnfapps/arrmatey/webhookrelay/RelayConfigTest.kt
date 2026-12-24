@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.webhookrelay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertNull
 
 class RelayConfigTest {
     @Test
@@ -53,5 +54,37 @@ class RelayConfigTest {
         assertEquals(30, RelayConfig.fromEnvironment(environment).eventRetentionDays)
         assertFails { RelayConfig.fromEnvironment(environment + ("WEBHOOK_EVENT_RETENTION_DAYS" to "0")) }
         assertFails { RelayConfig.fromEnvironment(environment + ("WEBHOOK_EVENT_RETENTION_DAYS" to "not-a-number")) }
+    }
+
+    @Test
+    fun `FCM installation security is optional and requires both valid keys`() {
+        val environment = mapOf(
+            "WEBHOOK_INSTANCES" to "radarr:main",
+            "WEBHOOK_RADARR_MAIN_USERNAME" to "radarr-user",
+            "WEBHOOK_RADARR_MAIN_PASSWORD" to "radarr-password",
+        )
+
+        assertNull(RelayConfig.fromEnvironment(environment).fcmInstallation)
+        assertFails {
+            RelayConfig.fromEnvironment(environment + ("FCM_INSTALLATION_ENROLLMENT_KEY" to "A".repeat(43)))
+        }
+        assertFails {
+            RelayConfig.fromEnvironment(
+                environment + mapOf(
+                    "FCM_INSTALLATION_ENROLLMENT_KEY" to "A".repeat(43),
+                    "FCM_TOKEN_ENCRYPTION_KEY" to "invalid",
+                ),
+            )
+        }
+
+        val configured = RelayConfig.fromEnvironment(
+            environment + mapOf(
+                "FCM_INSTALLATION_ENROLLMENT_KEY" to "A".repeat(43),
+                "FCM_TOKEN_ENCRYPTION_KEY" to java.util.Base64.getEncoder().encodeToString(ByteArray(32)),
+            ),
+        )
+        assertEquals(true, configured.fcmInstallation?.authorizesEnrollment("A".repeat(43)))
+        assertEquals(false, configured.fcmInstallation?.authorizesEnrollment("B".repeat(43)))
+        assertEquals("FcmInstallationConfig(enrollmentKey=[redacted], encryptionKey=[redacted])", configured.fcmInstallation.toString())
     }
 }
