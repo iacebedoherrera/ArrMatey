@@ -8,9 +8,10 @@ class NtfyNotificationEventParserTest {
     @Test
     fun `parses a relay event and keeps stable remote identity`() {
         val eventId = "a".repeat(64)
+        val click = "arrmatey://notification/$eventId?source=radarr&instanceId=main&type=GRABBED"
 
         val event = NtfyNotificationEventParser.parse(
-            """{"id":"ntfy-id","event":"message","message":"Example movie","click":"arrmatey://notification/$eventId?source=radarr&instanceId=main&type=GRABBED"}""",
+            """{"id":"ntfy-id","event":"message","message":"Example movie","click":"$click"}""",
         )
 
         assertEquals("ntfy-id", event?.ntfyMessageId)
@@ -19,6 +20,23 @@ class NtfyNotificationEventParserTest {
         assertEquals(eventId, event?.eventId)
         assertEquals(NotificationEventType.Grab, event?.type)
         assertEquals("Example movie", event?.mediaTitle)
+    }
+
+    @Test
+    fun `parses optional stable media and download identifiers`() {
+        val eventId = "c".repeat(64)
+        val click = "arrmatey://notification/$eventId?source=radarr&instanceId=main&type=IMPORTED" +
+            "&mediaId=42&fileId=84&year=2024&downloadId=abc123&downloadClient=qBittorrent"
+        val event = NtfyNotificationEventParser.parse(
+            """{"id":"ntfy-id","event":"message","time":1790000000,"message":"Dune","click":"$click"}""",
+        )
+
+        assertEquals(42L, event?.mediaId)
+        assertEquals(84L, event?.fileId)
+        assertEquals(2024, event?.mediaYear)
+        assertEquals("abc123", event?.downloadId)
+        assertEquals("qBittorrent", event?.downloadClient)
+        assertEquals(1_790_000_000L, event?.occurredAtEpochSeconds)
     }
 
     @Test
@@ -41,8 +59,9 @@ class NtfyNotificationEventParserTest {
 
     private fun parseType(type: String): NotificationEventType? {
         val eventId = "b".repeat(64)
+        val click = "arrmatey://notification/$eventId?source=sonarr&instanceId=main&type=$type"
         return NtfyNotificationEventParser.parse(
-            """{"id":"ntfy-id","event":"message","click":"arrmatey://notification/$eventId?source=sonarr&instanceId=main&type=$type"}""",
+            """{"id":"ntfy-id","event":"message","click":"$click"}""",
         )?.type
     }
 }

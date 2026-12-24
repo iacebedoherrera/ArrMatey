@@ -257,6 +257,37 @@ private val MIGRATION_18_19 =
         }
     }
 
+private val MIGRATION_19_20 =
+    object : Migration(19, 20) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS notification_history (" +
+                    "eventKey TEXT NOT NULL, " +
+                    "source TEXT NOT NULL, " +
+                    "remoteInstanceId TEXT NOT NULL, " +
+                    "localInstanceId INTEGER, " +
+                    "eventId TEXT NOT NULL, " +
+                    "mediaId INTEGER, " +
+                    "fileId TEXT, " +
+                    "mediaTitle TEXT, " +
+                    "mediaYear INTEGER, " +
+                    "downloadId TEXT, " +
+                    "downloadClient TEXT, " +
+                    "eventType TEXT NOT NULL, " +
+                    "occurredAtEpochMillis INTEGER NOT NULL, " +
+                    "receivedAtEpochMillis INTEGER NOT NULL, " +
+                    "plexAvailable INTEGER, " +
+                    "isRead INTEGER NOT NULL, " +
+                    "PRIMARY KEY(eventKey)" +
+                    ")",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_notification_history_receivedAtEpochMillis " +
+                    "ON notification_history (receivedAtEpochMillis)",
+            )
+        }
+    }
+
 val migrations =
     arrayOf(
         MIGRATION_1_2,
@@ -277,4 +308,5 @@ val migrations =
         MIGRATION_16_17,
         MIGRATION_17_18,
         MIGRATION_18_19,
+        MIGRATION_19_20,
     )

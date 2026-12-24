@@ -394,6 +394,7 @@ fun IntegrationsSettingsScreen(
                 states = webhookStates,
                 viewModel = webhookViewModel,
             )
+            FcmInstallationSettingsCard()
         }
     }
 }

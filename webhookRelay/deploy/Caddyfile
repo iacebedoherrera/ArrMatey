@@ -3,7 +3,7 @@
 }
 
 (integration_routes) {
-	@relay path /health/live /webhooks/*
+	@relay path /health/live /webhooks/* /fcm/installations /fcm/installations/*
 	handle @relay {
 		reverse_proxy ntfy:8080
 	}

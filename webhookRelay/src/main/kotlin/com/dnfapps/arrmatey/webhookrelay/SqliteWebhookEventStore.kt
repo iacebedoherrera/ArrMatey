@@ -24,8 +24,8 @@ class SqliteWebhookEventStore private constructor(
             INSERT INTO webhook_event (
                 event_id, correlation_id, source, instance_id, event_type, source_event_type,
                 source_version, occurred_at, media_id, file_id, media_title, quality,
-                download_client, delivery_state, attempt_count, next_attempt_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?)
+                download_id, media_year, download_client, delivery_state, attempt_count, next_attempt_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, ?)
             ON CONFLICT(event_id) DO NOTHING
         """.trimIndent()
         return connection.prepareStatement(sql).use { statement ->
@@ -41,8 +41,14 @@ class SqliteWebhookEventStore private constructor(
             statement.setString(10, event.fileId)
             statement.setString(11, event.mediaTitle)
             statement.setString(12, event.quality)
-            statement.setString(13, event.downloadClient)
-            statement.setString(14, now.toString())
+            statement.setString(13, event.downloadId)
+            if (event.mediaYear == null) {
+                statement.setNull(14, java.sql.Types.INTEGER)
+            } else {
+                statement.setInt(14, event.mediaYear)
+            }
+            statement.setString(15, event.downloadClient)
+            statement.setString(16, now.toString())
             statement.executeUpdate() == 1
         }
     }
@@ -162,6 +168,28 @@ class SqliteWebhookEventStore private constructor(
                 "UPDATE webhook_event SET delivery_state = 'ACCEPTED_BY_TRANSPORT' WHERE delivery_state = 'DELIVERED'",
             )
         }
+        ensureColumn("download_id", "TEXT")
+        ensureColumn("media_year", "INTEGER")
+    }
+
+    private fun ensureColumn(
+        columnName: String,
+        columnType: String,
+    ) {
+        val exists = connection.createStatement().use { statement ->
+            statement.executeQuery("PRAGMA table_info(webhook_event)").use { results ->
+                var found = false
+                while (results.next()) {
+                    if (results.getString("name") == columnName) found = true
+                }
+                found
+            }
+        }
+        if (!exists) {
+            connection.createStatement().use { statement ->
+                statement.execute("ALTER TABLE webhook_event ADD COLUMN $columnName $columnType")
+            }
+        }
     }
 
     private fun java.sql.ResultSet.toStoredEvent(): StoredWebhookEvent {
@@ -180,6 +208,8 @@ class SqliteWebhookEventStore private constructor(
             mediaTitle = getString("media_title"),
             quality = getString("quality"),
             downloadClient = getString("download_client"),
+            downloadId = getString("download_id"),
+            mediaYear = getInt("media_year").takeUnless { wasNull() },
         )
         return StoredWebhookEvent(
             event = event,

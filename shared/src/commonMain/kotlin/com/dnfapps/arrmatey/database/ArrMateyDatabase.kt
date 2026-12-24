@@ -15,14 +15,23 @@ import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.mediaserver.database.MediaServerIntegrationDao
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerIntegration
+import com.dnfapps.arrmatey.notifications.NotificationHistoryDao
+import com.dnfapps.arrmatey.notifications.NotificationHistoryEntry
 import com.dnfapps.arrmatey.webpage.model.CustomWebpage
 import com.dnfapps.arrmatey.wol.model.WolDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 @Database(
-    entities = [Instance::class, DownloadClient::class, CustomWebpage::class, WolDevice::class, MediaServerIntegration::class],
-    version = 19,
+    entities = [
+        Instance::class,
+        DownloadClient::class,
+        CustomWebpage::class,
+        WolDevice::class,
+        MediaServerIntegration::class,
+        NotificationHistoryEntry::class,
+    ],
+    version = 20,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -37,6 +46,8 @@ abstract class ArrMateyDatabase : RoomDatabase() {
     abstract fun getWolDeviceDao(): WolDeviceDao
 
     abstract fun getMediaServerIntegrationDao(): MediaServerIntegrationDao
+
+    abstract fun getNotificationHistoryDao(): NotificationHistoryDao
 }
 
 @Suppress("KotlinNoActualForExpect")

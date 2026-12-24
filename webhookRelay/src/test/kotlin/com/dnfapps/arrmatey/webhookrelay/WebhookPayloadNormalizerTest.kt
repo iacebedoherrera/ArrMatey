@@ -131,6 +131,24 @@ class WebhookPayloadNormalizerTest {
         assertEquals(NormalizationResult.Ignored, normalizer.normalize(WebhookSource.RADARR, "main", payload, null))
     }
 
+    @Test
+    fun `normalizes stable media and download identifiers for deep links`() {
+        val payload = """
+            {"eventType":"Grab","applicationVersion":"7.0.3.10918","movie":{"id":123,"title":"Dune","year":2024},
+            "movieFile":{"id":456},"downloadId":"abc123","downloadClient":"qBittorrent"}
+        """.trimIndent()
+
+        val event = assertIs<NormalizationResult.Event>(
+            normalizer.normalize(WebhookSource.RADARR, "main", payload, null),
+        ).value
+
+        assertEquals("123", event.mediaId)
+        assertEquals("456", event.fileId)
+        assertEquals(2024, event.mediaYear)
+        assertEquals("abc123", event.downloadId)
+        assertEquals("qBittorrent", event.downloadClient)
+    }
+
     private fun normalize(source: WebhookSource, path: String): NormalizationResult = normalizer.normalize(source, "main", fixture(path), null)
 
     private fun fixture(path: String): String = javaClass.classLoader.getResourceAsStream("fixtures/$path")?.bufferedReader()?.use { it.readText() }

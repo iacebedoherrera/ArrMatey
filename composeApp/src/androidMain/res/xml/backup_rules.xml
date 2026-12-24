@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="sharedpref" path="private_ntfy_notifications.xml" />
+    <exclude domain="sharedpref" path="private_fcm_installations.xml" />
 </full-backup-content>

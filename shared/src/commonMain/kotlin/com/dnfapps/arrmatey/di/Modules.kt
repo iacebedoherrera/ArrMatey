@@ -167,6 +167,7 @@ import com.dnfapps.arrmatey.monitoring.usecase.TerminatePlaybackStreamUseCase
 import com.dnfapps.arrmatey.monitoring.viewmodel.MonitoringHistoryViewModel
 import com.dnfapps.arrmatey.monitoring.viewmodel.MonitoringViewModel
 import com.dnfapps.arrmatey.notifications.NotificationCleanupUseCase
+import com.dnfapps.arrmatey.notifications.NotificationHistoryRepository
 import com.dnfapps.arrmatey.notifications.ScheduleNotificationUseCase
 import com.dnfapps.arrmatey.notifications.webhook.ConnectWebhookSetupViewModel
 import com.dnfapps.arrmatey.seerr.api.model.MediaIssuePackage
@@ -272,6 +273,8 @@ val databaseModule =
         single { get<ArrMateyDatabase>().getCustomWebpageDao() }
         single { get<ArrMateyDatabase>().getWolDeviceDao() }
         single { get<ArrMateyDatabase>().getMediaServerIntegrationDao() }
+        single { get<ArrMateyDatabase>().getNotificationHistoryDao() }
+        single { NotificationHistoryRepository(get()) }
     }
 
 val networkModule =

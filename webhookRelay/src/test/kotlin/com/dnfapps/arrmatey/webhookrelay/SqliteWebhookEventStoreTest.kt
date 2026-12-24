@@ -21,7 +21,7 @@ class SqliteWebhookEventStoreTest {
             assertTrue(store.insertIfAbsent(event, now))
             assertFalse(store.insertIfAbsent(event, now))
             assertEquals(1, store.pending(now, 10).size)
-            assertFalse(store.get(event.eventId).toString().contains("secret-download-id"))
+            assertFalse(store.get(event.eventId).toString().contains("raw-webhook-payload-marker"))
         } finally {
             store.close()
         }
@@ -38,7 +38,11 @@ class SqliteWebhookEventStoreTest {
                 assertTrue(store.insertIfAbsent(event, now))
             }
             SqliteWebhookEventStore.open(databaseFile.toString()).use { store ->
-                assertEquals(event.eventId, store.pending(now, 10).single().event.eventId)
+                val persisted = store.pending(now, 10).single().event
+                assertEquals(event.eventId, persisted.eventId)
+                assertEquals(event.mediaYear, persisted.mediaYear)
+                assertEquals(event.downloadId, persisted.downloadId)
+                assertEquals(event.fileId, persisted.fileId)
             }
             DriverManager.getConnection("jdbc:sqlite:$databaseFile").use { connection ->
                 connection.createStatement().use { statement ->
@@ -50,6 +54,53 @@ class SqliteWebhookEventStoreTest {
                         assertFalse("raw_payload" in columns)
                     }
                 }
+            }
+        } finally {
+            Files.deleteIfExists(databaseFile)
+            Files.deleteIfExists(databaseFile.resolveSibling("${databaseFile.fileName}-wal"))
+            Files.deleteIfExists(databaseFile.resolveSibling("${databaseFile.fileName}-shm"))
+        }
+    }
+
+    @Test
+    fun `existing outbox schema gains optional destination columns`() {
+        val databaseFile = Files.createTempFile("arrmatey-webhooks-old-", ".sqlite")
+        val event = fixtureEvent()
+        val now = Instant.parse("2026-12-21T13:00:00Z")
+
+        try {
+            DriverManager.getConnection("jdbc:sqlite:$databaseFile").use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.execute(
+                        """
+                            CREATE TABLE webhook_event (
+                                event_id TEXT PRIMARY KEY NOT NULL,
+                                correlation_id TEXT NOT NULL,
+                                source TEXT NOT NULL,
+                                instance_id TEXT NOT NULL,
+                                event_type TEXT NOT NULL,
+                                source_event_type TEXT NOT NULL,
+                                source_version TEXT NOT NULL,
+                                occurred_at TEXT NOT NULL,
+                                media_id TEXT,
+                                file_id TEXT,
+                                media_title TEXT,
+                                quality TEXT,
+                                download_client TEXT,
+                                delivery_state TEXT NOT NULL,
+                                attempt_count INTEGER NOT NULL DEFAULT 0,
+                                next_attempt_at TEXT NOT NULL,
+                                delivered_at TEXT
+                            )
+                        """.trimIndent(),
+                    )
+                }
+            }
+            SqliteWebhookEventStore.open(databaseFile.toString()).use { store ->
+                store.insertIfAbsent(event, now)
+                val persisted = store.get(event.eventId)?.event
+                assertEquals(event.downloadId, persisted?.downloadId)
+                assertEquals(event.mediaYear, persisted?.mediaYear)
             }
         } finally {
             Files.deleteIfExists(databaseFile)
@@ -142,7 +193,12 @@ class SqliteWebhookEventStoreTest {
         WebhookPayloadNormalizer().normalize(
             WebhookSource.RADARR,
             "main",
-            """{"eventType":"Grab","applicationVersion":"7.0.3.10918","date":"2026-12-21T13:00:00Z","downloadId":"$downloadId","movie":{"id":12,"title":"Arrival"}}""",
+            """
+                {"eventType":"Grab","applicationVersion":"7.0.3.10918","date":"2026-12-21T13:00:00Z",
+                "downloadId":"$downloadId","downloadClient":"qBittorrent",
+                "movie":{"id":12,"title":"Arrival","year":2016},
+                "movieFile":{"id":34},"privateText":"raw-webhook-payload-marker"}
+            """.trimIndent(),
             null,
         ) as NormalizationResult.Event
         ).value

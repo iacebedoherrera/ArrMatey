@@ -1,5 +1,9 @@
 package com.dnfapps.arrmatey.webhookrelay
 
+import java.util.Base64
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
+
 enum class WebhookSource(val pathSegment: String, val supportedMajor: Int) {
     RADARR("radarr", 7),
     SONARR("sonarr", 4),
@@ -36,6 +40,7 @@ data class RelayConfig(
     val bindHost: String,
     val port: Int,
     val eventRetentionDays: Int,
+    val fcmInstallation: FcmInstallationConfig? = null,
 ) {
     companion object {
         fun fromEnvironment(environment: Map<String, String> = System.getenv()): RelayConfig {
@@ -73,6 +78,17 @@ data class RelayConfig(
                 ?: if (retentionValue == null) 30 else error("WEBHOOK_EVENT_RETENTION_DAYS must be an integer")
             require(eventRetentionDays in 1..3650) { "WEBHOOK_EVENT_RETENTION_DAYS must be between 1 and 3650" }
 
+            val enrollmentKey = environment[FCM_ENROLLMENT_KEY_ENV]?.takeIf(String::isNotBlank)
+            val encryptionKeyValue = environment[FCM_ENCRYPTION_KEY_ENV]?.takeIf(String::isNotBlank)
+            require((enrollmentKey == null) == (encryptionKeyValue == null)) {
+                "$FCM_ENROLLMENT_KEY_ENV and $FCM_ENCRYPTION_KEY_ENV must be configured together"
+            }
+            val fcmInstallation = if (enrollmentKey == null || encryptionKeyValue == null) {
+                null
+            } else {
+                FcmInstallationConfig.fromEnvironmentValues(enrollmentKey, encryptionKeyValue)
+            }
+
             return RelayConfig(
                 instances = instances,
                 databasePath = environment["WEBHOOK_DATABASE_PATH"]?.takeIf(String::isNotBlank)
@@ -80,7 +96,47 @@ data class RelayConfig(
                 bindHost = environment["WEBHOOK_BIND_HOST"]?.takeIf(String::isNotBlank) ?: "127.0.0.1",
                 port = port,
                 eventRetentionDays = eventRetentionDays,
+                fcmInstallation = fcmInstallation,
             )
+        }
+
+        private const val FCM_ENROLLMENT_KEY_ENV = "FCM_INSTALLATION_ENROLLMENT_KEY"
+        private const val FCM_ENCRYPTION_KEY_ENV = "FCM_TOKEN_ENCRYPTION_KEY"
+    }
+}
+
+class FcmInstallationConfig private constructor(
+    private val enrollmentKeyBytes: ByteArray,
+    val encryptionKey: SecretKey,
+) {
+    fun authorizesEnrollment(value: String): Boolean {
+        val supplied = decodeUrlKey(value) ?: return false
+        return java.security.MessageDigest.isEqual(enrollmentKeyBytes, supplied)
+    }
+
+    override fun toString(): String = "FcmInstallationConfig(enrollmentKey=[redacted], encryptionKey=[redacted])"
+
+    companion object {
+        fun fromEnvironmentValues(
+            enrollmentKeyValue: String,
+            encryptionKeyValue: String,
+        ): FcmInstallationConfig {
+            val enrollmentKey = decodeUrlKey(enrollmentKeyValue)
+                ?: error("FCM_INSTALLATION_ENROLLMENT_KEY must be a 32-byte base64url value")
+            val encryptionKey = runCatching { Base64.getDecoder().decode(encryptionKeyValue) }.getOrNull()
+                ?: error("FCM_TOKEN_ENCRYPTION_KEY must be a 32-byte base64 value")
+            require(encryptionKey.size == 32) { "FCM_TOKEN_ENCRYPTION_KEY must be a 32-byte base64 value" }
+            return FcmInstallationConfig(
+                enrollmentKeyBytes = enrollmentKey,
+                encryptionKey = SecretKeySpec(encryptionKey, "AES"),
+            )
+        }
+
+        private fun decodeUrlKey(value: String): ByteArray? {
+            if (!value.matches(Regex("[A-Za-z0-9_-]{43}"))) return null
+            return runCatching { Base64.getUrlDecoder().decode(value) }
+                .getOrNull()
+                ?.takeIf { it.size == 32 }
         }
     }
 }
@@ -99,6 +155,8 @@ data class NormalizedWebhookEvent(
     val mediaTitle: String?,
     val quality: String?,
     val downloadClient: String?,
+    val downloadId: String? = null,
+    val mediaYear: Int? = null,
 )
 
 data class StoredWebhookEvent(

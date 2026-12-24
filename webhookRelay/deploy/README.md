@@ -23,6 +23,15 @@ Esta pila local sirve para demostrar el flujo Radarr → `webhookRelay` → ntfy
 
 No pongas contraseñas, hashes ni tokens reales en este archivo versionado ni en fixtures. Usa exclusivamente credenciales aisladas de prueba.
 
+## Registro FCM opcional
+
+El ejemplo deja desactivado el registro FCM. Para una prueba autorizada, configura también:
+
+- `FCM_INSTALLATION_ENROLLMENT_KEY`: 32 bytes aleatorios codificados en base64url.
+- `FCM_TOKEN_ENCRYPTION_KEY`: 32 bytes aleatorios codificados en Base64.
+
+Genera cada valor con un generador criptográfico para obtener 32 bytes. Configúralos mediante un gestor de secretos o en el `.env` local ignorado por Git; no los incluyas en el repositorio, fixtures, logs ni capturas. Guarda una copia protegida de la clave AES fuera del volumen SQLite. Se puede rotar la clave de alta sustituyendo el valor y reiniciando el relay: las instalaciones existentes usan credenciales individuales y no dependen de ella. No sustituyas la clave AES hasta disponer de una migración para volver a cifrar los tokens; la versión actual no puede rotarla sin volver ilegibles los tokens existentes. El proxy TLS expone `/fcm/installations` y `/fcm/installations/*` al relay. Sin ambas claves, la API responde `503`; con una configuración incompleta, el relay falla al arrancar. El smoke test actual valida webhooks y ntfy, no hace altas FCM ni envía avisos FCM.
+
 ## Arrancar y probar
 
 Desde la raíz del repositorio:
