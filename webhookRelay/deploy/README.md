@@ -42,6 +42,14 @@ El smoke test usa un `downloadId` único para que las ejecuciones repetidas no c
 
 En GitHub Actions, `create-ci-env.sh` genera credenciales aleatorias de un solo uso y ejecuta el mismo smoke test sin secretos almacenados en el repositorio.
 
+## Secretos FCM
+
+El cliente FCM HTTP v1 se prueba con un servidor local y un proveedor OAuth falso; las pruebas normales no necesitan una cuenta Firebase. La integración con instalaciones reales no se habilita hasta que AR-32 se integre en `custom`.
+
+Cuando se habilite, provisiona el JSON de cuenta de servicio fuera del repositorio y del contexto de Docker, con lectura limitada al usuario del servicio. Monta ese archivo como secreto en el contenedor y configura `GOOGLE_APPLICATION_CREDENTIALS` con su ruta absoluta y `FCM_PROJECT_ID` con el proyecto destino. No copies el JSON a `.env`, a una carpeta bajo el contexto de build, ni a argumentos, logs o recursos Android. Git y Docker ignoran los patrones comunes de claves de cuenta de servicio.
+
+Para un ensayo físico, usa una cuenta y un proyecto Firebase de prueba, y una instalación registrada y autorizada por AR-32. No uses un token FCM pegado a la configuración como sustituto del registro seguro. Rota el secreto en el gestor de secretos y reinicia el servicio; no crees ni guardes una copia nueva dentro del repositorio.
+
 ## Acceso privado y TLS
 
 Compose limita los dos puertos a `127.0.0.1`: `18443` ofrece TLS con una CA local para el smoke test, y `18080` expone el proxy HTTP solo en loopback para que Tailscale Serve pueda terminar TLS. ntfy y el relay solo usan la red interna `integration`; Caddy conecta esa red con `edge`, una bridge privada de Compose para publicar sus dos puertos locales. ntfy y el relay no publican puertos propios.
@@ -60,7 +68,7 @@ curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443
 curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443/v1/health
 ```
 
-ntfy guarda mensajes en SQLite durante 72 horas por defecto (`NTFY_CACHE_DURATION`). El relay purga cada hora eventos `DELIVERED` con más de 30 días (`WEBHOOK_EVENT_RETENTION_DAYS`); mantiene pendientes y fallidos para reintento o diagnóstico.
+ntfy guarda mensajes en SQLite durante 72 horas por defecto (`NTFY_CACHE_DURATION`). El relay purga cada hora eventos `accepted_by_transport` con más de 30 días (`WEBHOOK_EVENT_RETENTION_DAYS`); mantiene pendientes y fallidos para reintento o diagnóstico. Esa aceptación solo acredita la respuesta satisfactoria del transporte seleccionado.
 
 ## Rollback
 

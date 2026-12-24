@@ -110,7 +110,7 @@ data class StoredWebhookEvent(
 
 enum class DeliveryState {
     PENDING,
-    DELIVERED,
+    ACCEPTED_BY_TRANSPORT,
     FAILED_FINAL,
 }
 

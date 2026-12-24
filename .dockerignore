@@ -5,6 +5,9 @@
 **/.idea
 **/local.properties
 **/google-services.json
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+**/fcm-credentials*.json
 **/.env
 **/.env.local
 webhookRelay/deploy/runtime

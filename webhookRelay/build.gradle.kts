@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.sqlite.jdbc)
+    implementation(libs.google.auth.oauth2)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)

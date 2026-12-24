@@ -77,7 +77,7 @@ class SqliteWebhookEventStoreTest {
     }
 
     @Test
-    fun `retention deletes only delivered events older than cutoff`() {
+    fun `retention deletes only transport accepted events older than cutoff`() {
         val store = SqliteWebhookEventStore.inMemory()
         val now = Instant.parse("2026-12-21T13:00:00Z")
         val cutoff = now.minusSeconds(30 * 24 * 60 * 60L)
@@ -88,20 +88,53 @@ class SqliteWebhookEventStoreTest {
 
         try {
             store.insertIfAbsent(expired, now.minusSeconds(31 * 24 * 60 * 60L))
-            store.markDelivered(expired.eventId, cutoff.minusSeconds(1))
+            store.markAcceptedByTransport(expired.eventId, cutoff.minusSeconds(1))
             store.insertIfAbsent(retained, now.minusSeconds(31 * 24 * 60 * 60L))
-            store.markDelivered(retained.eventId, cutoff.plusSeconds(1))
+            store.markAcceptedByTransport(retained.eventId, cutoff.plusSeconds(1))
             store.insertIfAbsent(pending, now.minusSeconds(31 * 24 * 60 * 60L))
             store.insertIfAbsent(failed, now.minusSeconds(31 * 24 * 60 * 60L))
             store.markFailed(failed.eventId, now, maxAttempts = 1)
 
-            assertEquals(1, store.deleteDeliveredBefore(cutoff))
+            assertEquals(1, store.deleteAcceptedBefore(cutoff))
             assertNull(store.get(expired.eventId))
-            assertEquals(DeliveryState.DELIVERED, store.get(retained.eventId)?.deliveryState)
+            assertEquals(DeliveryState.ACCEPTED_BY_TRANSPORT, store.get(retained.eventId)?.deliveryState)
             assertEquals(DeliveryState.PENDING, store.get(pending.eventId)?.deliveryState)
             assertEquals(DeliveryState.FAILED_FINAL, store.get(failed.eventId)?.deliveryState)
         } finally {
             store.close()
+        }
+    }
+
+    @Test
+    fun `legacy delivered rows migrate to transport accepted state`() {
+        val databasePath = Files.createTempFile("webhook-event-store", ".sqlite")
+        val event = fixtureEvent()
+        val now = Instant.parse("2026-12-24T11:00:00Z")
+        try {
+            val firstStore = SqliteWebhookEventStore.open(databasePath.toString())
+            try {
+                firstStore.insertIfAbsent(event, now)
+                firstStore.markAcceptedByTransport(event.eventId, now)
+            } finally {
+                firstStore.close()
+            }
+
+            DriverManager.getConnection("jdbc:sqlite:$databasePath").use { connection ->
+                connection.prepareStatement(
+                    "UPDATE webhook_event SET delivery_state = 'DELIVERED' WHERE event_id = ?",
+                ).use { statement ->
+                    statement.setString(1, event.eventId)
+                    statement.executeUpdate()
+                }
+            }
+
+            SqliteWebhookEventStore.open(databasePath.toString()).use { migratedStore ->
+                assertEquals(DeliveryState.ACCEPTED_BY_TRANSPORT, migratedStore.get(event.eventId)?.deliveryState)
+            }
+        } finally {
+            Files.deleteIfExists(databasePath)
+            Files.deleteIfExists(databasePath.resolveSibling("${databasePath.fileName}-wal"))
+            Files.deleteIfExists(databasePath.resolveSibling("${databasePath.fileName}-shm"))
         }
     }
 

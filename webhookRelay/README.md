@@ -4,7 +4,7 @@
 
 ## Configuración
 
-El servicio lee la configuración del entorno. `WEBHOOK_INSTANCES` y las credenciales de cada instancia, además de las tres variables de ntfy, son obligatorias.
+El runtime actual lee la configuración del entorno. `WEBHOOK_INSTANCES` y las credenciales de cada instancia, además de las tres variables de ntfy, son obligatorias. El cliente FCM HTTP v1 está implementado como componente, pero su selección desde `Main` permanece desactivada hasta integrar el registro de instalaciones de AR-32.
 
 | Variable | Obligatoria | Valor / formato |
 | --- | --- | --- |
@@ -13,7 +13,9 @@ El servicio lee la configuración del entorno. `WEBHOOK_INSTANCES` y las credenc
 | `WEBHOOK_<FUENTE>_<ID>_PASSWORD` | Sí, por instancia | Contraseña Basic Auth independiente por instancia. |
 | `NTFY_BASE_URL` | Sí | URL base de ntfy; se exige HTTPS salvo cuando el host es loopback. |
 | `NTFY_TOPIC` | Sí | Tópico ntfy con letras, números, `_` o `-`. |
-| `NTFY_TOKEN` | Sí | Token Bearer para ntfy. |
+| `NTFY_TOKEN` | Sí en el transporte ntfy actual | Token Bearer para ntfy. |
+| `FCM_PROJECT_ID` | Cuando se active FCM | ID del proyecto destino de Firebase. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Cuando se active FCM | Ruta absoluta al JSON de cuenta de servicio montado como secreto dentro del servidor. El contenido no se pasa por variables de entorno. |
 | `WEBHOOK_DATABASE_PATH` | No | Archivo SQLite; por defecto `data/webhook-events.sqlite`. |
 | `WEBHOOK_BIND_HOST` | No | Dirección de escucha; por defecto `127.0.0.1`. |
 | `WEBHOOK_PORT` | No | Puerto entre 1 y 65535; por defecto `8080`. |
@@ -33,15 +35,29 @@ Con JDK 21 y las variables anteriores configuradas:
 
 Comprueba `GET /health/live`. Configura en cada instancia de Radarr/Sonarr un webhook Connect hacia `POST /webhooks/{source}/{instanceId}`, con tipo de contenido JSON y el usuario/contraseña asignados a esa instancia. Por ejemplo, la instancia `main` de Radarr apunta a `/webhooks/radarr/main`. El webhook `Test` recibe `200` y no crea un evento multimedia.
 
-Un evento nuevo devuelve `202` con su `eventId`; un duplicado devuelve `200`. Se puede consultar la entrega con `GET /webhooks/{source}/{instanceId}/events/{eventId}` usando Basic Auth de esa instancia. El estado incluye `pending`, `delivered` o `failed_final` y el número de intentos, sin devolver el contenido del evento.
+Un evento nuevo devuelve `202` con su `eventId`; un duplicado devuelve `200`. Se puede consultar la entrega con `GET /webhooks/{source}/{instanceId}/events/{eventId}` usando Basic Auth de esa instancia. El estado incluye `pending`, `accepted_by_transport` o `failed_final` y el número de intentos, sin devolver el contenido del evento. `accepted_by_transport` no confirma que FCM haya entregado o mostrado el aviso en un dispositivo.
 
 ## Normalización y entrega
 
 - `Grab` genera `GRABBED`. El webhook `Download` de Arr representa la importación: `isUpgrade=false` o ausente genera `IMPORTED`, y `isUpgrade=true` genera `UPGRADED`.
 - Se aceptan `HealthIssue`, `HealthRestored` y `ManualInteractionRequired`. `DownloadFailed`, `ImportFailed` y sus aliases se normalizan si llegan desde una integración configurada; no se consideran triggers nativos garantizados de Connect.
 - `DOWNLOAD_COMPLETED` y `PLEX_INDEXED` son tipos distintos del modelo, pero este servicio no los emite: no consulta qBittorrent ni Plex. Una importación no demuestra que la descarga haya terminado ni que Plex haya indexado el medio.
-- Solo se guarda el evento normalizado. El JSON original, secretos, rutas locales y mensajes libres no se guardan ni se incluyen en las respuestas. Los eventos entregados se purgan de SQLite cada hora cuando superan `WEBHOOK_EVENT_RETENTION_DAYS` (30 días por defecto). Los eventos pendientes y `failed_final` se conservan para reintento o diagnóstico.
+- Solo se guarda el evento normalizado. El JSON original, secretos, rutas locales y mensajes libres no se guardan ni se incluyen en las respuestas. Los eventos aceptados por el transporte se purgan de SQLite cada hora cuando superan `WEBHOOK_EVENT_RETENTION_DAYS` (30 días por defecto). Los eventos pendientes y `failed_final` se conservan para reintento o diagnóstico.
 - Cada publicación ntfy conserva el `eventId` estable, la fuente (`radarr`/`sonarr`), el `instanceId` de la ruta webhook y el tipo normalizado en la cabecera `Click` como URI `arrmatey://notification/<eventId>?source=<source>&instanceId=<id>&type=<type>`. El cuerpo visible mantiene solo el título multimedia o `Evento multimedia recibido`; ntfy puede asignar un ID de mensaje distinto si el outbox repite una publicación.
 - La entrega a ntfy usa backoff exponencial desde un segundo, limitado a 15 minutos y diez intentos. Tras diez fallos queda en `failed_final` para inspección local. La entrega es al menos una vez: una caída después de publicar y antes de marcar como entregado puede repetir el aviso; `eventId` permite reconocerlo.
+
+## Transporte FCM HTTP v1
+
+El contrato data-only de los componentes FCM usa `arrmatey.event.v1` con los campos `schema`, `source`, `instanceId`, `eventId`, `type` y `title` opcional. Cada reintento conserva el mismo `eventId`, para que el cliente pueda deduplicar aunque FCM haya aceptado una solicitud cuya respuesta se perdió. No se envía un bloque `notification`: ArrMatey debe aplicar sus preferencias antes de crear una notificación local.
+
+El JSON HTTP v1 establece prioridad Android `NORMAL` y TTL `86400s` (24 horas). La prioridad normal puede retrasar mensajes durante Doze y FCM puede descartarlos al vencer el TTL. Una respuesta 2xx solo significa que FCM aceptó la solicitud; no existe en este flujo un acuse de recepción, presentación ni lectura del dispositivo.
+
+Para habilitar el runtime tras integrar AR-32, configura `FCM_PROJECT_ID` y monta el JSON de cuenta de servicio fuera del contexto de build en una ruta protegida; dentro del contenedor, `GOOGLE_APPLICATION_CREDENTIALS` debe apuntar a esa ruta. Concede a la cuenta el permiso Firebase Cloud Messaging necesario. El token OAuth corto se obtiene con el scope `https://www.googleapis.com/auth/firebase.messaging`. No pongas el JSON en Git, `.env`, fixtures, logs, argumentos de proceso, recursos Android ni imágenes. `.gitignore` y `.dockerignore` excluyen archivos de cuenta de servicio y credenciales FCM.
+
+Las pruebas automatizadas usan un servidor HTTP local y un proveedor de token falso; no requieren una cuenta Firebase, token de instalación ni secreto real. La prueba física debe usar un proyecto Firebase de prueba y una instalación autorizada después de integrar AR-32. No se debe copiar un token FCM a una variable del servidor para sustituir el registro de instalaciones.
+
+El outbox reintenta errores de red, cuota e indisponibilidad de forma acotada; para cuota respeta el mínimo de un minuto y `Retry-After`. Un `UNREGISTERED` o un `INVALID_ARGUMENT` específico de FCM para un mensaje válido invalida el destino por ID de instalación. Un error genérico de payload no invalida tokens. Tras el máximo de intentos el evento queda `failed_final`; FCM no ofrece garantía exactly-once ni confirma entrega al dispositivo.
+
+El adaptador de `FcmInstallationTargetSource` y la selección del publicador en `Main` están pendientes del merge de AR-32. Hasta entonces el runtime continúa usando ntfy y no se debe declarar habilitado el envío FCM a instalaciones reales.
 
 Los fixtures de Radarr 7.0.3.10918 y Sonarr 4.0.20.3014 están en `src/test/resources/fixtures/`. Revisa compatibilidad antes de habilitar una major de Arr distinta.

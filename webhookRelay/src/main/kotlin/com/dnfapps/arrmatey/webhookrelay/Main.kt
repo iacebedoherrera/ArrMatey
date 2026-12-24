@@ -34,7 +34,7 @@ fun main() {
             val now = Instant.now()
             if (!now.isBefore(nextRetentionCheck)) {
                 try {
-                    store.deleteDeliveredBefore(now.minus(Duration.ofDays(config.eventRetentionDays.toLong())))
+                    store.deleteAcceptedBefore(now.minus(Duration.ofDays(config.eventRetentionDays.toLong())))
                 } catch (_: Exception) {
                     System.err.println("Webhook event retention cleanup failed")
                 }

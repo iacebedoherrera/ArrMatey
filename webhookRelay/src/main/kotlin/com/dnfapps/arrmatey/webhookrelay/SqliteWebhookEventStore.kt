@@ -68,12 +68,22 @@ class SqliteWebhookEventStore private constructor(
     }
 
     @Synchronized
-    override fun markDelivered(eventId: String, deliveredAt: Instant) {
+    override fun markAcceptedByTransport(eventId: String, acceptedAt: Instant) {
         connection.prepareStatement(
-            "UPDATE webhook_event SET delivery_state = 'DELIVERED', delivered_at = ? WHERE event_id = ?",
+            "UPDATE webhook_event SET delivery_state = 'ACCEPTED_BY_TRANSPORT', delivered_at = ? WHERE event_id = ?",
         ).use { statement ->
-            statement.setString(1, deliveredAt.toString())
+            statement.setString(1, acceptedAt.toString())
             statement.setString(2, eventId)
+            statement.executeUpdate()
+        }
+    }
+
+    @Synchronized
+    override fun markFailedPermanently(eventId: String) {
+        connection.prepareStatement(
+            "UPDATE webhook_event SET delivery_state = 'FAILED_FINAL', attempt_count = attempt_count + 1 WHERE event_id = ? AND delivery_state = 'PENDING'",
+        ).use { statement ->
+            statement.setString(1, eventId)
             statement.executeUpdate()
         }
     }
@@ -108,8 +118,8 @@ class SqliteWebhookEventStore private constructor(
     }
 
     @Synchronized
-    override fun deleteDeliveredBefore(cutoff: Instant): Int = connection.prepareStatement(
-        "DELETE FROM webhook_event WHERE delivery_state = 'DELIVERED' AND julianday(delivered_at) < julianday(?)",
+    override fun deleteAcceptedBefore(cutoff: Instant): Int = connection.prepareStatement(
+        "DELETE FROM webhook_event WHERE delivery_state = 'ACCEPTED_BY_TRANSPORT' AND julianday(delivered_at) < julianday(?)",
     ).use { statement ->
         statement.setString(1, cutoff.toString())
         statement.executeUpdate()
@@ -147,6 +157,9 @@ class SqliteWebhookEventStore private constructor(
             )
             statement.execute(
                 "CREATE INDEX IF NOT EXISTS webhook_event_pending ON webhook_event(delivery_state, next_attempt_at)",
+            )
+            statement.execute(
+                "UPDATE webhook_event SET delivery_state = 'ACCEPTED_BY_TRANSPORT' WHERE delivery_state = 'DELIVERED'",
             )
         }
     }

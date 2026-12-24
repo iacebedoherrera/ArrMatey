@@ -136,4 +136,7 @@ skills-lock.json
 # Private ntfy integration environment
 **/.env
 **/.env.local
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+**/fcm-credentials*.json
 webhookRelay/deploy/runtime/
