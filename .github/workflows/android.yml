@@ -149,6 +149,14 @@ jobs:
           name: test-results
           path: "**/build/test-results/**/*.xml"
 
+      - name: Upload Room database schemas
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: room-database-schemas
+          path: shared/schemas
+          if-no-files-found: error
+
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
