@@ -5,8 +5,8 @@ import androidx.sqlite.SQLiteStatement
 import com.dnfapps.arrmatey.database.migrations.migrations
 import io.mockk.every
 import io.mockk.mockk
-import java.sql.Connection as JdbcConnection
 import java.sql.DriverManager
+import java.sql.Connection as JdbcConnection
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -46,7 +46,10 @@ class NotificationHistoryMigrationTest {
             database.execute("PRAGMA user_version = 20")
 
             assertEquals(20, database.queryInt("PRAGMA user_version"))
-            assertEquals("Local Radarr", database.queryString("SELECT label FROM instances WHERE url = 'https://radarr.local'"))
+            assertEquals(
+                "Local Radarr",
+                database.queryString("SELECT label FROM instances WHERE url = 'https://radarr.local'"),
+            )
             assertEquals(
                 version20.identityHash(),
                 database.queryString("SELECT identity_hash FROM room_master_table WHERE id = 42"),
@@ -93,38 +96,32 @@ class NotificationHistoryMigrationTest {
 
     private fun JsonObject.identityHash(): String = getValue("identityHash").jsonPrimitive.content
 
-    private fun JsonObject.notificationHistoryColumns(): List<String> =
-        getValue("entities").jsonArray
-            .single { it.jsonObject.getValue("tableName").jsonPrimitive.content == "notification_history" }
-            .jsonObject
-            .getValue("fields")
-            .jsonArray
-            .map { it.jsonObject.getValue("columnName").jsonPrimitive.content }
+    private fun JsonObject.notificationHistoryColumns(): List<String> = getValue("entities").jsonArray
+        .single { it.jsonObject.getValue("tableName").jsonPrimitive.content == "notification_history" }
+        .jsonObject
+        .getValue("fields")
+        .jsonArray
+        .map { it.jsonObject.getValue("columnName").jsonPrimitive.content }
 
     private fun JdbcConnection.execute(sql: String) {
         createStatement().use { it.execute(sql) }
     }
 
-    private fun JdbcConnection.queryInt(sql: String): Int =
-        createStatement().use { statement ->
-            statement.executeQuery(sql).use { resultSet ->
-                resultSet.next()
-                resultSet.getInt(1)
-            }
+    private fun JdbcConnection.queryInt(sql: String): Int = createStatement().use { statement ->
+        statement.executeQuery(sql).use { resultSet ->
+            resultSet.next()
+            resultSet.getInt(1)
         }
+    }
 
-    private fun JdbcConnection.queryString(sql: String): String =
-        createStatement().use { statement ->
-            statement.executeQuery(sql).use { resultSet ->
-                resultSet.next()
-                resultSet.getString(1)
-            }
+    private fun JdbcConnection.queryString(sql: String): String = createStatement().use { statement ->
+        statement.executeQuery(sql).use { resultSet ->
+            resultSet.next()
+            resultSet.getString(1)
         }
+    }
 
-    private fun JdbcConnection.queryStrings(
-        sql: String,
-        column: String,
-    ): List<String> =
+    private fun JdbcConnection.queryStrings(sql: String, column: String): List<String> =
         createStatement().use { statement ->
             statement.executeQuery(sql).use { resultSet ->
                 buildList {
