@@ -1,10 +1,10 @@
 # Propuesta
 
-## Motivo
+## Why
 
 `webhookRelay` recibe eventos Connect de Radarr y Sonarr, pero ArrMatey todavía obliga a configurar cada instancia a mano. Una configuración incorrecta, repetida o con permisos insuficientes puede dejar conexiones duplicadas o alterar integraciones que el usuario ya tenía.
 
-## Cambios
+## What Changes
 
 - Añadir a Integraciones una guía manual con URL Connect, identidad de instancia y eventos compatibles.
 - Añadir detección, prueba y configuración opcional mediante la API de Connect en Radarr y Sonarr.
