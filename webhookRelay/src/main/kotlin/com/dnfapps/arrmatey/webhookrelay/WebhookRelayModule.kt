@@ -4,14 +4,21 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respondText
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 
 const val MAX_WEBHOOK_BODY_BYTES = 256 * 1024
@@ -21,10 +28,81 @@ fun Application.webhookRelayModule(
     store: WebhookEventStore,
     normalizer: WebhookPayloadNormalizer = WebhookPayloadNormalizer(),
     now: () -> Instant = Instant::now,
+    fcmInstallationStore: FcmInstallationStore? = null,
 ) {
     routing {
         get("/health/live") {
             call.respondText("ok")
+        }
+
+        route("/fcm/installations") {
+            post {
+                val fcmConfig = config.fcmInstallation
+                    ?: return@post call.respondText("service unavailable", status = HttpStatusCode.ServiceUnavailable)
+                val installationStore = fcmInstallationStore
+                    ?: return@post call.respondText("service unavailable", status = HttpStatusCode.ServiceUnavailable)
+                val credential = parseBearerCredential(call.request.headers[HttpHeaders.Authorization])
+                if (credential == null || !fcmConfig.authorizesEnrollment(credential)) {
+                    return@post call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                }
+                val registration = call.readFcmEnrollmentRequest() ?: return@post
+                val result = try {
+                    installationStore.enroll(
+                        registration.installationId,
+                        registration.managementCredential,
+                        registration.token,
+                        now(),
+                    )
+                } catch (_: Exception) {
+                    return@post call.respondText("temporarily unavailable", status = HttpStatusCode.ServiceUnavailable)
+                }
+                when (result) {
+                    FcmEnrollmentResult.CREATED -> call.respondText("", status = HttpStatusCode.Created)
+                    FcmEnrollmentResult.UPDATED -> call.respondText("", status = HttpStatusCode.NoContent)
+                    FcmEnrollmentResult.UNAUTHORIZED, FcmEnrollmentResult.REVOKED -> {
+                        call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                    }
+                }
+            }
+
+            put("/{installationId}") {
+                if (config.fcmInstallation == null || fcmInstallationStore == null) {
+                    return@put call.respondText("service unavailable", status = HttpStatusCode.ServiceUnavailable)
+                }
+                val installationId = call.parameters["installationId"]
+                    ?.takeIf { runCatching { requireValidFcmInstallationId(it) }.isSuccess }
+                    ?: return@put call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                val credential = parseBearerCredential(call.request.headers[HttpHeaders.Authorization])
+                    ?: return@put call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                val token = call.readFcmRegistrationToken() ?: return@put
+                val rotated = try {
+                    fcmInstallationStore.rotate(installationId, credential, token, now())
+                } catch (_: Exception) {
+                    return@put call.respondText("temporarily unavailable", status = HttpStatusCode.ServiceUnavailable)
+                }
+                if (!rotated) return@put call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                call.respondText("", status = HttpStatusCode.NoContent)
+            }
+
+            delete("/{installationId}") {
+                if (config.fcmInstallation == null || fcmInstallationStore == null) {
+                    return@delete call.respondText("service unavailable", status = HttpStatusCode.ServiceUnavailable)
+                }
+                val installationId = call.parameters["installationId"]
+                    ?.takeIf { runCatching { requireValidFcmInstallationId(it) }.isSuccess }
+                    ?: return@delete call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                val credential = parseBearerCredential(call.request.headers[HttpHeaders.Authorization])
+                    ?: return@delete call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                val revocation = try {
+                    fcmInstallationStore.revoke(installationId, credential, now())
+                } catch (_: Exception) {
+                    return@delete call.respondText("temporarily unavailable", status = HttpStatusCode.ServiceUnavailable)
+                }
+                if (revocation != FcmRevocationResult.REVOKED) {
+                    return@delete call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                }
+                call.respondText("", status = HttpStatusCode.NoContent)
+            }
         }
 
         route("/webhooks/{source}/{instanceId}") {
@@ -124,3 +202,83 @@ fun Application.webhookRelayModule(
         }
     }
 }
+
+private suspend fun ApplicationCall.readFcmRegistrationToken(): String? {
+    val requestJson = readFcmRequestJson() ?: return null
+    val token = requestJson.takeIf { it.keys == setOf("token") }
+        ?.stringValue("token")
+    if (token == null || runCatching { requireValidFcmToken(token) }.isFailure) {
+        respondText("invalid payload", status = HttpStatusCode.BadRequest)
+        return null
+    }
+    return token
+}
+
+private suspend fun ApplicationCall.readFcmEnrollmentRequest(): FcmEnrollmentRequest? {
+    val requestJson = readFcmRequestJson() ?: return null
+    if (requestJson.keys != setOf("installationId", "managementCredential", "token")) {
+        respondText("invalid payload", status = HttpStatusCode.BadRequest)
+        return null
+    }
+    val installationId = requestJson.stringValue("installationId")
+    val managementCredential = requestJson.stringValue("managementCredential")
+    val token = requestJson.stringValue("token")
+    if (installationId == null ||
+        managementCredential == null ||
+        token == null ||
+        runCatching { requireValidFcmInstallationId(installationId) }.isFailure ||
+        runCatching { requireValidFcmManagementCredential(managementCredential) }.isFailure ||
+        runCatching { requireValidFcmToken(token) }.isFailure
+    ) {
+        respondText("invalid payload", status = HttpStatusCode.BadRequest)
+        return null
+    }
+    return FcmEnrollmentRequest(installationId, managementCredential, token)
+}
+
+private suspend fun ApplicationCall.readFcmRequestJson(): JsonObject? {
+    val contentType = request.headers[HttpHeaders.ContentType]
+        ?.substringBefore(';')
+        ?.trim()
+    if (!contentType.equals(ContentType.Application.Json.toString(), ignoreCase = true)) {
+        respondText("unsupported content type", status = HttpStatusCode.UnsupportedMediaType)
+        return null
+    }
+    val contentLength = request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+    if (contentLength != null && contentLength > MAX_FCM_REGISTRATION_BODY_BYTES) {
+        respondText("payload too large", status = HttpStatusCode.PayloadTooLarge)
+        return null
+    }
+    val requestBody = try {
+        receiveChannel().readBuffer(MAX_FCM_REGISTRATION_BODY_BYTES.toLong() + 1).readByteArray()
+    } catch (_: Exception) {
+        respondText("invalid payload", status = HttpStatusCode.BadRequest)
+        return null
+    }
+    if (requestBody.size > MAX_FCM_REGISTRATION_BODY_BYTES) {
+        respondText("payload too large", status = HttpStatusCode.PayloadTooLarge)
+        return null
+    }
+    val requestJson = runCatching { Json.parseToJsonElement(requestBody.toString(Charsets.UTF_8)) as? JsonObject }
+        .getOrNull()
+    if (requestJson == null) {
+        respondText("invalid payload", status = HttpStatusCode.BadRequest)
+        return null
+    }
+    return requestJson
+}
+
+private fun JsonObject.stringValue(key: String): String? = get(key)
+    ?.takeIf { it.jsonPrimitive.isString }
+    ?.jsonPrimitive
+    ?.contentOrNull
+
+private data class FcmEnrollmentRequest(
+    val installationId: String,
+    val managementCredential: String,
+    val token: String,
+) {
+    override fun toString(): String = "FcmEnrollmentRequest(installationId=$installationId, managementCredential=[redacted], token=[redacted])"
+}
+
+const val MAX_FCM_REGISTRATION_BODY_BYTES = 8 * 1024
