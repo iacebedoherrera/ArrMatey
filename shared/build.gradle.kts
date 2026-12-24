@@ -158,7 +158,9 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(libs.mockk)
             implementation(libs.robolectric)
+            implementation(libs.sqlite.jdbc)
         }
+        getByName("androidHostTest").resources.srcDir("$projectDir/schemas")
     }
 }
 
