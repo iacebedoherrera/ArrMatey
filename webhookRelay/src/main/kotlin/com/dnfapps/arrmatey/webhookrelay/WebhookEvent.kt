@@ -99,6 +99,8 @@ data class NormalizedWebhookEvent(
     val mediaTitle: String?,
     val quality: String?,
     val downloadClient: String?,
+    val downloadId: String? = null,
+    val mediaYear: Int? = null,
 )
 
 data class StoredWebhookEvent(

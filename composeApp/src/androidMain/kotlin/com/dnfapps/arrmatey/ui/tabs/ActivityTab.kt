@@ -12,8 +12,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -100,6 +103,9 @@ fun ActivityTab(
                 ActivityHomeScreen(
                     wideRailIsVisible = wideRailIsVisible,
                     onBack = onBack,
+                    onNavigateToNotificationHistory = {
+                        navigation.navigateTo(ActivityScreen.NotificationHistory())
+                    },
                     onNavigateToManualImport = { initialInstanceId ->
                         navigation.toManualImport(initialInstanceId)
                     },
@@ -157,6 +163,13 @@ fun ActivityTab(
                     },
                 )
             }
+            entry<ActivityScreen.NotificationHistory> { screen ->
+                NotificationHistoryScreen(
+                    focusEventKey = screen.focusEventKey,
+                    onBack = { navigation.popBackStack() },
+                    navigationManager = navigationManager,
+                )
+            }
             mediaNavEntries(
                 navigation = navigation,
                 isExpanded = isExpanded,
@@ -173,6 +186,7 @@ fun ActivityHomeScreen(
     onNavigateToInteractiveSearch: (WantedMediaItem) -> Unit,
     onNavigateToManualImport: ((Long?) -> Unit)? = null,
     onBack: (() -> Unit)? = null,
+    onNavigateToNotificationHistory: () -> Unit = {},
     viewModel: ActivityQueueViewModel = koinViewModel(),
     preferences: PreferencesStore = koinInject(),
 ) {
@@ -298,6 +312,12 @@ fun ActivityHomeScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = onNavigateToNotificationHistory) {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = mokoString(MR.strings.notification_history_title),
+                            )
+                        }
                         ActivityFilterMenu(
                             instances = instances,
                             selectedTab = uiState.selectedTab,

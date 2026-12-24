@@ -34,9 +34,22 @@ class NtfyPublisher(
         val label = event.type.name.replace('_', ' ').lowercase()
         val title = "${event.source.pathSegment.replaceFirstChar(Char::uppercase)} · $label"
         val message = event.mediaTitle ?: "Evento multimedia recibido"
-        val click =
-            "arrmatey://notification/${event.eventId}" +
-                "?source=${event.source.pathSegment}&instanceId=${event.instanceId}&type=${event.type.name}"
+        val clickParameters = buildList {
+            add("source=${event.source.pathSegment}")
+            add("instanceId=${event.instanceId}")
+            add("type=${event.type.name}")
+            event.mediaId?.let { add("mediaId=$it") }
+            event.fileId?.let { add("fileId=$it") }
+            event.mediaYear?.let { add("year=$it") }
+            event.downloadId?.let { add("downloadId=$it") }
+            event.downloadClient
+                ?.trim()
+                ?.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it in "._-" }
+                ?.take(80)
+                ?.takeIf(String::isNotEmpty)
+                ?.let { add("downloadClient=$it") }
+        }.joinToString("&")
+        val click = "arrmatey://notification/${event.eventId}?$clickParameters"
         val request = HttpRequest.newBuilder(endpoint)
             .timeout(Duration.ofSeconds(20))
             .header("Authorization", "Bearer $token")
