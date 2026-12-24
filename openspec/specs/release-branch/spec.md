@@ -1,19 +1,19 @@
-# Release branch specification
+# release-branch Specification
 
 ## Purpose
 
-Definir la creación manual de ramas de release versionadas desde la rama estable `custom` del fork.
+Definir la creación manual de ramas de release desde la rama estable `custom` del fork, con la versión de la aplicación preparada en el código.
 
 ## Requirements
 
 ### Requirement: Crear manualmente una rama de release desde custom
 
-El workflow SHALL ofrecer una entrada obligatoria de versión y SHALL crear una rama con el formato `release/X.Y.Z` desde el commit de `custom` seleccionado al iniciar la ejecución.
+El workflow SHALL ofrecer una entrada obligatoria de versión y SHALL crear `release/X.Y.Z` desde el commit de `custom` seleccionado al iniciar la ejecución. El commit de preparación SHALL establecer `versionName` a `X.Y.Z` e incrementar `versionCode` en uno respecto al valor de ese commit.
 
 #### Scenario: Se introduce una versión válida desde custom
 
 - **WHEN** una persona inicia el workflow desde `custom` e introduce una versión válida `X.Y.Z`
-- **THEN** se crea `release/X.Y.Z` apuntando al commit de `custom` que inició esa ejecución
+- **THEN** se crea `release/X.Y.Z` con un commit basado en el commit seleccionado de `custom`, `versionName` igual a `X.Y.Z` y `versionCode` incrementado en uno
 
 #### Scenario: El workflow se inicia desde otra rama
 
@@ -41,3 +41,7 @@ La creación SHALL fallar si `release/X.Y.Z` ya existe y SHALL conservar la refe
 ### Requirement: Limitar permisos de escritura
 
 El workflow SHALL usar permisos vacíos por defecto y SHALL conceder al job creador únicamente `contents: write` para crear la referencia.
+
+#### Scenario: El job creador recibe permisos mínimos
+- **WHEN** el workflow ejecuta la creación de una rama de release
+- **THEN** solo el job creador recibe `contents: write` y los demás jobs conservan permisos vacíos

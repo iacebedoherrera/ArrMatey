@@ -168,6 +168,7 @@ import com.dnfapps.arrmatey.monitoring.viewmodel.MonitoringHistoryViewModel
 import com.dnfapps.arrmatey.monitoring.viewmodel.MonitoringViewModel
 import com.dnfapps.arrmatey.notifications.NotificationCleanupUseCase
 import com.dnfapps.arrmatey.notifications.ScheduleNotificationUseCase
+import com.dnfapps.arrmatey.notifications.webhook.ConnectWebhookSetupViewModel
 import com.dnfapps.arrmatey.seerr.api.model.MediaIssuePackage
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.usecase.CancelRequestUseCase
@@ -615,6 +616,7 @@ val viewModelModule =
             )
         }
         viewModelOf(::MoreScreenViewModel)
+        viewModelOf(::ConnectWebhookSetupViewModel)
         viewModelOf(::AddInstanceViewModel)
         viewModel { (instanceId: Long) ->
             EditInstanceViewModel(instanceId, get(), get(), get(), get(), get(), get(), get())

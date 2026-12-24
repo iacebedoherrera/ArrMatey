@@ -56,6 +56,7 @@ import com.dnfapps.arrmatey.mediaserver.viewmodel.MediaServerSettingsViewModel
 import com.dnfapps.arrmatey.model.IconSource
 import com.dnfapps.arrmatey.model.SettingItem
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
+import com.dnfapps.arrmatey.notifications.webhook.ConnectWebhookSetupViewModel
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.SettingsGroup
@@ -71,12 +72,15 @@ fun IntegrationsSettingsScreen(
     onConfigureMediaServer: ((MediaServerType) -> Unit)? = null,
     viewModel: MoreScreenViewModel = koinViewModel(),
     mediaServerViewModel: MediaServerSettingsViewModel = koinViewModel(),
+    webhookViewModel: ConnectWebhookSetupViewModel = koinViewModel(),
 ) {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val configuredServers by mediaServerViewModel.configuredServers.collectAsStateWithLifecycle()
     val configState by mediaServerViewModel.configState.collectAsStateWithLifecycle()
+    val webhookInstances by webhookViewModel.instances.collectAsStateWithLifecycle()
+    val webhookStates by webhookViewModel.states.collectAsStateWithLifecycle()
 
     val smartAddAction by viewModel.smartAddSeerrAction.collectAsStateWithLifecycle()
     val combineSeerrArrMedia by viewModel.combineSeerrArrMedia.collectAsStateWithLifecycle()
@@ -385,6 +389,11 @@ fun IntegrationsSettingsScreen(
             )
 
             NtfyNotificationSettingsCard()
+            ConnectWebhookSettingsCard(
+                instances = webhookInstances,
+                states = webhookStates,
+                viewModel = webhookViewModel,
+            )
         }
     }
 }

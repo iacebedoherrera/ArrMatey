@@ -23,6 +23,8 @@ import com.dnfapps.arrmatey.navigation.RequestsTabNavigator
 import com.dnfapps.arrmatey.navigation.SeriesTabNavigator
 import com.dnfapps.arrmatey.navigation.SettingsTabNavigator
 import com.dnfapps.arrmatey.navigation.TracearrTabNavigator
+import com.dnfapps.arrmatey.notifications.AndroidConnectWebhookOwnershipStore
+import com.dnfapps.arrmatey.notifications.webhook.ConnectWebhookOwnershipStore
 import com.dnfapps.arrmatey.shortcuts.AppShortcutManager
 import com.dnfapps.arrmatey.ui.helpers.ArrImageLoader
 import com.dnfapps.arrmatey.utils.AndroidCrashManager
@@ -34,6 +36,7 @@ val androidModule =
         single { AppState() }
 
         single { AndroidPreferencesStore(get()) }
+        single<ConnectWebhookOwnershipStore> { AndroidConnectWebhookOwnershipStore(get()) }
 
         // Shortcuts
         single { AppShortcutManager(get(), get(), get(), get(), get()) }
