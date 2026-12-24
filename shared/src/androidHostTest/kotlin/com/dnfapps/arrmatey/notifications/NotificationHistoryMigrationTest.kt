@@ -10,9 +10,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.sql.DriverManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import java.sql.DriverManager
 import java.sql.Connection as JdbcConnection
 
 class NotificationHistoryMigrationTest {
