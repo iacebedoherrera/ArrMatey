@@ -11,7 +11,8 @@ class FcmInstallationMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        val event = FcmNotificationEventParser.parse(message.data) ?: return
-        FcmNotificationEventWorkScheduler.schedule(this, message.data, event.eventKey)
+        FcmNotificationEventMessageHandler { data, eventKey ->
+            FcmNotificationEventWorkScheduler.schedule(this, data, eventKey)
+        }.handle(message.data)
     }
 }
