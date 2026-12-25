@@ -7,11 +7,13 @@ interface WebhookEventStore : AutoCloseable {
 
     fun pending(now: Instant, limit: Int): List<StoredWebhookEvent>
 
-    fun markDelivered(eventId: String, deliveredAt: Instant)
+    fun markAcceptedByTransport(eventId: String, acceptedAt: Instant)
 
     fun markFailed(eventId: String, nextAttemptAt: Instant, maxAttempts: Int)
 
+    fun markFailedPermanently(eventId: String)
+
     fun get(eventId: String): StoredWebhookEvent?
 
-    fun deleteDeliveredBefore(cutoff: Instant): Int
+    fun deleteAcceptedBefore(cutoff: Instant): Int
 }

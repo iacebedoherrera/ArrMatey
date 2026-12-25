@@ -7,6 +7,13 @@ fun interface EventPublisher {
     fun publish(event: NormalizedWebhookEvent)
 }
 
+class RetryableDeliveryException(
+    message: String,
+    val retryAfter: Duration? = null,
+) : RuntimeException(message)
+
+class PermanentDeliveryException(message: String) : RuntimeException(message)
+
 class OutboxDispatcher(
     private val store: WebhookEventStore,
     private val publisher: EventPublisher,
@@ -21,7 +28,15 @@ class OutboxDispatcher(
         events.forEach { stored ->
             try {
                 publisher.publish(stored.event)
-                store.markDelivered(stored.event.eventId, now())
+                store.markAcceptedByTransport(stored.event.eventId, now())
+            } catch (_: PermanentDeliveryException) {
+                store.markFailedPermanently(stored.event.eventId)
+            } catch (failure: RetryableDeliveryException) {
+                val nextAttempt = stored.attemptCount + 1
+                val multiplier = 1L shl (nextAttempt - 1).coerceIn(0, 20)
+                val backoff = baseDelay.multipliedBy(multiplier).coerceAtMost(maxDelay)
+                val delay = maxOf(backoff, failure.retryAfter ?: Duration.ZERO)
+                store.markFailed(stored.event.eventId, currentTime.plus(delay), maxAttempts)
             } catch (_: Exception) {
                 val nextAttempt = stored.attemptCount + 1
                 val multiplier = 1L shl (nextAttempt - 1).coerceIn(0, 20)

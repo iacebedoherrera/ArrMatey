@@ -1,6 +1,6 @@
 # Entorno privado de ntfy y webhookRelay
 
-Esta pila local sirve para demostrar el flujo Radarr → `webhookRelay` → ntfy. No configura Proxmox, servicios *arr, Tailscale, DNS, firewall ni certificados del homelab. Solo publica puertos del host en loopback y no usa Tailscale Funnel.
+Esta pila local demuestra el flujo Radarr → `webhookRelay` → ntfy o FCM, según `NOTIFICATION_TRANSPORT`. No configura Proxmox, servicios *arr, Tailscale, DNS, firewall ni certificados del homelab. Solo publica puertos del host en loopback y no usa Tailscale Funnel.
 
 ## Preparar secretos de prueba
 
@@ -25,10 +25,13 @@ No pongas contraseñas, hashes ni tokens reales en este archivo versionado ni en
 
 ## Registro FCM opcional
 
-El ejemplo deja desactivado el registro FCM. Para una prueba autorizada, configura también:
+El ejemplo deja `NOTIFICATION_TRANSPORT=ntfy`. Para activar FCM en un entorno autorizado, configura:
 
 - `FCM_INSTALLATION_ENROLLMENT_KEY`: 32 bytes aleatorios codificados en base64url.
 - `FCM_TOKEN_ENCRYPTION_KEY`: 32 bytes aleatorios codificados en Base64.
+- `FCM_PROJECT_ID`: ID del proyecto Firebase de prueba.
+- `FCM_SERVICE_ACCOUNT_FILE`: ruta absoluta del JSON de cuenta de servicio, fuera del repositorio y del contexto de build.
+- `NOTIFICATION_TRANSPORT=fcm`.
 
 Genera cada valor con un generador criptográfico para obtener 32 bytes. Configúralos mediante un gestor de secretos o en el `.env` local ignorado por Git; no los incluyas en el repositorio, fixtures, logs ni capturas. Guarda una copia protegida de la clave AES fuera del volumen SQLite. Se puede rotar la clave de alta sustituyendo el valor y reiniciando el relay: las instalaciones existentes usan credenciales individuales y no dependen de ella. No sustituyas la clave AES hasta disponer de una migración para volver a cifrar los tokens; la versión actual no puede rotarla sin volver ilegibles los tokens existentes. El proxy TLS expone `/fcm/installations` y `/fcm/installations/*` al relay. Sin ambas claves, la API responde `503`; con una configuración incompleta, el relay falla al arrancar. El smoke test actual valida webhooks y ntfy, no hace altas FCM ni envía avisos FCM.
 
@@ -51,6 +54,14 @@ El smoke test usa un `downloadId` único para que las ejecuciones repetidas no c
 
 En GitHub Actions, `create-ci-env.sh` genera credenciales aleatorias de un solo uso y ejecuta el mismo smoke test sin secretos almacenados en el repositorio.
 
+## Secretos FCM
+
+El cliente FCM HTTP v1 se prueba con un servidor local y un proveedor OAuth falso; las pruebas normales no necesitan una cuenta Firebase. El transporte se conecta al store protegido de instalaciones del relay y solo envía a destinos activos.
+
+`NOTIFICATION_TRANSPORT=ntfy` sigue siendo el valor de ejemplo y permite rollback. Para FCM, provisiona el JSON de cuenta de servicio fuera del repositorio y del contexto de Docker. En el `.env` local ignorado, asigna su ruta host a `FCM_SERVICE_ACCOUNT_FILE`, `FCM_PROJECT_ID` al proyecto destino y `GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/fcm-service-account.json`. Compose monta el fichero de cuenta de servicio en esa ruta, en solo lectura. El proceso corre como UID 10001; limita el fichero en el host para que ese usuario pueda leerlo y ningún otro usuario del servicio tenga acceso. No copies el JSON a `.env`, a una carpeta bajo el contexto de build, ni a argumentos, logs o recursos Android. Git y Docker ignoran los patrones comunes de claves de cuenta de servicio.
+
+Para un ensayo físico, usa una cuenta y un proyecto Firebase de prueba, y una instalación registrada con ArrMatey. No uses un token FCM pegado a la configuración como sustituto del registro seguro. Rota el secreto en el gestor de secretos y reinicia el servicio; no crees ni guardes una copia nueva dentro del repositorio.
+
 ## Acceso privado y TLS
 
 Compose limita los dos puertos a `127.0.0.1`: `18443` ofrece TLS con una CA local para el smoke test, y `18080` expone el proxy HTTP solo en loopback para que Tailscale Serve pueda terminar TLS. ntfy y el relay solo usan la red interna `integration`; Caddy conecta esa red con `edge`, una bridge privada de Compose para publicar sus dos puertos locales. ntfy y el relay no publican puertos propios.
@@ -69,7 +80,7 @@ curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443
 curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443/v1/health
 ```
 
-ntfy guarda mensajes en SQLite durante 72 horas por defecto (`NTFY_CACHE_DURATION`). El relay purga cada hora eventos `DELIVERED` con más de 30 días (`WEBHOOK_EVENT_RETENTION_DAYS`); mantiene pendientes y fallidos para reintento o diagnóstico.
+ntfy guarda mensajes en SQLite durante 72 horas por defecto (`NTFY_CACHE_DURATION`). El relay purga cada hora eventos `accepted_by_transport` con más de 30 días (`WEBHOOK_EVENT_RETENTION_DAYS`); mantiene pendientes y fallidos para reintento o diagnóstico. Esa aceptación solo acredita la respuesta satisfactoria del transporte seleccionado, no la recepción en Android.
 
 ## Rollback
 
@@ -81,4 +92,4 @@ docker compose --project-directory webhookRelay/deploy \
   --file webhookRelay/deploy/compose.yaml down
 ```
 
-`down` conserva los volúmenes; no añadas `-v`. Restaura la revisión del relay y el tag de ntfy que se probaron antes, y vuelve a arrancar con `bash webhookRelay/deploy/scripts/smoke-test.sh`. Si la versión ntfy modificó el esquema de sus datos, restaura primero la copia de los volúmenes previa a la actualización.
+`down` conserva los volúmenes; no añadas `-v`. Cambia `NOTIFICATION_TRANSPORT=ntfy` y reinicia con las variables ntfy conservadas. Para volver a la revisión anterior, restaura también el tag de ntfy que se probó antes y ejecuta `bash webhookRelay/deploy/scripts/smoke-test.sh`. Los eventos que FCM ya aceptó no vuelven automáticamente al outbox; los que sigan pendientes se procesarán con ntfy. Si la versión ntfy modificó el esquema de sus datos, restaura primero la copia de los volúmenes previa a la actualización.

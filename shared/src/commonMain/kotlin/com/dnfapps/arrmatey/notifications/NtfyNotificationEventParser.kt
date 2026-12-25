@@ -6,24 +6,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
-data class NtfyNotificationEvent(
-    val ntfyMessageId: String,
-    val source: String,
-    val remoteInstanceId: String,
-    val eventId: String,
-    val type: NotificationEventType,
-    val mediaTitle: String?,
-    val mediaId: Long? = null,
-    val fileId: Long? = null,
-    val mediaYear: Int? = null,
-    val downloadId: String? = null,
-    val downloadClient: String? = null,
-    val occurredAtEpochSeconds: Long? = null,
-) {
-    val eventKey: String
-        get() = NotificationEventKey.create(source, remoteInstanceId, eventId)
-}
-
 object NtfyNotificationEventParser {
     private val clickPattern = Regex(
         "^arrmatey://notification/([a-f0-9]{64})\\?source=(radarr|sonarr)" +
@@ -39,7 +21,7 @@ object NtfyNotificationEventParser {
         message.string("id")?.takeIf(ntfyMessageIdPattern::matches)
     }.getOrNull()
 
-    fun parse(line: String): NtfyNotificationEvent? = runCatching {
+    fun parse(line: String): NotificationEvent? = runCatching {
         val message = Json.parseToJsonElement(line).jsonObject
         if (message.string("event") != "message") return null
 
@@ -57,8 +39,8 @@ object NtfyNotificationEventParser {
         val downloadId = match.groupValues[8].takeIf(String::isNotEmpty)
         val downloadClient = match.groupValues[9].takeIf(String::isNotEmpty)
 
-        NtfyNotificationEvent(
-            ntfyMessageId = ntfyId,
+        NotificationEvent(
+            transportMessageId = ntfyId,
             source = source,
             remoteInstanceId = instanceId,
             eventId = eventId,

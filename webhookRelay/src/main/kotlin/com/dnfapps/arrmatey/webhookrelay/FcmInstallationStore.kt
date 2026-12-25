@@ -22,6 +22,15 @@ enum class FcmRevocationResult {
     UNAUTHORIZED,
 }
 
+class StoredFcmInstallation(
+    val installationId: String,
+    private val registrationToken: String,
+) {
+    internal fun tokenForSend(): String = registrationToken
+
+    override fun toString(): String = "StoredFcmInstallation(installationId=$installationId)"
+}
+
 interface FcmInstallationStore : AutoCloseable {
     fun enroll(
         installationId: String,
@@ -43,7 +52,15 @@ interface FcmInstallationStore : AutoCloseable {
         now: Instant,
     ): FcmRevocationResult
 
-    fun activeTokens(): List<String>
+    fun activeInstallations(): List<StoredFcmInstallation>
+
+    fun invalidateToken(
+        installationId: String,
+        expectedToken: String,
+        now: Instant,
+    ): Boolean
+
+    fun activeTokens(): List<String> = activeInstallations().map(StoredFcmInstallation::tokenForSend)
 }
 
 class SqliteFcmInstallationStore private constructor(
@@ -155,13 +172,50 @@ class SqliteFcmInstallationStore private constructor(
     }
 
     @Synchronized
-    override fun activeTokens(): List<String> = connection.createStatement().use { statement ->
+    override fun activeInstallations(): List<StoredFcmInstallation> = connection.createStatement().use { statement ->
         statement.executeQuery(
-            "SELECT encrypted_token FROM fcm_installation WHERE encrypted_token IS NOT NULL AND revoked_at IS NULL",
+            "SELECT installation_id, encrypted_token FROM fcm_installation WHERE encrypted_token IS NOT NULL AND revoked_at IS NULL",
         ).use { results ->
             buildList {
-                while (results.next()) add(tokenCipher.decrypt(results.getBytes("encrypted_token")))
+                while (results.next()) {
+                    add(
+                        StoredFcmInstallation(
+                            installationId = results.getString("installation_id"),
+                            registrationToken = tokenCipher.decrypt(results.getBytes("encrypted_token")),
+                        ),
+                    )
+                }
             }
+        }
+    }
+
+    @Synchronized
+    override fun invalidateToken(
+        installationId: String,
+        expectedToken: String,
+        now: Instant,
+    ): Boolean {
+        requireValidFcmInstallationId(installationId)
+        requireValidFcmToken(expectedToken)
+        val encryptedToken = connection.prepareStatement(
+            "SELECT encrypted_token FROM fcm_installation WHERE installation_id = ? AND revoked_at IS NULL",
+        ).use { statement ->
+            statement.setString(1, installationId)
+            statement.executeQuery().use { results ->
+                if (results.next()) results.getBytes("encrypted_token") else null
+            }
+        } ?: return false
+        val currentToken = tokenCipher.decrypt(encryptedToken)
+        if (!MessageDigest.isEqual(currentToken.toByteArray(Charsets.UTF_8), expectedToken.toByteArray(Charsets.UTF_8))) {
+            return false
+        }
+        return connection.prepareStatement(
+            "UPDATE fcm_installation SET encrypted_token = NULL, updated_at = ? WHERE installation_id = ? AND revoked_at IS NULL AND encrypted_token = ?",
+        ).use { statement ->
+            statement.setString(1, now.toString())
+            statement.setString(2, installationId)
+            statement.setBytes(3, encryptedToken)
+            statement.executeUpdate() == 1
         }
     }
 

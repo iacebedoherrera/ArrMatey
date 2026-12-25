@@ -17,19 +17,34 @@ import java.time.Instant
 fun main() {
     val environment = System.getenv()
     val config = RelayConfig.fromEnvironment(environment)
-    val ntfyBaseUrl = environment["NTFY_BASE_URL"]?.takeIf(String::isNotBlank)
-        ?: error("NTFY_BASE_URL is required")
-    val ntfyTopic = environment["NTFY_TOPIC"]?.takeIf(String::isNotBlank)
-        ?: error("NTFY_TOPIC is required")
-    val ntfyToken = environment["NTFY_TOKEN"]?.takeIf(String::isNotBlank)
-        ?: error("NTFY_TOKEN is required")
     val databasePath = Path.of(config.databasePath)
     databasePath.parent?.let(Files::createDirectories)
     val store = SqliteWebhookEventStore.open(config.databasePath)
     val fcmInstallationStore = config.fcmInstallation?.let { fcmConfig ->
         SqliteFcmInstallationStore.open(config.databasePath, fcmConfig.encryptionKey)
     }
-    val dispatcher = OutboxDispatcher(store, NtfyPublisher(ntfyBaseUrl, ntfyTopic, ntfyToken))
+    val publisher = when (config.notificationTransport) {
+        RelayNotificationTransport.NTFY -> {
+            val ntfyBaseUrl = environment["NTFY_BASE_URL"]?.takeIf(String::isNotBlank)
+                ?: error("NTFY_BASE_URL is required when NOTIFICATION_TRANSPORT=ntfy")
+            val ntfyTopic = environment["NTFY_TOPIC"]?.takeIf(String::isNotBlank)
+                ?: error("NTFY_TOPIC is required when NOTIFICATION_TRANSPORT=ntfy")
+            val ntfyToken = environment["NTFY_TOKEN"]?.takeIf(String::isNotBlank)
+                ?: error("NTFY_TOKEN is required when NOTIFICATION_TRANSPORT=ntfy")
+            NtfyPublisher(ntfyBaseUrl, ntfyTopic, ntfyToken)
+        }
+
+        RelayNotificationTransport.FCM -> {
+            val fcmConfig = checkNotNull(config.fcmService)
+            val installationStore = checkNotNull(fcmInstallationStore)
+            val accessTokenProvider = GoogleServiceAccountAccessTokenProvider.fromServiceAccountFile(fcmConfig.credentialsFile)
+            FcmEventPublisher(
+                targetSource = FcmInstallationStoreTargetSource(installationStore),
+                sender = FcmHttpV1Client(fcmConfig.projectId, accessTokenProvider),
+            )
+        }
+    }
+    val dispatcher = OutboxDispatcher(store, publisher)
     val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     workerScope.launch {
         var nextRetentionCheck = Instant.MIN
@@ -37,7 +52,7 @@ fun main() {
             val now = Instant.now()
             if (!now.isBefore(nextRetentionCheck)) {
                 try {
-                    store.deleteDeliveredBefore(now.minus(Duration.ofDays(config.eventRetentionDays.toLong())))
+                    store.deleteAcceptedBefore(now.minus(Duration.ofDays(config.eventRetentionDays.toLong())))
                 } catch (_: Exception) {
                     System.err.println("Webhook event retention cleanup failed")
                 }

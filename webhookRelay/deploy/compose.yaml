@@ -48,6 +48,9 @@ services:
       WEBHOOK_BIND_HOST: 0.0.0.0
       WEBHOOK_PORT: "8080"
       WEBHOOK_EVENT_RETENTION_DAYS: ${WEBHOOK_EVENT_RETENTION_DAYS:-30}
+      NOTIFICATION_TRANSPORT: ${NOTIFICATION_TRANSPORT:-ntfy}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
       FCM_INSTALLATION_ENROLLMENT_KEY: ${FCM_INSTALLATION_ENROLLMENT_KEY:-}
       FCM_TOKEN_ENCRYPTION_KEY: ${FCM_TOKEN_ENCRYPTION_KEY:-}
       NTFY_BASE_URL: http://127.0.0.1
@@ -55,6 +58,9 @@ services:
       NTFY_TOKEN: ${NTFY_RELAY_TOKEN:?Set the write-only relay token}
     volumes:
       - relay-data:/var/lib/arrmatey
+    secrets:
+      - source: fcm_service_account
+        target: fcm-service-account.json
     healthcheck:
       test:
         - CMD
@@ -98,3 +104,7 @@ volumes:
   relay-data:
   caddy-data:
   caddy-config:
+
+secrets:
+  fcm_service_account:
+    file: ${FCM_SERVICE_ACCOUNT_FILE:-/dev/null}
