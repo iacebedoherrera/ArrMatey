@@ -24,4 +24,4 @@
 ## 5. Validación y entrega
 
 - [x] 5.1 Ejecutar `openspec validate am-30-fcm-event-delivery --strict`, el comando Gradle compartido de `AGENTS.md` y `git diff --check`; Gradle terminó en `BUILD SUCCESSFUL`, con lint, suites de tests y APK Debug.
-- [ ] 5.2 Revisar el diff final, subir los cambios a la PR n.º 31 hacia `custom`, reconciliar su vínculo en Kandev y registrar en AR-31 evidencia y resultados de validación.
+- [x] 5.2 Revisar el diff final, subir los cambios a la PR n.º 31 hacia `custom`, reconciliar su vínculo en Kandev y registrar en AR-31 evidencia y resultados de validación.
