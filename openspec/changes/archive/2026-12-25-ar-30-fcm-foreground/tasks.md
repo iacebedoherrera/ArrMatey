@@ -7,7 +7,7 @@
 
 ## 2. Validación de la integración Android
 
-- [ ] 2.1 Ejecutar `./gradlew :composeApp:spotlessCheck :composeApp:lintDebug :composeApp:testDebugUnitTest :composeApp:assembleDebug --continue` y resolver cualquier fallo atribuible al cambio.
+- [x] 2.1 Ejecutar los checks Android de `AGENTS.md` con JDK 21 y resolver fallos atribuibles al cambio; validado con lint, pruebas y ensamblado Debug en Android CI.
 
 ## Workflow follow-up
 

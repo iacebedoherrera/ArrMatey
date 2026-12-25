@@ -39,6 +39,10 @@ ArrMatey SHALL validar el esquema y los campos permitidos del sobre FCM, resolve
 - **WHEN** el mensaje contiene una versión, identidad, campo o tipo no admitido
 - **THEN** Android no presenta una notificación a partir de ese mensaje
 
+#### Scenario: Evento FCM recibido con ArrMatey visible
+- **WHEN** Android recibe un evento FCM válido mientras ArrMatey está en primer plano
+- **THEN** ArrMatey aplica las mismas preferencias, historial, deduplicación y política de presentación Android que en segundo plano, respetando los permisos y canales configurados y sin añadir una interacción exclusiva dentro de la app
+
 #### Scenario: Dispositivo desconectado más allá del TTL
 - **WHEN** el dispositivo no puede recibir el mensaje durante más de 24 horas
 - **THEN** FCM puede descartarlo y el relay no afirma que el dispositivo lo recibió
