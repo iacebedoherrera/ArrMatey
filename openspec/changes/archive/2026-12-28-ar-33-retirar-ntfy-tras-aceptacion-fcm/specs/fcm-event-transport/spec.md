@@ -8,7 +8,7 @@ Mantener el contrato de eventos FCM independiente de un transporte ntfy retirado
 
 ### Requirement: Recepción y deduplicación local en ArrMatey
 
-ArrMatey SHALL validar el esquema y los campos permitidos del sobre FCM, resolver la instancia local correspondiente, aplicar sus preferencias y deduplicar por la combinación estable de origen, instancia remota e eventId antes de presentar un aviso local. La deduplicación SHALL persistir a través de reintentos FCM y actualizaciones desde versiones que usaban ntfy.
+ArrMatey SHALL validar el sobre FCM, resolver la instancia local, aplicar sus preferencias y deduplicar por origen, instancia remota e `eventId`. La deduplicación SHALL persistir a través de reintentos FCM y actualizaciones desde versiones que usaban ntfy.
 
 #### Scenario: Evento FCM con formato válido
 
@@ -18,6 +18,11 @@ ArrMatey SHALL validar el esquema y los campos permitidos del sobre FCM, resolve
 #### Scenario: Reintento FCM del mismo evento
 
 - **WHEN** FCM o el outbox entregan de nuevo el mismo source, instanceId y eventId
+- **THEN** ArrMatey conserva una sola entrada lógica y una sola notificación identificada por la clave estable
+
+#### Scenario: Reintento recibido por ambos transportes
+
+- **WHEN** una instalación actualizada conserva el registro de un evento ntfy y FCM reintenta ese mismo `source`, `instanceId` y `eventId`
 - **THEN** ArrMatey conserva una sola entrada lógica y una sola notificación identificada por la clave estable
 
 #### Scenario: Actualización desde instalaciones ntfy

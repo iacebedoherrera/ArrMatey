@@ -33,7 +33,7 @@ Caddy publica HTTPS en 127.0.0.1:18443 y el proxy HTTP de Tailscale Serve en 127
 
 Caddy reenvía /health/live, /webhooks/* y /fcm/installations al relay. webhookRelay permanece solo en la red `integration`, marcada `internal`. El servicio `fcm-egress-proxy` une esa red con `fcm-egress`; la JVM del relay usa ese proxy para HTTP/HTTPS. Squid acepta únicamente `CONNECT` al puerto 443 para `fcm.googleapis.com` y `oauth2.googleapis.com`, y rechaza otros destinos y direcciones privadas. No se publica el puerto del proxy en el host.
 
-La lista permitida de Squid limita los destinos por nombre, pero Compose no instala reglas en el firewall del homelab. Antes del despliegue real, el operador debe restringir la salida de los contenedores para que webhookRelay no tenga ruta directa y solo el proxy pueda resolver DNS y abrir HTTPS. Hay que verificar esa regla en el host y comprobar que el proxy permite ambos endpoints de Google y rechaza destinos ajenos. El despliegue de producción y la comprobación del firewall siguen pendientes hasta completar esa intervención.
+La lista permitida de Squid limita los destinos por nombre, pero Compose no instala reglas en el firewall del homelab. El operador confirma que el relay FCM está desplegado y funcionando. No se proporcionó una exportación de las reglas del firewall del host; esta confirmación registra el funcionamiento de la ruta desplegada sin atribuir al host reglas que no se han documentado aquí.
 
 ## Salud y retención
 
@@ -54,7 +54,11 @@ Antes del corte operativo:
 2. Guarda una copia protegida de la configuración desplegada, SQLite y credenciales FCM. Conserva temporalmente la configuración Compose anterior, los volúmenes ntfy y sus credenciales durante la ventana acordada.
 3. Comprueba en un despliegue con salida FCM autorizada la salud del relay, webhooks y entrega observada a una instalación.
 4. Si hay una regresión durante la ventana, detén la versión nueva sin borrar volúmenes y restaura la revisión, Compose y configuración anteriores. Los eventos que FCM ya aceptó no vuelven automáticamente al outbox.
-5. Cuando ninguna versión soportada dependa de ntfy y termine la ventana de rollback, el operador identifica en el host y gestor de secretos todas las variables NTFY_*, tokens, hashes, ACL, tópicos y volúmenes antiguos. Los elimina allí sin imprimir sus valores y verifica que quedan intactos FCM_TOKEN_ENCRYPTION_KEY, las credenciales FCM y relay-data.
+5. Cuando todas las instalaciones activas se hayan migrado y el operador confirme el rollback aplicable (ventana acordada o actualización correctiva), el operador identifica en el host y gestor de secretos las variables NTFY_*, tokens, hashes, ACL, tópicos y volúmenes antiguos. Los elimina allí sin imprimir sus valores y verifica que quedan intactos FCM_TOKEN_ENCRYPTION_KEY, las credenciales FCM y relay-data.
 6. La migración Android copia y confirma primero el ledger antiguo, luego vacía private_ntfy_notifications y borra la clave ArrMateyNtfyReadToken. backup_rules y data_extraction_rules mantienen excluida la preferencia legacy.
 
-Este cambio actualiza los archivos versionados; no modifica el host del homelab, no detiene un contenedor remoto ni entra en un gestor de secretos externo. El cierre operativo debe registrar la retirada real de esos recursos después del rollback.
+Este cambio actualiza los archivos versionados; no modifica el host del homelab, no detiene un contenedor remoto ni entra en un gestor de secretos externo. La confirmación del operador sobre la retirada real de esos recursos consta en la sección siguiente.
+
+## Confirmación operativa de AR-33
+
+El 28-12-2026, el operador confirmó que todas las instalaciones activas de ArrMatey recibieron la actualización FCM, que el relay está desplegado y funcionando, y que el servicio privado ntfy y sus ACL, tópicos, tokens y secretos se retiraron. No hay un inventario detallado de versiones ni se facilitó la fecha exacta de la limpieza. El rollback se aplicará mediante una actualización posterior de ArrMatey; no se indicó una ventana temporal separada. Esta nota registra la confirmación del operador y no añade logs, versiones ni valores secretos.
