@@ -6,7 +6,7 @@ La pila Compose conserva webhookRelay, sus webhooks Radarr/Sonarr y el registro 
 
 1. Copia .env.example a .env y usa credenciales de prueba independientes para cada instancia.
 2. Genera FCM_INSTALLATION_ENROLLMENT_KEY y FCM_TOKEN_ENCRYPTION_KEY como valores aleatorios de 32 bytes en los formatos indicados.
-3. Monta el JSON de cuenta de servicio desde una ruta protegida fuera del repositorio y del contexto de build. FCM_SERVICE_ACCOUNT_FILE señala el fichero del host; Compose lo monta en solo lectura en /run/secrets/fcm-service-account.json.
+3. Monta el JSON de cuenta de servicio desde una ruta protegida fuera del repositorio y del contexto de build. FCM_SERVICE_ACCOUNT_FILE señala el fichero del host; Compose lo monta en solo lectura en /run/secrets/fcm-service-account.json. El proceso corre como UID 10001 y debe poder leer el fichero dentro del contenedor. Con Docker rootful en Linux, puede asignarse al UID/GID 10001 y dejarlo en modo 0400; ajusta esos IDs si Docker usa user namespaces. Compose monta el secreto basado en fichero como bind mount y no aplica sus opciones uid/gid/mode.
 4. Guarda una copia protegida de FCM_TOKEN_ENCRYPTION_KEY fuera del volumen SQLite. No la cambies sin una migración de los tokens guardados.
 5. Concede a la cuenta de servicio solo el acceso FCM necesario. No copies valores a documentación, capturas, logs o argumentos de proceso.
 

@@ -44,7 +44,8 @@ account = {
     "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
 }
 Path(sys.argv[2]).write_text(json.dumps(account), encoding="utf-8")
-os.chmod(sys.argv[2], 0o600)
+# This credential is synthetic and has no Google identity; make it readable by the relay's non-root UID.
+os.chmod(sys.argv[2], 0o644)
 PY
 rm -f "$private_key_file"
 
