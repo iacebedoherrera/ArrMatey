@@ -34,6 +34,20 @@ Tras abrirse la puerta de aceptación, el despliegue SHALL retirar el contenedor
 - **WHEN** ArrMatey registra, renueva o revoca una instalación a través del proxy privado
 - **THEN** Caddy alcanza la ruta FCM del relay y no requiere un contenedor ntfy
 
+### Requirement: La salida de FCM se limita mediante un proxy allowlist
+
+webhookRelay SHALL permanecer en una red sin salida directa. El despliegue SHALL enrutar sus solicitudes HTTPS de FCM y OAuth por un proxy dedicado que SHALL permitir CONNECT solo en el puerto 443 a `fcm.googleapis.com` y `oauth2.googleapis.com`, SHALL rechazar otros destinos y direcciones privadas, y SHALL no publicar el proxy en el host. Antes de validar la entrega FCM del despliegue, el operador SHALL comprobar en el host que webhookRelay no tiene salida directa y que el proxy es la única ruta de egress habilitada para el relay.
+
+#### Scenario: Solo FCM y OAuth pueden atravesar el proxy
+
+- **WHEN** webhookRelay solicita FCM/OAuth u otro destino mediante el proxy
+- **THEN** solo se establece el túnel TLS para los dos hosts permitidos y el resto se rechaza
+
+#### Scenario: Firewall del host aún no validado
+
+- **WHEN** la ACL del proxy está versionada pero el operador no ha comprobado el firewall del host
+- **THEN** el despliegue no se considera validado y AR-33 permanece abierto
+
 ### Requirement: La retirada conserva preferencias y deduplicación de Android
 
 La migración SHALL conservar preferencias por instancia y categoría, historial, permiso POST_NOTIFICATIONS, canales estables y el ledger duradero de deduplicación. Antes de borrar la preferencia privada legacy de ntfy, la aplicación SHALL copiar y confirmar su ledger al almacenamiento vigente. La retirada SHALL conservar los workers FCM y WorkManager mientras formen parte de su recepción o registro.

@@ -1,6 +1,6 @@
 # Despliegue privado de webhookRelay y FCM
 
-La pila Compose conserva webhookRelay, sus webhooks Radarr/Sonarr y el registro FCM. Ya no inicia ntfy ni configura ACL o tópicos ntfy. No configura Proxmox, servicios *arr, Tailscale, DNS, firewall ni certificados del homelab.
+La pila Compose conserva webhookRelay, sus webhooks Radarr/Sonarr y el registro FCM. Ya no inicia ntfy ni configura ACL o tópicos ntfy. Incluye un proxy Squid con lista permitida para los dos endpoints HTTPS de Google que usa FCM. No configura Proxmox, servicios *arr, Tailscale, DNS, el firewall del host ni certificados del homelab.
 
 ## Configuración y secretos
 
@@ -31,7 +31,9 @@ El smoke test no registra instalaciones ni publica a FCM. En CI usa una cuenta d
 
 Caddy publica HTTPS en 127.0.0.1:18443 y el proxy HTTP de Tailscale Serve en 127.0.0.1:18080. Revisa tailscale serve status antes de integrarlo en un tailnet y configura Serve manualmente si procede. No ejecutes Tailscale Funnel.
 
-Caddy reenvía /health/live, /webhooks/* y /fcm/installations al relay. La red integration sigue marcada internal para no ampliar el acceso saliente de los servicios. Por tanto, este Compose local no permite que el relay contacte con FCM/OAuth. El despliegue productivo que publica eventos necesita una ruta de salida HTTPS aprobada desde el relay a los endpoints de Google; no se considera resuelta por un health check local.
+Caddy reenvía /health/live, /webhooks/* y /fcm/installations al relay. webhookRelay permanece solo en la red `integration`, marcada `internal`. El servicio `fcm-egress-proxy` une esa red con `fcm-egress`; la JVM del relay usa ese proxy para HTTP/HTTPS. Squid acepta únicamente `CONNECT` al puerto 443 para `fcm.googleapis.com` y `oauth2.googleapis.com`, y rechaza otros destinos y direcciones privadas. No se publica el puerto del proxy en el host.
+
+La lista permitida de Squid limita los destinos por nombre, pero Compose no instala reglas en el firewall del homelab. Antes del despliegue real, el operador debe restringir la salida de los contenedores para que webhookRelay no tenga ruta directa y solo el proxy pueda resolver DNS y abrir HTTPS. Hay que verificar esa regla en el host y comprobar que el proxy permite ambos endpoints de Google y rechaza destinos ajenos. El despliegue de producción y la comprobación del firewall siguen pendientes hasta completar esa intervención.
 
 ## Salud y retención
 

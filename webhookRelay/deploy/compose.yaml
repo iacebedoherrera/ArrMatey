@@ -20,6 +20,11 @@ services:
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/fcm-service-account.json
       FCM_INSTALLATION_ENROLLMENT_KEY: ${FCM_INSTALLATION_ENROLLMENT_KEY:?Set the FCM installation enrollment key}
       FCM_TOKEN_ENCRYPTION_KEY: ${FCM_TOKEN_ENCRYPTION_KEY:?Set the FCM token encryption key}
+      JAVA_TOOL_OPTIONS: >-
+        -Dhttp.proxyHost=fcm-egress-proxy
+        -Dhttp.proxyPort=3128
+        -Dhttps.proxyHost=fcm-egress-proxy
+        -Dhttps.proxyPort=3128
     volumes:
       - relay-data:/var/lib/arrmatey
     secrets:
@@ -38,6 +43,15 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  fcm-egress-proxy:
+    image: ${FCM_EGRESS_PROXY_IMAGE:-ubuntu/squid:7.2-26.04_stable}
+    restart: unless-stopped
+    volumes:
+      - ./squid-fcm-allowlist.conf:/etc/squid/squid.conf:ro
+    networks:
+      - integration
+      - fcm-egress
 
   caddy:
     image: ${CADDY_IMAGE:-caddy:2.11.9-alpine}
@@ -59,6 +73,8 @@ services:
 networks:
   integration:
     internal: true
+  fcm-egress:
+    driver: bridge
   edge:
     driver: bridge
 
