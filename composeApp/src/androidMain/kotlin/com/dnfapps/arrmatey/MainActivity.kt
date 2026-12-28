@@ -20,7 +20,6 @@ import com.dnfapps.arrmatey.navigation.toSearch
 import com.dnfapps.arrmatey.notifications.NotificationConstants
 import com.dnfapps.arrmatey.notifications.NotificationEventKey
 import com.dnfapps.arrmatey.notifications.NotificationHistoryRepository
-import com.dnfapps.arrmatey.notifications.NtfyNotificationWorkScheduler
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shortcuts.AppShortcutManager
 import kotlinx.coroutines.launch
@@ -33,11 +32,6 @@ class MainActivity : ComponentActivity() {
     private val tabManager: TabManager by inject()
     private val notificationHistoryRepository: NotificationHistoryRepository by inject()
     private val downloadClientRepository: DownloadClientRepository by inject()
-
-    override fun onResume() {
-        super.onResume()
-        NtfyNotificationWorkScheduler.schedule(this)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()

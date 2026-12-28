@@ -20,30 +20,14 @@ fun main() {
     val databasePath = Path.of(config.databasePath)
     databasePath.parent?.let(Files::createDirectories)
     val store = SqliteWebhookEventStore.open(config.databasePath)
-    val fcmInstallationStore = config.fcmInstallation?.let { fcmConfig ->
-        SqliteFcmInstallationStore.open(config.databasePath, fcmConfig.encryptionKey)
-    }
-    val publisher = when (config.notificationTransport) {
-        RelayNotificationTransport.NTFY -> {
-            val ntfyBaseUrl = environment["NTFY_BASE_URL"]?.takeIf(String::isNotBlank)
-                ?: error("NTFY_BASE_URL is required when NOTIFICATION_TRANSPORT=ntfy")
-            val ntfyTopic = environment["NTFY_TOPIC"]?.takeIf(String::isNotBlank)
-                ?: error("NTFY_TOPIC is required when NOTIFICATION_TRANSPORT=ntfy")
-            val ntfyToken = environment["NTFY_TOKEN"]?.takeIf(String::isNotBlank)
-                ?: error("NTFY_TOKEN is required when NOTIFICATION_TRANSPORT=ntfy")
-            NtfyPublisher(ntfyBaseUrl, ntfyTopic, ntfyToken)
-        }
-
-        RelayNotificationTransport.FCM -> {
-            val fcmConfig = checkNotNull(config.fcmService)
-            val installationStore = checkNotNull(fcmInstallationStore)
-            val accessTokenProvider = GoogleServiceAccountAccessTokenProvider.fromServiceAccountFile(fcmConfig.credentialsFile)
-            FcmEventPublisher(
-                targetSource = FcmInstallationStoreTargetSource(installationStore),
-                sender = FcmHttpV1Client(fcmConfig.projectId, accessTokenProvider),
-            )
-        }
-    }
+    val installationConfig = checkNotNull(config.fcmInstallation)
+    val fcmConfig = checkNotNull(config.fcmService)
+    val fcmInstallationStore = SqliteFcmInstallationStore.open(config.databasePath, installationConfig.encryptionKey)
+    val accessTokenProvider = GoogleServiceAccountAccessTokenProvider.fromServiceAccountFile(fcmConfig.credentialsFile)
+    val publisher = FcmEventPublisher(
+        targetSource = FcmInstallationStoreTargetSource(fcmInstallationStore),
+        sender = FcmHttpV1Client(fcmConfig.projectId, accessTokenProvider),
+    )
     val dispatcher = OutboxDispatcher(store, publisher)
     val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     workerScope.launch {
