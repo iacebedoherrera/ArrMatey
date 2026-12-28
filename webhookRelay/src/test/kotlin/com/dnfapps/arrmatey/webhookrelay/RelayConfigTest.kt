@@ -104,5 +104,4 @@ class RelayConfigTest {
         "FCM_INSTALLATION_ENROLLMENT_KEY" to "A".repeat(43),
         "FCM_TOKEN_ENCRYPTION_KEY" to java.util.Base64.getEncoder().encodeToString(ByteArray(32)),
     )
-    }
 }
