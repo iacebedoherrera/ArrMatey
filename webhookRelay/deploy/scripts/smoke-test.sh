@@ -40,7 +40,12 @@ compose=(docker compose --project-directory "$deploy_dir" --env-file "$env_file"
 base_url="https://localhost:${HTTPS_HOST_PORT:-18443}"
 
 mkdir -p "$runtime_dir"
-"${compose[@]}" up --detach --build
+if ! "${compose[@]}" up --detach --build; then
+	echo "The Compose stack did not start cleanly; collecting container status and logs." >&2
+	"${compose[@]}" ps --all >&2 || true
+	"${compose[@]}" logs --no-color --tail=80 webhook-relay fcm-egress-proxy caddy >&2 || true
+	exit 1
+fi
 
 ready=false
 for _ in $(seq 1 45); do

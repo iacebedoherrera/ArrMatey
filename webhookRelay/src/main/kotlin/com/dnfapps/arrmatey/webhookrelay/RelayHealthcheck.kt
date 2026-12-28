@@ -1,5 +1,9 @@
 package com.dnfapps.arrmatey.webhookrelay
 
+import java.io.IOException
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -16,10 +20,20 @@ object RelayHealthcheck {
             .GET()
             .build()
         val healthy = try {
-            HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == 200
+            HttpClient.newBuilder()
+                .proxy(DirectProxySelector)
+                .build()
+                .send(request, HttpResponse.BodyHandlers.discarding())
+                .statusCode() == 200
         } catch (_: Exception) {
             false
         }
         if (!healthy) exitProcess(1)
     }
+}
+
+private object DirectProxySelector : ProxySelector() {
+    override fun select(uri: URI): List<Proxy> = listOf(Proxy.NO_PROXY)
+
+    override fun connectFailed(uri: URI, socketAddress: SocketAddress, exception: IOException) = Unit
 }
