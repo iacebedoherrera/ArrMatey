@@ -23,5 +23,5 @@
 ## 4. Validación y entrega
 
 - [ ] 4.1 Ejecutar las validaciones Android y relay indicadas por AGENTS.md y revisar que el diff no contiene secretos ni cambios de FCM fuera del alcance.
-- [ ] 4.2 Abrir una PR hacia custom, enlazarla en Kandev y Jira, registrar evidencia de los criterios y mantener el cambio sin archivar mientras haya bloqueos o intervención pendiente.
+- [x] 4.2 Abrir una PR draft hacia custom, enlazarla en Kandev y Jira, registrar las validaciones disponibles y mantener el cambio sin archivar mientras haya bloqueos o intervención pendiente.
 - [ ] 4.3 Archivar OpenSpec, fusionar la PR y mover AR-33 a «Listo» solo cuando todos los criterios estén demostrados y no queden bloqueos ni intervención necesaria.

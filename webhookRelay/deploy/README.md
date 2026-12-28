@@ -48,10 +48,11 @@ El relay purga cada hora eventos accepted_by_transport con más de WEBHOOK_EVENT
 
 Antes del corte operativo:
 
-1. Guarda una copia protegida de la configuración desplegada, SQLite y credenciales FCM. Conserva temporalmente la configuración Compose anterior, los volúmenes ntfy y sus credenciales durante la ventana de rollback acordada.
-2. Comprueba en un despliegue con salida FCM autorizada la salud del relay, webhooks y entrega observada a una instalación.
-3. Si hay una regresión durante la ventana, detén la versión nueva sin borrar volúmenes y restaura la revisión, Compose y configuración anteriores. Los eventos que FCM ya aceptó no vuelven automáticamente al outbox.
-4. Cuando ninguna versión soportada dependa de ntfy y termine la ventana de rollback, el operador identifica en el host y gestor de secretos todas las variables NTFY_*, tokens, hashes, ACL, tópicos y volúmenes antiguos. Los elimina allí sin imprimir sus valores y verifica que quedan intactos FCM_TOKEN_ENCRYPTION_KEY, las credenciales FCM y relay-data.
-5. La migración Android copia y confirma primero el ledger antiguo, luego vacía private_ntfy_notifications y borra la clave ArrMateyNtfyReadToken. backup_rules y data_extraction_rules mantienen excluida la preferencia legacy.
+1. Registra las versiones instaladas de ArrMatey y confirma con el operador qué versiones todavía dependen de ntfy; fija la ventana de rollback antes del cambio.
+2. Guarda una copia protegida de la configuración desplegada, SQLite y credenciales FCM. Conserva temporalmente la configuración Compose anterior, los volúmenes ntfy y sus credenciales durante la ventana acordada.
+3. Comprueba en un despliegue con salida FCM autorizada la salud del relay, webhooks y entrega observada a una instalación.
+4. Si hay una regresión durante la ventana, detén la versión nueva sin borrar volúmenes y restaura la revisión, Compose y configuración anteriores. Los eventos que FCM ya aceptó no vuelven automáticamente al outbox.
+5. Cuando ninguna versión soportada dependa de ntfy y termine la ventana de rollback, el operador identifica en el host y gestor de secretos todas las variables NTFY_*, tokens, hashes, ACL, tópicos y volúmenes antiguos. Los elimina allí sin imprimir sus valores y verifica que quedan intactos FCM_TOKEN_ENCRYPTION_KEY, las credenciales FCM y relay-data.
+6. La migración Android copia y confirma primero el ledger antiguo, luego vacía private_ntfy_notifications y borra la clave ArrMateyNtfyReadToken. backup_rules y data_extraction_rules mantienen excluida la preferencia legacy.
 
 Este cambio actualiza los archivos versionados; no modifica el host del homelab, no detiene un contenedor remoto ni entra en un gestor de secretos externo. El cierre operativo debe registrar la retirada real de esos recursos después del rollback.
