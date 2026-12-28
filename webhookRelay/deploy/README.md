@@ -1,95 +1,64 @@
-# Entorno privado de ntfy y webhookRelay
+# Despliegue privado de webhookRelay y FCM
 
-Esta pila local demuestra el flujo Radarr → `webhookRelay` → ntfy o FCM, según `NOTIFICATION_TRANSPORT`. No configura Proxmox, servicios *arr, Tailscale, DNS, firewall ni certificados del homelab. Solo publica puertos del host en loopback y no usa Tailscale Funnel.
+La pila Compose conserva webhookRelay, sus webhooks Radarr/Sonarr y el registro FCM. Ya no inicia ntfy ni configura ACL o tópicos ntfy. Incluye un proxy Squid con lista permitida para los dos endpoints HTTPS de Google que usa FCM. No configura Proxmox, servicios *arr, Tailscale, DNS, el firewall del host ni certificados del homelab.
 
-## Preparar secretos de prueba
+## Configuración y secretos
 
-1. Copia `.env.example` a `.env` y sustituye los valores `REPLACE_*` por credenciales de prueba. `.env` y los datos de ejecución están ignorados por Git.
-2. Genera dos hashes de contraseña para ntfy con la versión fijada:
+1. Copia .env.example a .env y usa credenciales de prueba independientes para cada instancia.
+2. Genera FCM_INSTALLATION_ENROLLMENT_KEY y FCM_TOKEN_ENCRYPTION_KEY como valores aleatorios de 32 bytes en los formatos indicados.
+3. Monta el JSON de cuenta de servicio desde una ruta protegida fuera del repositorio y del contexto de build. FCM_SERVICE_ACCOUNT_FILE señala el fichero del host; Compose lo monta en solo lectura en /run/secrets/fcm-service-account.json. El proceso corre como UID 10001 y debe poder leer el fichero dentro del contenedor. Con Docker rootful en Linux, puede asignarse al UID/GID 10001 y dejarlo en modo 0400; ajusta esos IDs si Docker usa user namespaces. Compose monta el secreto basado en fichero como bind mount y no aplica sus opciones uid/gid/mode.
+4. Guarda una copia protegida de FCM_TOKEN_ENCRYPTION_KEY fuera del volumen SQLite. No la cambies sin una migración de los tokens guardados.
+5. Concede a la cuenta de servicio solo el acceso FCM necesario. No copies valores a documentación, capturas, logs o argumentos de proceso.
 
-   ```bash
-   docker run --rm -it binwiederhier/ntfy:v2.38.4 user hash
-   ```
-
-3. Genera dos tokens con el CLI fijado y reemplaza los valores de `NTFY_RELAY_TOKEN`, `NTFY_SUBSCRIBER_TOKEN` y `NTFY_AUTH_TOKENS`:
-
-   ```bash
-   docker run --rm binwiederhier/ntfy:v2.38.4 token generate
-   ```
-
-   Cada token generado comienza por `tk_` y tiene 32 caracteres en total. Mantén entre comillas simples `NTFY_AUTH_USERS` en `.env`; así se preservan los `$` del hash bcrypt.
-4. Mantén `NTFY_AUTH_DEFAULT_ACCESS=deny-all` (lo define Compose), `NTFY_AUTH_ACCESS` y `NTFY_AUTH_TOKENS` con el patrón del ejemplo. El usuario `webhook-relay` solo puede escribir en `arrmatey-ivan`; `ivan` solo puede leer su tópico. Los tokens ntfy heredan todos los permisos de su usuario, por lo que el relay no debe usar una cuenta administradora.
-5. Cambia `NTFY_TOPIC` y los usuarios ACL para el destinatario de prueba. La configuración actual de `webhookRelay` publica a un tópico por instancia de despliegue; para otro usuario crea otro proyecto Compose y otro tópico.
-
-No pongas contraseñas, hashes ni tokens reales en este archivo versionado ni en fixtures. Usa exclusivamente credenciales aisladas de prueba.
-
-## Registro FCM opcional
-
-El ejemplo deja `NOTIFICATION_TRANSPORT=ntfy`. Para activar FCM en un entorno autorizado, configura:
-
-- `FCM_INSTALLATION_ENROLLMENT_KEY`: 32 bytes aleatorios codificados en base64url.
-- `FCM_TOKEN_ENCRYPTION_KEY`: 32 bytes aleatorios codificados en Base64.
-- `FCM_PROJECT_ID`: ID del proyecto Firebase de prueba.
-- `FCM_SERVICE_ACCOUNT_FILE`: ruta absoluta del JSON de cuenta de servicio, fuera del repositorio y del contexto de build.
-- `NOTIFICATION_TRANSPORT=fcm`.
-
-Genera cada valor con un generador criptográfico para obtener 32 bytes. Configúralos mediante un gestor de secretos o en el `.env` local ignorado por Git; no los incluyas en el repositorio, fixtures, logs ni capturas. Guarda una copia protegida de la clave AES fuera del volumen SQLite. Se puede rotar la clave de alta sustituyendo el valor y reiniciando el relay: las instalaciones existentes usan credenciales individuales y no dependen de ella. No sustituyas la clave AES hasta disponer de una migración para volver a cifrar los tokens; la versión actual no puede rotarla sin volver ilegibles los tokens existentes. El proxy TLS expone `/fcm/installations` y `/fcm/installations/*` al relay. Sin ambas claves, la API responde `503`; con una configuración incompleta, el relay falla al arrancar. El smoke test actual valida webhooks y ntfy, no hace altas FCM ni envía avisos FCM.
+Las variables de Radarr/Sonarr deben coincidir con WEBHOOK_INSTANCES. El fichero de ejemplo muestra una instancia de cada servicio. El proceso relay usa Basic Auth para cada webhook y no publica directamente un puerto del host.
 
 ## Arrancar y probar
 
 Desde la raíz del repositorio:
 
-```bash
-bash webhookRelay/deploy/scripts/smoke-test.sh
-```
+    bash webhookRelay/deploy/scripts/smoke-test.sh
 
-El script construye la imagen JVM, inicia los servicios, confía solo para la prueba en la CA local de Caddy y comprueba:
+El script construye el relay, inicia Compose y comprueba:
 
-- `GET /health/live` del receptor y `/v1/health` de ntfy por HTTPS;
-- rechazo `401` de un webhook sin credenciales;
-- aceptación `202` de un fixture Radarr autenticado;
-- rechazo de lectura anónima del tópico y disponibilidad del evento para el token lector.
+- salud del endpoint /health/live por HTTPS;
+- presencia de /fcm/installations a través de Caddy mediante un rechazo 401 sin credenciales;
+- rechazo 401 de webhooks sin credenciales o con credenciales incorrectas;
+- aceptación y normalización de fixtures autenticados de Radarr y Sonarr.
 
-El smoke test usa un `downloadId` único para que las ejecuciones repetidas no confundan deduplicación con fallo. Solo usa el fixture de este repositorio y el ntfy local.
+El smoke test no registra instalaciones ni publica a FCM. En CI usa una cuenta de servicio sintética y no configura destinos activos. Su resultado no acredita aceptación HTTP de FCM ni recepción en un teléfono; tampoco sustituye la matriz física de AR-29.
 
-En GitHub Actions, `create-ci-env.sh` genera credenciales aleatorias de un solo uso y ejecuta el mismo smoke test sin secretos almacenados en el repositorio.
+## Red y acceso
 
-## Secretos FCM
+Caddy publica HTTPS en 127.0.0.1:18443 y el proxy HTTP de Tailscale Serve en 127.0.0.1:18080. Revisa tailscale serve status antes de integrarlo en un tailnet y configura Serve manualmente si procede. No ejecutes Tailscale Funnel.
 
-El cliente FCM HTTP v1 se prueba con un servidor local y un proveedor OAuth falso; las pruebas normales no necesitan una cuenta Firebase. El transporte se conecta al store protegido de instalaciones del relay y solo envía a destinos activos.
+Caddy reenvía /health/live, /webhooks/* y /fcm/installations al relay. webhookRelay permanece solo en la red `integration`, marcada `internal`. El servicio `fcm-egress-proxy` une esa red con `fcm-egress`; la JVM del relay usa ese proxy para HTTP/HTTPS. Squid acepta únicamente `CONNECT` al puerto 443 para `fcm.googleapis.com` y `oauth2.googleapis.com`, y rechaza otros destinos y direcciones privadas. No se publica el puerto del proxy en el host.
 
-`NOTIFICATION_TRANSPORT=ntfy` sigue siendo el valor de ejemplo y permite rollback. Para FCM, provisiona el JSON de cuenta de servicio fuera del repositorio y del contexto de Docker. En el `.env` local ignorado, asigna su ruta host a `FCM_SERVICE_ACCOUNT_FILE`, `FCM_PROJECT_ID` al proyecto destino y `GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/fcm-service-account.json`. Compose monta el fichero de cuenta de servicio en esa ruta, en solo lectura. El proceso corre como UID 10001; limita el fichero en el host para que ese usuario pueda leerlo y ningún otro usuario del servicio tenga acceso. No copies el JSON a `.env`, a una carpeta bajo el contexto de build, ni a argumentos, logs o recursos Android. Git y Docker ignoran los patrones comunes de claves de cuenta de servicio.
+La lista permitida de Squid limita los destinos por nombre, pero Compose no instala reglas en el firewall del homelab. El operador confirma que el relay FCM está desplegado y funcionando. No se proporcionó una exportación de las reglas del firewall del host; esta confirmación registra el funcionamiento de la ruta desplegada sin atribuir al host reglas que no se han documentado aquí.
 
-Para un ensayo físico, usa una cuenta y un proyecto Firebase de prueba, y una instalación registrada con ArrMatey. No uses un token FCM pegado a la configuración como sustituto del registro seguro. Rota el secreto en el gestor de secretos y reinicia el servicio; no crees ni guardes una copia nueva dentro del repositorio.
+## Salud y retención
 
-## Acceso privado y TLS
+Comprueba el estado de los servicios:
 
-Compose limita los dos puertos a `127.0.0.1`: `18443` ofrece TLS con una CA local para el smoke test, y `18080` expone el proxy HTTP solo en loopback para que Tailscale Serve pueda terminar TLS. ntfy y el relay solo usan la red interna `integration`; Caddy conecta esa red con `edge`, una bridge privada de Compose para publicar sus dos puertos locales. ntfy y el relay no publican puertos propios.
+    docker compose --project-directory webhookRelay/deploy --env-file webhookRelay/deploy/.env --file webhookRelay/deploy/compose.yaml ps
+    curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443/health/live
 
-Cuando el operador decida integrar este entorno en un tailnet existente, puede revisar primero `tailscale serve status` y configurar manualmente `tailscale serve 18080` en el host Docker. Serve ofrece HTTPS solo dentro del tailnet; no ejecutes `tailscale funnel`. Esta tarea no aplica esa configuración ni enlaza Radarr/Sonarr reales. El acceso seguirá sujeto a las ACL del tailnet y a la autenticación Basic de `webhookRelay` o la ACL de ntfy.
+/health/live confirma que el relay responde, no que FCM acepte solicitudes ni que el móvil reciba avisos. Para validar entrega, correlaciona un evento de prueba desde Radarr/Sonarr con su estado en el relay y observa la notificación en el dispositivo. Registra por separado cualquier respuesta de transporte y cualquier recepción del teléfono.
 
-## Salud, caché y retención
+El relay purga cada hora eventos accepted_by_transport con más de WEBHOOK_EVENT_RETENTION_DAYS (30 días por defecto). Conserva pendientes y failed_final para reintento o diagnóstico. SQLite también contiene tokens FCM cifrados; conserva su clave de cifrado en un gestor protegido.
 
-Compose informa ntfy y el relay como saludables mediante `GET /v1/health` y `/health/live`. Para comprobarlo manualmente después de ejecutar el smoke test:
+## Rollback y limpieza del servicio anterior
 
-```bash
-docker compose --project-directory webhookRelay/deploy \
-  --env-file webhookRelay/deploy/.env \
-  --file webhookRelay/deploy/compose.yaml ps
-curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443/health/live
-curl --cacert webhookRelay/deploy/runtime/caddy-root.crt https://localhost:18443/v1/health
-```
+Antes del corte operativo:
 
-ntfy guarda mensajes en SQLite durante 72 horas por defecto (`NTFY_CACHE_DURATION`). El relay purga cada hora eventos `accepted_by_transport` con más de 30 días (`WEBHOOK_EVENT_RETENTION_DAYS`); mantiene pendientes y fallidos para reintento o diagnóstico. Esa aceptación solo acredita la respuesta satisfactoria del transporte seleccionado, no la recepción en Android.
+1. Registra las versiones instaladas de ArrMatey y confirma con el operador qué versiones todavía dependen de ntfy; fija la ventana de rollback antes del cambio.
+2. Guarda una copia protegida de la configuración desplegada, SQLite y credenciales FCM. Conserva temporalmente la configuración Compose anterior, los volúmenes ntfy y sus credenciales durante la ventana acordada.
+3. Comprueba en un despliegue con salida FCM autorizada la salud del relay, webhooks y entrega observada a una instalación.
+4. Si hay una regresión durante la ventana, detén la versión nueva sin borrar volúmenes y restaura la revisión, Compose y configuración anteriores. Los eventos que FCM ya aceptó no vuelven automáticamente al outbox.
+5. Cuando todas las instalaciones activas se hayan migrado y el operador confirme el rollback aplicable (ventana acordada o actualización correctiva), el operador identifica en el host y gestor de secretos las variables NTFY_*, tokens, hashes, ACL, tópicos y volúmenes antiguos. Los elimina allí sin imprimir sus valores y verifica que quedan intactos FCM_TOKEN_ENCRYPTION_KEY, las credenciales FCM y relay-data.
+6. La migración Android copia y confirma primero el ledger antiguo, luego vacía private_ntfy_notifications y borra la clave ArrMateyNtfyReadToken. backup_rules y data_extraction_rules mantienen excluida la preferencia legacy.
 
-## Rollback
+Este cambio actualiza los archivos versionados; no modifica el host del homelab, no detiene un contenedor remoto ni entra en un gestor de secretos externo. La confirmación del operador sobre la retirada real de esos recursos consta en la sección siguiente.
 
-Antes de cambiar tags o código, detén la pila y guarda una copia de los volúmenes persistentes y de `.env`. Para detenerla:
+## Confirmación operativa de AR-33
 
-```bash
-docker compose --project-directory webhookRelay/deploy \
-  --env-file webhookRelay/deploy/.env \
-  --file webhookRelay/deploy/compose.yaml down
-```
-
-`down` conserva los volúmenes; no añadas `-v`. Cambia `NOTIFICATION_TRANSPORT=ntfy` y reinicia con las variables ntfy conservadas. Para volver a la revisión anterior, restaura también el tag de ntfy que se probó antes y ejecuta `bash webhookRelay/deploy/scripts/smoke-test.sh`. Los eventos que FCM ya aceptó no vuelven automáticamente al outbox; los que sigan pendientes se procesarán con ntfy. Si la versión ntfy modificó el esquema de sus datos, restaura primero la copia de los volúmenes previa a la actualización.
+El 28-12-2026, el operador confirmó que todas las instalaciones activas de ArrMatey recibieron la actualización FCM, que el relay está desplegado y funcionando, y que el servicio privado ntfy y sus ACL, tópicos, tokens y secretos se retiraron. No hay un inventario detallado de versiones ni se facilitó la fecha exacta de la limpieza. El rollback se aplicará mediante una actualización posterior de ArrMatey; no se indicó una ventana temporal separada. Esta nota registra la confirmación del operador y no añade logs, versiones ni valores secretos.

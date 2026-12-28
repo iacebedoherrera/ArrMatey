@@ -5,11 +5,11 @@
 (integration_routes) {
 	@relay path /health/live /webhooks/* /fcm/installations /fcm/installations/*
 	handle @relay {
-		reverse_proxy ntfy:8080
+		reverse_proxy webhook-relay:8080
 	}
 
 	handle {
-		reverse_proxy ntfy:80
+		respond "not found" 404
 	}
 }
 

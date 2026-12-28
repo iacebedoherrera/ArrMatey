@@ -388,7 +388,6 @@ fun IntegrationsSettingsScreen(
                 footer = mokoString(MR.strings.tmdb_links_description),
             )
 
-            NtfyNotificationSettingsCard()
             ConnectWebhookSettingsCard(
                 instances = webhookInstances,
                 states = webhookStates,

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
+        <!-- Legacy preferences stay excluded while the app migrates their ledger and removes the old token. -->
         <exclude domain="sharedpref" path="private_ntfy_notifications.xml" />
         <exclude domain="sharedpref" path="private_fcm_installations.xml" />
     </cloud-backup>
     <device-transfer>
+        <!-- Legacy preferences stay excluded while the app migrates their ledger and removes the old token. -->
         <exclude domain="sharedpref" path="private_ntfy_notifications.xml" />
         <exclude domain="sharedpref" path="private_fcm_installations.xml" />
     </device-transfer>

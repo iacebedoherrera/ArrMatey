@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
+    <!-- Legacy preferences stay excluded while the app migrates their ledger and removes the old token. -->
     <exclude domain="sharedpref" path="private_ntfy_notifications.xml" />
     <exclude domain="sharedpref" path="private_fcm_installations.xml" />
 </full-backup-content>
