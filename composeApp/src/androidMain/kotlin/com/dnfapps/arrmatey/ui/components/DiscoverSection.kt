@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.client.paging.PagedData
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
@@ -44,6 +45,7 @@ fun DiscoverSection(
     onItemClick: (DiscoverResult) -> Unit,
     onLoadMore: () -> Unit,
     icon: ImageVector? = null,
+    sourceLabel: String? = null,
     onSeeMore: (() -> Unit)? = null,
 ) {
     val items = data.items
@@ -81,22 +83,27 @@ fun DiscoverSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (icon != null) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.primary,
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (icon != null) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Text(
+                            text = mokoString(title),
+                            style = MaterialTheme.typography.titleMedium,
                         )
                     }
-                    Text(
-                        text = mokoString(title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    sourceLabel?.let { label ->
+                        DiscoverSourceLabel(label = label)
+                    }
                 }
 
                 if (onSeeMore != null) {
@@ -155,7 +162,9 @@ fun DiscoverSection(
                     ) { item ->
                         PosterItem(
                             item = item,
-                            modifier = Modifier.width(120.dp),
+                            modifier =
+                                Modifier.width(120.dp)
+                                    .testTag("discover-item-${item.mediaType}-${item.id}"),
                             onItemClick = { onItemClick(item) },
                         )
                     }

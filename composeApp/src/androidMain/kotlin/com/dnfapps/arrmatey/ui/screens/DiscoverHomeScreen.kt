@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -45,13 +46,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dnfapps.arrmatey.discover.model.DiscoverBrowseSection
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.SearchResult
 import com.dnfapps.arrmatey.discover.viewmodel.DiscoverViewModel
@@ -61,7 +65,9 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
 import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
+import com.dnfapps.arrmatey.ui.components.DiscoverBrowseSectionTabs
 import com.dnfapps.arrmatey.ui.components.DiscoverSection
+import com.dnfapps.arrmatey.ui.components.DiscoverSourceLabel
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
@@ -99,6 +105,7 @@ fun DiscoverHomeScreen(
 
     var showMenu by remember { mutableStateOf(false) }
     var showCustomizationSheet by remember { mutableStateOf(false) }
+    var selectedBrowseSection by rememberSaveable { mutableStateOf(DiscoverBrowseSection.FOR_YOU) }
 
     val textFieldState = rememberTextFieldState(searchQuery)
     val searchBarState = rememberSearchBarState()
@@ -248,69 +255,99 @@ fun DiscoverHomeScreen(
                         }
                     }
 
-                    Column(
-                        modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
-                        sectionPreferences.visibleCategories.forEach { category ->
-                            when (category) {
-                                DiscoverCategory.TRENDING -> {
-                                    DiscoverSection(
-                                        title = MR.strings.trending,
-                                        icon = Icons.AutoMirrored.Filled.TrendingUp,
-                                        data = trendingState,
-                                        onItemClick = handleDiscoverItemClick,
-                                        onLoadMore = { viewModel.loadNextTrendingPage() },
-                                        onSeeMore = { onSeeMore(DiscoverCategory.TRENDING) },
-                                    )
-                                }
-                                DiscoverCategory.POPULAR_MOVIES -> {
-                                    DiscoverSection(
-                                        title = MR.strings.popular_movies,
-                                        icon = Icons.Default.Movie,
-                                        data = moviesState,
-                                        onItemClick = handleDiscoverItemClick,
-                                        onLoadMore = { viewModel.loadNextMoviesPage() },
-                                        onSeeMore = { onSeeMore(DiscoverCategory.POPULAR_MOVIES) },
-                                    )
-                                }
-                                DiscoverCategory.POPULAR_SERIES -> {
-                                    DiscoverSection(
-                                        title = MR.strings.popular_series,
-                                        icon = Icons.Default.Tv,
-                                        data = tvState,
-                                        onItemClick = handleDiscoverItemClick,
-                                        onLoadMore = { viewModel.loadNextTvPage() },
-                                        onSeeMore = { onSeeMore(DiscoverCategory.POPULAR_SERIES) },
-                                    )
-                                }
-                                DiscoverCategory.UPCOMING_MOVIES -> {
-                                    DiscoverSection(
-                                        title = MR.strings.upcoming_movies,
-                                        icon = Icons.Default.Event,
-                                        data = upcomingMoviesState,
-                                        onItemClick = handleDiscoverItemClick,
-                                        onLoadMore = { viewModel.loadNextUpcomingMoviesPage() },
-                                        onSeeMore = { onSeeMore(DiscoverCategory.UPCOMING_MOVIES) },
-                                    )
-                                }
-                                DiscoverCategory.UPCOMING_SERIES -> {
-                                    DiscoverSection(
-                                        title = MR.strings.upcoming_series,
-                                        icon = Icons.Default.Event,
-                                        data = upcomingTvState,
-                                        onItemClick = handleDiscoverItemClick,
-                                        onLoadMore = { viewModel.loadNextUpcomingTvPage() },
-                                        onSeeMore = { onSeeMore(DiscoverCategory.UPCOMING_SERIES) },
-                                    )
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        DiscoverBrowseSectionTabs(
+                            selectedSection = selectedBrowseSection,
+                            onSectionSelected = { selectedBrowseSection = it },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        when (selectedBrowseSection) {
+                            DiscoverBrowseSection.LISTS -> DiscoverListsUnavailable(modifier = Modifier.fillMaxSize())
+                            else -> {
+                                val visibleCategories =
+                                    selectedBrowseSection.categories(sectionPreferences.visibleCategories)
+                                if (visibleCategories.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = mokoString(MR.strings.discover_no_visible_categories),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                } else {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                                    ) {
+                                        visibleCategories.forEach { category ->
+                                            when (category) {
+                                                DiscoverCategory.TRENDING -> {
+                                                    DiscoverSection(
+                                                        title = MR.strings.trending,
+                                                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                                                        data = trendingState,
+                                                        onItemClick = handleDiscoverItemClick,
+                                                        onLoadMore = { viewModel.loadNextTrendingPage() },
+                                                        onSeeMore = { onSeeMore(DiscoverCategory.TRENDING) },
+                                                        sourceLabel = mokoString(MR.strings.discover_source_tmdb_seerr),
+                                                    )
+                                                }
+                                                DiscoverCategory.POPULAR_MOVIES -> {
+                                                    DiscoverSection(
+                                                        title = MR.strings.popular_movies,
+                                                        icon = Icons.Default.Movie,
+                                                        data = moviesState,
+                                                        onItemClick = handleDiscoverItemClick,
+                                                        onLoadMore = { viewModel.loadNextMoviesPage() },
+                                                        onSeeMore = { onSeeMore(DiscoverCategory.POPULAR_MOVIES) },
+                                                        sourceLabel = mokoString(MR.strings.discover_source_tmdb_seerr),
+                                                    )
+                                                }
+                                                DiscoverCategory.POPULAR_SERIES -> {
+                                                    DiscoverSection(
+                                                        title = MR.strings.popular_series,
+                                                        icon = Icons.Default.Tv,
+                                                        data = tvState,
+                                                        onItemClick = handleDiscoverItemClick,
+                                                        onLoadMore = { viewModel.loadNextTvPage() },
+                                                        onSeeMore = { onSeeMore(DiscoverCategory.POPULAR_SERIES) },
+                                                        sourceLabel = mokoString(MR.strings.discover_source_tmdb_seerr),
+                                                    )
+                                                }
+                                                DiscoverCategory.UPCOMING_MOVIES -> {
+                                                    DiscoverSection(
+                                                        title = MR.strings.upcoming_movies,
+                                                        icon = Icons.Default.Event,
+                                                        data = upcomingMoviesState,
+                                                        onItemClick = handleDiscoverItemClick,
+                                                        onLoadMore = { viewModel.loadNextUpcomingMoviesPage() },
+                                                        onSeeMore = { onSeeMore(DiscoverCategory.UPCOMING_MOVIES) },
+                                                        sourceLabel = mokoString(MR.strings.discover_source_tmdb_seerr),
+                                                    )
+                                                }
+                                                DiscoverCategory.UPCOMING_SERIES -> {
+                                                    DiscoverSection(
+                                                        title = MR.strings.upcoming_series,
+                                                        icon = Icons.Default.Event,
+                                                        data = upcomingTvState,
+                                                        onItemClick = handleDiscoverItemClick,
+                                                        onLoadMore = { viewModel.loadNextUpcomingTvPage() },
+                                                        onSeeMore = { onSeeMore(DiscoverCategory.UPCOMING_SERIES) },
+                                                        sourceLabel = mokoString(MR.strings.discover_source_tmdb_seerr),
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(LocalFloatingBarBottomPadding.current))
+                                    }
                                 }
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(LocalFloatingBarBottomPadding.current))
                     }
                 }
             }
@@ -324,5 +361,22 @@ fun DiscoverHomeScreen(
             onResetPreferences = { viewModel.resetDiscoverSectionPreferences() },
             onDismissRequest = { showCustomizationSheet = false },
         )
+    }
+}
+
+@Composable
+internal fun DiscoverListsUnavailable(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = mokoString(MR.strings.discover_lists_unavailable),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        DiscoverSourceLabel()
     }
 }
