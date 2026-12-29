@@ -163,8 +163,8 @@ fun DiscoverSection(
                         PosterItem(
                             item = item,
                             modifier =
-                                Modifier.width(120.dp)
-                                    .testTag("discover-item-${item.mediaType}-${item.id}"),
+                            Modifier.width(120.dp)
+                                .testTag("discover-item-${item.mediaType}-${item.id}"),
                             onItemClick = { onItemClick(item) },
                         )
                     }
