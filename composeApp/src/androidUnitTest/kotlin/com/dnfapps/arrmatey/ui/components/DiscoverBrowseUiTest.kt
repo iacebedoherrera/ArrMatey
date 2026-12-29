@@ -7,7 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -51,9 +50,9 @@ class DiscoverBrowseUiTest {
         }
 
         composeRule.onNodeWithTag("discover-section-tab-for_you").assertIsSelected()
-        composeRule.onNodeWithTag("discover-section-tab-movies").assertExists()
+        composeRule.onNodeWithTag("discover-section-tab-movies").assertIsDisplayed()
         composeRule.onNodeWithTag("discover-section-tab-series").performClick().assertIsSelected()
-        composeRule.onNodeWithTag("discover-section-tab-lists").assertExists()
+        composeRule.onNodeWithTag("discover-section-tab-lists").assertIsDisplayed()
         composeRule.runOnIdle { assertEquals(DiscoverBrowseSection.SERIES, selected.value) }
     }
 
@@ -98,7 +97,9 @@ class DiscoverBrowseUiTest {
         }
 
         composeRule.onNodeWithText("Fuente: TMDB mediante Seerr").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("En la biblioteca", useUnmergedTree = true).assertExists()
+        composeRule
+            .onNodeWithContentDescription("En la biblioteca", useUnmergedTree = true)
+            .assertIsDisplayed()
         composeRule.onNodeWithTag("discover-item-Movie-42").performClick()
         composeRule.runOnIdle { assertEquals(item, openedItem) }
     }
