@@ -1,5 +1,7 @@
 package com.dnfapps.arrmatey.seerr.api.client
 
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogPagination
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogQuery
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.seerr.api.model.ApprovalStatus
@@ -25,6 +27,7 @@ import com.dnfapps.arrmatey.seerr.api.model.RequestCount
 import com.dnfapps.arrmatey.seerr.api.model.RequestMediaBody
 import com.dnfapps.arrmatey.seerr.api.model.RequestResponse
 import com.dnfapps.arrmatey.seerr.api.model.RequestState
+import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.api.model.RottenTomatoesRating
 import com.dnfapps.arrmatey.seerr.api.model.Season
 import com.dnfapps.arrmatey.seerr.api.model.SeerrAuthResult
@@ -34,6 +37,7 @@ import com.dnfapps.arrmatey.seerr.api.model.Service
 import com.dnfapps.arrmatey.seerr.api.model.ServiceDetails
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
 import com.dnfapps.arrmatey.seerr.api.model.UserResponse
+import com.dnfapps.networking.ErrorType
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safeDelete
 import com.dnfapps.networking.safeGet
@@ -97,6 +101,7 @@ interface SeerrClient {
 
     suspend fun getDiscoverMovies(
         page: Int = 1,
+        query: DiscoverCatalogQuery = DiscoverCatalogQuery(),
     ): NetworkResult<DiscoverResponse>
 
     suspend fun getUpcomingMovies(
@@ -106,6 +111,7 @@ interface SeerrClient {
 
     suspend fun getDiscoverTv(
         page: Int = 1,
+        query: DiscoverCatalogQuery = DiscoverCatalogQuery(),
     ): NetworkResult<DiscoverResponse>
 
     suspend fun getUpcomingTv(
@@ -243,6 +249,17 @@ interface SeerrClient {
     suspend fun closeIssue(issueId: Long): NetworkResult<Unit>
 }
 
+private fun invalidDiscoverPage(page: Int): NetworkResult.Error? =
+    if (DiscoverCatalogPagination.isValidPage(page)) {
+        null
+    } else {
+        NetworkResult.Error(
+            code = 400,
+            message = "TMDB discovery pages must be between 1 and ${DiscoverCatalogPagination.MAX_PAGE}",
+            errorType = ErrorType.Http,
+        )
+    }
+
 class SeerrClientImpl(
     private val instance: Instance,
     private val httpClient: HttpClient,
@@ -322,22 +339,33 @@ class SeerrClientImpl(
         skip: Int,
     ): NetworkResult<UserResponse> = get("user", mapOf("take" to take, "skip" to skip))
 
-    override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> = get("discover/trending", mapOf("page" to page, "language" to language))
+    override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> =
+        invalidDiscoverPage(page) ?: get("discover/trending", mapOf("page" to page, "language" to language))
 
-    // On the general discover routes, Seerr interprets `language` as an original-language filter.
-    override suspend fun getDiscoverMovies(page: Int): NetworkResult<DiscoverResponse> = get("discover/movies", mapOf("page" to page))
+    // Keep presentation language omitted here; original-language filtering stays local to the catalog.
+    override suspend fun getDiscoverMovies(
+        page: Int,
+        query: DiscoverCatalogQuery,
+    ): NetworkResult<DiscoverResponse> =
+        invalidDiscoverPage(page) ?: get("discover/movies", query.toSeerrParameters(page, RequestType.Movie))
 
     override suspend fun getUpcomingMovies(
         page: Int,
         language: String,
-    ): NetworkResult<DiscoverResponse> = get("discover/movies/upcoming", mapOf("page" to page, "language" to language))
+    ): NetworkResult<DiscoverResponse> =
+        invalidDiscoverPage(page) ?: get("discover/movies/upcoming", mapOf("page" to page, "language" to language))
 
-    override suspend fun getDiscoverTv(page: Int): NetworkResult<DiscoverResponse> = get("discover/tv", mapOf("page" to page))
+    override suspend fun getDiscoverTv(
+        page: Int,
+        query: DiscoverCatalogQuery,
+    ): NetworkResult<DiscoverResponse> =
+        invalidDiscoverPage(page) ?: get("discover/tv", query.toSeerrParameters(page, RequestType.Tv))
 
     override suspend fun getUpcomingTv(
         page: Int,
         language: String,
-    ): NetworkResult<DiscoverResponse> = get("discover/tv/upcoming", mapOf("page" to page, "language" to language))
+    ): NetworkResult<DiscoverResponse> =
+        invalidDiscoverPage(page) ?: get("discover/tv/upcoming", mapOf("page" to page, "language" to language))
 
     override suspend fun getMovieGenres(language: String): NetworkResult<List<Genre>> = get("genres/movie", mapOf("language" to language))
 

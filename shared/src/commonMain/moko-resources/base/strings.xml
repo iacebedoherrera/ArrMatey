@@ -196,6 +196,14 @@
     <string name="title">Title</string>
     <string name="title_last_first">Name (Last, First)</string>
     <string name="year">Year</string>
+    <string name="discover_source_tmdb">Source: TMDB</string>
+    <string name="discover_minimum_votes">Minimum votes</string>
+    <string name="discover_load_error">This list could not be loaded.</string>
+    <string name="discover_offline_cached">Offline. Showing results cached for this session.</string>
+    <string name="discover_offline_empty">Offline. Connect and try again.</string>
+    <string name="discover_no_matches_loaded">No matching results on the loaded pages yet.</string>
+    <string name="discover_load_more">Load more results</string>
+    <string name="tmdb_attribution_notice">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="added">Added</string>
     <string name="rating">Rating</string>
     <string name="file_size">File Size</string>

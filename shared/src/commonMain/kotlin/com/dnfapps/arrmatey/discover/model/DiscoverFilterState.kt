@@ -19,13 +19,26 @@ data class DiscoverFilterState(
     val sortBy: DiscoverSortBy = DiscoverSortBy.POPULARITY,
     val sortOrder: SortOrder = SortOrder.Desc,
     val selectedGenreId: Int? = null,
+    val selectedYear: Int? = null,
     val selectedLanguage: String? = null,
+    val minimumVoteCount: Int? = null,
     val hideInLibrary: Boolean = false,
 ) {
     val isActive: Boolean
         get() = sortBy != DiscoverSortBy.POPULARITY ||
             sortOrder != SortOrder.Desc ||
             selectedGenreId != null ||
+            selectedYear != null ||
             selectedLanguage != null ||
+            minimumVoteCount != null ||
             hideInLibrary
 }
+
+fun DiscoverFilterState.toCatalogQuery(): DiscoverCatalogQuery =
+    DiscoverCatalogQuery(
+        genreId = selectedGenreId,
+        year = selectedYear,
+        sortBy = sortBy,
+        sortOrder = sortOrder,
+        minimumVoteCount = minimumVoteCount,
+    )
