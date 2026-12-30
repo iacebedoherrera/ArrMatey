@@ -46,3 +46,23 @@ data class SavedDiscoverList(
     val filter: SavedDiscoverFilter = SavedDiscoverFilter(),
     val position: Int = 0,
 )
+
+fun SavedDiscoverFilter.toDiscoverFilterState(): DiscoverFilterState = DiscoverFilterState(
+    sortBy = DiscoverSortBy.valueOf(sortBy.name),
+    sortOrder = sortOrder,
+    selectedGenreId = selectedGenreId,
+    selectedYear = selectedYear,
+    selectedLanguage = selectedLanguage,
+    minimumVoteCount = minimumVoteCount,
+    hideInLibrary = hideInLibrary,
+)
+
+fun DiscoverFilterState.toSavedDiscoverFilter(): SavedDiscoverFilter = SavedDiscoverFilter(
+    sortBy = SavedDiscoverSortBy.valueOf(sortBy.name),
+    sortOrder = sortOrder,
+    selectedGenreId = selectedGenreId,
+    selectedYear = selectedYear,
+    selectedLanguage = selectedLanguage,
+    minimumVoteCount = minimumVoteCount,
+    hideInLibrary = hideInLibrary,
+)

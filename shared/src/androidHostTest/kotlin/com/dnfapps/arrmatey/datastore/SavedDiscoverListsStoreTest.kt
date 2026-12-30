@@ -39,15 +39,18 @@ class SavedDiscoverListsStoreTest {
             val scope = DiscoverListScope(instanceId = 1, userId = 11, source = DiscoverCategory.TRENDING)
             val otherUser = scope.copy(userId = 12)
             val otherSource = scope.copy(source = DiscoverCategory.POPULAR_MOVIES)
+            val otherInstance = scope.copy(instanceId = 2)
             val first = SavedDiscoverList(id = "first", name = "First", scope = scope, position = 0)
             val second = SavedDiscoverList(id = "second", name = "Second", scope = scope, position = 1)
             val otherUserList = SavedDiscoverList(id = "other-user", name = "Private", scope = otherUser)
             val otherSourceList = SavedDiscoverList(id = "other-source", name = "Movies", scope = otherSource)
+            val otherInstanceList = SavedDiscoverList(id = "other-instance", name = "Other Seerr", scope = otherInstance)
 
             store.saveDiscoverList(first)
             store.saveDiscoverList(second)
             store.saveDiscoverList(otherUserList)
             store.saveDiscoverList(otherSourceList)
+            store.saveDiscoverList(otherInstanceList)
             store.saveDiscoverList(
                 first.copy(
                     name = "Action 2022",
@@ -69,6 +72,7 @@ class SavedDiscoverListsStoreTest {
             assertEquals(100, scopedLists.last().filter.minimumVoteCount)
             assertEquals(listOf(otherUserList), store.observeDiscoverLists(otherUser).first())
             assertEquals(listOf(otherSourceList), store.observeDiscoverLists(otherSource).first())
+            assertEquals(listOf(otherInstanceList), store.observeDiscoverLists(otherInstance).first())
             assertEquals(emptyList(), store.observeDiscoverLists(scope.copy(userId = 0)).first())
 
             var rejectedScopeChange = false
@@ -89,6 +93,7 @@ class SavedDiscoverListsStoreTest {
             assertEquals(0, remaining.single().position)
             assertEquals(listOf(otherUserList), store.observeDiscoverLists(otherUser).first())
             assertEquals(listOf(otherSourceList), store.observeDiscoverLists(otherSource).first())
+            assertEquals(listOf(otherInstanceList), store.observeDiscoverLists(otherInstance).first())
         } finally {
             dataStoreScope.cancel()
         }

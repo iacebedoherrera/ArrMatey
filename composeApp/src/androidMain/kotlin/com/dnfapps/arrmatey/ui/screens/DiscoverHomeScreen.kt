@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.discover.model.DiscoverBrowseSection
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
+import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.discover.model.SearchResult
 import com.dnfapps.arrmatey.discover.viewmodel.DiscoverViewModel
 import com.dnfapps.arrmatey.entensions.isExpanded
@@ -74,6 +75,7 @@ import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarBottomPadding
 import com.dnfapps.arrmatey.ui.helpers.LocalFloatingBarVisible
+import com.dnfapps.arrmatey.ui.sheets.DiscoverSavedListEditorDialog
 import com.dnfapps.arrmatey.ui.sheets.DiscoverSectionCustomizationSheet
 import com.dnfapps.arrmatey.ui.tabs.DiscoverSearchOverlay
 import com.dnfapps.arrmatey.utils.mokoString
@@ -102,9 +104,13 @@ fun DiscoverHomeScreen(
     val searchShowBanners by viewModel.searchShowBanners.collectAsStateWithLifecycle()
     val isInitialLoading by viewModel.isInitialLoading.collectAsStateWithLifecycle()
     val sectionPreferences by viewModel.discoverSectionPreferences.collectAsStateWithLifecycle()
+    val savedDiscoverLists by viewModel.savedDiscoverLists.collectAsStateWithLifecycle()
+    val canManageSavedDiscoverLists by viewModel.canManageSavedDiscoverLists.collectAsStateWithLifecycle()
 
     var showMenu by remember { mutableStateOf(false) }
     var showCustomizationSheet by remember { mutableStateOf(false) }
+    var showSavedListEditor by remember { mutableStateOf(false) }
+    var editingSavedList by remember { mutableStateOf<SavedDiscoverList?>(null) }
     var selectedBrowseSection by rememberSaveable { mutableStateOf(DiscoverBrowseSection.FOR_YOU) }
 
     val textFieldState = rememberTextFieldState(searchQuery)
@@ -266,8 +272,30 @@ fun DiscoverHomeScreen(
                             DiscoverBrowseSection.LISTS -> {
                                 DiscoverListCatalog(
                                     categories = selectedBrowseSection.categories(sectionPreferences.visibleCategories),
-                                    onListClick = onSeeMore,
+                                    onListClick = { category ->
+                                        viewModel.resetFilterStateForCategory(category)
+                                        onSeeMore(category)
+                                    },
                                     modifier = Modifier.fillMaxSize(),
+                                    savedLists = savedDiscoverLists,
+                                    canManagePersonalLists = canManageSavedDiscoverLists,
+                                    onSavedListClick = { list ->
+                                        if (viewModel.applySavedDiscoverList(list)) onSeeMore(list.scope.source)
+                                    },
+                                    onCreatePersonalList = {
+                                        editingSavedList = null
+                                        showSavedListEditor = true
+                                    },
+                                    onEditPersonalList = { list ->
+                                        editingSavedList = list
+                                        showSavedListEditor = true
+                                    },
+                                    onDeletePersonalList = { list ->
+                                        scope.launch { viewModel.deleteDiscoverList(list) }
+                                    },
+                                    onReorderPersonalLists = { source, orderedIds ->
+                                        scope.launch { viewModel.reorderDiscoverLists(source, orderedIds) }
+                                    },
                                 )
                             }
                             else -> {
@@ -366,6 +394,21 @@ fun DiscoverHomeScreen(
             onUpdatePreferences = { viewModel.updateDiscoverSectionPreferences(it) },
             onResetPreferences = { viewModel.resetDiscoverSectionPreferences() },
             onDismissRequest = { showCustomizationSheet = false },
+        )
+    }
+
+    if (showSavedListEditor) {
+        DiscoverSavedListEditorDialog(
+            existingList = editingSavedList,
+            getGenresForCategory = viewModel::getGenresForCategory,
+            onDismissRequest = { showSavedListEditor = false },
+            onSave = { name, source, filter, existingList ->
+                scope.launch {
+                    if (viewModel.saveDiscoverList(name, source, filter, existingList)) {
+                        showSavedListEditor = false
+                    }
+                }
+            },
         )
     }
 }

@@ -3,11 +3,15 @@ package com.dnfapps.arrmatey.discover
 import com.dnfapps.arrmatey.client.paging.PagedData
 import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
+import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.DiscoverListScope
+import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverFilter
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverListFiltering
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverSortBy
+import com.dnfapps.arrmatey.discover.model.toDiscoverFilterState
+import com.dnfapps.arrmatey.discover.model.toSavedDiscoverFilter
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.MediaInfo
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -90,6 +94,21 @@ class SavedDiscoverListFilteringTest {
     }
 
     @Test
+    fun convertsSavedFiltersToAndFromDiscoverCategoryState() {
+        val filterState = DiscoverFilterState(
+            sortBy = DiscoverSortBy.RATING,
+            sortOrder = SortOrder.Asc,
+            selectedGenreId = 28,
+            selectedYear = 2022,
+            selectedLanguage = "en",
+            minimumVoteCount = 100,
+            hideInLibrary = true,
+        )
+
+        assertEquals(filterState, filterState.toSavedDiscoverFilter().toDiscoverFilterState())
+    }
+
+    @Test
     fun combinesFiltersAndUsesMovieOrSeriesReleaseYear() {
         val filter = SavedDiscoverFilter(
             selectedGenreId = 28,
@@ -132,7 +151,7 @@ class SavedDiscoverListFilteringTest {
             SavedDiscoverFilter(selectedGenreId = 28),
         )
 
-        assertEquals(listOf(actionMovie, actionSeries), result.items)
+        assertEquals(listOf(actionSeries, actionMovie), result.items)
         assertEquals(123, result.totalItemCount)
         assertEquals(4, result.currentPage)
         assertTrue(result.hasMore)

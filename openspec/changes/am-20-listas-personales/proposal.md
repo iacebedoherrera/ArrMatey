@@ -9,7 +9,7 @@ Descubrir permite filtrar y ordenar resultados, pero las combinaciones no se pue
 - Añadir listas personales con nombre, fuente de Descubrir, usuario Seerr, instancia y combinación de filtros.
 - Permitir crear, editar, eliminar y reordenar listas, y conservar sus definiciones en el almacenamiento local tras reiniciar.
 - Aplicar filtros avanzados a los resultados paginados de su fuente y conservar los metadatos de paginación.
-- Integrar el editor y la selección de listas en la sección «Listas» de Descubrir cuando AM-19 esté integrada en `custom`.
+- Integrar el editor y la selección de listas en la sección «Listas» de Descubrir, aplicando la captura guardada a la categoría paginada correspondiente.
 - Posponer importación y exportación: el proyecto no define un formato estable ni permisos de intercambio.
 
 ## Capabilities
@@ -24,4 +24,4 @@ Descubrir permite filtrar y ordenar resultados, pero las combinaciones no se pue
 
 ## Impact
 
-El cambio afecta a modelos compartidos de Descubrir, `PreferencesStore`/DataStore, filtros y pruebas comunes. La interfaz final depende de la sección «Listas» que incorpora AM-19. AM-19 sigue sin integrarse: su PR #36 permanece abierta como borrador; AM-17 (PR #35), requisito de parte de su catálogo, también sigue abierta y su último CI consultado falló. Se implementará primero el contrato de datos, persistencia y filtrado que no depende de esas PRs.
+El cambio afecta a modelos compartidos de Descubrir, `PreferencesStore`/DataStore, filtros, la sección «Listas» de Android y pruebas comunes y Compose. AM-19 y AM-17 ya están integradas en `custom` mediante las PR #36 y #35; la integración se desarrolla sobre esa base. La importación/exportación se deja fuera porque no existe formato ni permiso de intercambio definido.

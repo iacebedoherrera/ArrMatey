@@ -18,10 +18,14 @@ import com.dnfapps.arrmatey.discover.model.DiscoverCatalogOrdering
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.DiscoverLibraryIndex
+import com.dnfapps.arrmatey.discover.model.DiscoverListScope
 import com.dnfapps.arrmatey.discover.model.DiscoverMediaServerIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
+import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.discover.model.SearchResult
 import com.dnfapps.arrmatey.discover.model.toCatalogQuery
+import com.dnfapps.arrmatey.discover.model.toDiscoverFilterState
+import com.dnfapps.arrmatey.discover.model.toSavedDiscoverFilter
 import com.dnfapps.arrmatey.discover.usecase.GlobalSearchUseCase
 import com.dnfapps.arrmatey.extensions.mergeWithLibrary
 import com.dnfapps.arrmatey.instances.model.Instance
@@ -55,9 +59,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -128,6 +136,40 @@ class DiscoverViewModel(
         preferencesStore.discoverSectionPreferences
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DiscoverSectionPreferences())
 
+    private val currentSeerrAccount: StateFlow<Pair<Long, Long>?> =
+        seerrRepository
+            .flatMapLatest { repository ->
+                if (repository == null) {
+                    flowOf(null)
+                } else {
+                    repository.loggedInUser.map { user ->
+                        user?.id?.takeIf { it > 0 }?.let { userId -> repository.instance.id to userId }
+                    }
+                }
+            }.distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val canManageSavedDiscoverLists: StateFlow<Boolean> =
+        currentSeerrAccount
+            .map { it != null }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val savedDiscoverLists: StateFlow<List<SavedDiscoverList>> =
+        currentSeerrAccount
+            .flatMapLatest { account ->
+                if (account == null) {
+                    flowOf(emptyList())
+                } else {
+                    combine(
+                        DiscoverCategory.entries.map { category ->
+                            preferencesStore.observeDiscoverLists(
+                                DiscoverListScope(account.first, account.second, category),
+                            )
+                        },
+                    ) { lists -> lists.flatMap { it } }.onStart { emit(emptyList()) }
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val categoryFilterStates = DiscoverCategory.entries.associateWith {
         MutableStateFlow(DiscoverFilterState())
     }
@@ -176,6 +218,55 @@ class DiscoverViewModel(
 
     fun resetFilterStateForCategory(category: DiscoverCategory) {
         updateFilterStateForCategory(category, DiscoverFilterState())
+    }
+
+    fun getDiscoverListScope(category: DiscoverCategory): DiscoverListScope? =
+        currentSeerrAccount.value?.let { (instanceId, userId) -> DiscoverListScope(instanceId, userId, category) }
+
+    fun applySavedDiscoverList(list: SavedDiscoverList): Boolean {
+        if (getDiscoverListScope(list.scope.source) != list.scope) return false
+        updateFilterStateForCategory(list.scope.source, list.filter.toDiscoverFilterState())
+        return true
+    }
+
+    suspend fun saveDiscoverList(
+        name: String,
+        source: DiscoverCategory,
+        filter: DiscoverFilterState,
+        existingList: SavedDiscoverList? = null,
+    ): Boolean {
+        val listScope = getDiscoverListScope(source) ?: return false
+        if (existingList != null && existingList.scope != listScope) return false
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return false
+
+        val savedList = existingList?.copy(
+            name = trimmedName,
+            filter = filter.toSavedDiscoverFilter(),
+        ) ?: SavedDiscoverList(
+            id = "discover-${Random.nextLong().toULong().toString(16)}",
+            name = trimmedName,
+            scope = listScope,
+            filter = filter.toSavedDiscoverFilter(),
+            position = (savedDiscoverLists.value.filter { it.scope == listScope }.maxOfOrNull { it.position } ?: -1) + 1,
+        )
+        preferencesStore.saveDiscoverList(savedList)
+        return true
+    }
+
+    suspend fun deleteDiscoverList(list: SavedDiscoverList): Boolean {
+        if (getDiscoverListScope(list.scope.source) != list.scope) return false
+        preferencesStore.deleteDiscoverList(list.id, list.scope)
+        return true
+    }
+
+    suspend fun reorderDiscoverLists(
+        source: DiscoverCategory,
+        orderedIds: List<String>,
+    ): Boolean {
+        val listScope = getDiscoverListScope(source) ?: return false
+        preferencesStore.reorderDiscoverLists(listScope, orderedIds)
+        return true
     }
 
     private fun enrichItems(

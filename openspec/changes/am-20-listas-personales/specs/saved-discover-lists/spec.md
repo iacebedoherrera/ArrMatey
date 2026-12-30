@@ -42,3 +42,11 @@ La aplicación SHALL combinar filtros de género, idioma, año, votos mínimos, 
 #### Scenario: Abrir otra lista de la misma fuente
 - **WHEN** se selecciona otra lista guardada para la fuente actual
 - **THEN** se aplica su propia combinación de filtros sin cambiar las definiciones de las demás listas
+
+#### Scenario: Abrir una lista personal desde Descubrir
+- **WHEN** se selecciona una lista personal en la sección «Listas»
+- **THEN** se restaura su filtro sobre la categoría fuente y se abre el catálogo paginado de esa categoría
+
+#### Scenario: Editar la fuente de una lista
+- **WHEN** se edita una lista personal existente
+- **THEN** su fuente permanece fija y para otra fuente se crea una lista nueva

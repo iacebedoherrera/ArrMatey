@@ -25,6 +25,17 @@
     <string name="discover_lists">Lists</string>
     <string name="discover_no_visible_categories">No visible categories in this section.</string>
     <string name="discover_source_tmdb_seerr">Source: TMDB through Seerr</string>
+    <string name="discover_personal_lists">Personal lists</string>
+    <string name="discover_create_list">Create list</string>
+    <string name="discover_edit_list">Edit list</string>
+    <string name="discover_list_name">List name</string>
+    <string name="discover_list_source">Source category</string>
+    <string name="discover_saved_lists_empty">Your personal lists will appear here.</string>
+    <string name="discover_sign_in_to_save_lists">Sign in to Seerr to create personal lists.</string>
+    <string name="discover_saved_list_active_filters">Configured filters: %1$d</string>
+    <string name="discover_delete_list_confirmation">Delete "%1$s"?</string>
+    <string name="discover_move_list_up">Move list up</string>
+    <string name="discover_move_list_down">Move list down</string>
     <string name="issues">Issues</string>
 
     <string name="type_series">series</string>

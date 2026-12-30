@@ -20,7 +20,9 @@ import com.dnfapps.arrmatey.client.paging.PagedData
 import com.dnfapps.arrmatey.discover.model.DiscoverBrowseSection
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
+import com.dnfapps.arrmatey.discover.model.DiscoverListScope
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
+import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -28,11 +30,13 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.screens.DiscoverLoadNotice
 import com.dnfapps.arrmatey.ui.sheets.DiscoverCategoryFilterSheet
+import com.dnfapps.arrmatey.ui.sheets.DiscoverSavedListEditorDialog
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
@@ -101,6 +105,94 @@ class DiscoverBrowseUiTest {
 
         composeRule.onNodeWithTag("discover-list-catalog-empty").assertIsDisplayed()
         composeRule.onNodeWithTag("discover-source-label").assertIsDisplayed()
+    }
+
+    @Test
+    fun personalListsExposeCreateApplyEditDeleteAndReorderActions() {
+        val firstList = SavedDiscoverList(
+            id = "first",
+            name = "Películas de acción",
+            scope = DiscoverListScope(instanceId = 1, userId = 7, source = DiscoverCategory.POPULAR_MOVIES),
+            position = 0,
+        )
+        val secondList = firstList.copy(id = "second", name = "Acción de 2022", position = 1)
+        var createCount = 0
+        var openedList: SavedDiscoverList? = null
+        var editedList: SavedDiscoverList? = null
+        var deletedList: SavedDiscoverList? = null
+        var reorderedIds: List<String>? = null
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MaterialTheme {
+                    DiscoverListCatalog(
+                        categories = emptyList(),
+                        onListClick = {},
+                        savedLists = listOf(firstList, secondList),
+                        canManagePersonalLists = true,
+                        onSavedListClick = { openedList = it },
+                        onCreatePersonalList = { createCount++ },
+                        onEditPersonalList = { editedList = it },
+                        onDeletePersonalList = { deletedList = it },
+                        onReorderPersonalLists = { _, ids -> reorderedIds = ids },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("discover-create-personal-list").performClick()
+        composeRule.onNodeWithTag("discover-saved-list-first").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-saved-list-edit-first").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-saved-list-up-second").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-saved-list-delete-first").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-confirm-delete-list-first").performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(1, createCount)
+            assertEquals(firstList, openedList)
+            assertEquals(firstList, editedList)
+            assertEquals(firstList, deletedList)
+            assertEquals(listOf("second", "first"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun savedListEditorCreatesNamedListWithSelectedSourceAndFilter() {
+        var savedName: String? = null
+        var savedSource: DiscoverCategory? = null
+        var savedFilter: DiscoverFilterState? = null
+        var savedExistingList: SavedDiscoverList? = null
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MaterialTheme {
+                    DiscoverSavedListEditorDialog(
+                        existingList = null,
+                        getGenresForCategory = { MutableStateFlow(emptyList<Genre>()) },
+                        onDismissRequest = {},
+                        onSave = { name, source, filter, existing ->
+                            savedName = name
+                            savedSource = source
+                            savedFilter = filter
+                            savedExistingList = existing
+                        },
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("discover-saved-list-name").performTextInput("Acción 2022")
+        composeRule.onNodeWithTag("discover-saved-list-source").performClick()
+        composeRule.onNodeWithTag("discover-saved-list-source-popular_series").performClick()
+        composeRule.onNodeWithTag("discover-saved-list-save").performClick()
+
+        composeRule.runOnIdle {
+            assertEquals("Acción 2022", savedName)
+            assertEquals(DiscoverCategory.POPULAR_SERIES, savedSource)
+            assertEquals(DiscoverFilterState(), savedFilter)
+            assertEquals(null, savedExistingList)
+        }
     }
 
     @Test

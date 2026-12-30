@@ -22,6 +22,17 @@
     <string name="discover_lists">Listas</string>
     <string name="discover_no_visible_categories">No hay categorías visibles en esta sección.</string>
     <string name="discover_source_tmdb_seerr">Fuente: TMDB mediante Seerr</string>
+    <string name="discover_personal_lists">Listas personales</string>
+    <string name="discover_create_list">Crear lista</string>
+    <string name="discover_edit_list">Editar lista</string>
+    <string name="discover_list_name">Nombre de la lista</string>
+    <string name="discover_list_source">Categoría de origen</string>
+    <string name="discover_saved_lists_empty">Tus listas personales aparecerán aquí.</string>
+    <string name="discover_sign_in_to_save_lists">Inicia sesión en Seerr para crear listas personales.</string>
+    <string name="discover_saved_list_active_filters">Filtros configurados: %1$d</string>
+    <string name="discover_delete_list_confirmation">¿Eliminar «%1$s»?</string>
+    <string name="discover_move_list_up">Subir lista</string>
+    <string name="discover_move_list_down">Bajar lista</string>
     <string name="issues">Incidencias</string>
     <string name="type_series">serie</string>
     <string name="type_movie">película</string>
