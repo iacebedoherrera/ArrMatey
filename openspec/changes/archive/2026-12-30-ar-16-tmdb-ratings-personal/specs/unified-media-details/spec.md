@@ -1,6 +1,6 @@
-# unified-media-details Specification
+# Spec Delta
 
-## Modified Requirements
+## ADDED Requirements
 
 ### Requirement: Proveedor y detalles de rating
 

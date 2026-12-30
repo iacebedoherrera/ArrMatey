@@ -15,6 +15,6 @@
 
 ## 3. Validación y seguimiento
 
-- [ ] 3.1 Ejecutar los checks documentados para cambios compartidos; revisar y corregir el resultado.
-- [ ] 3.2 Registrar decisión, evidencia, limitaciones y resultados en AR-16; abrir PR hacia `custom` solo si hay cambios de código.
-- [ ] 3.3 Completar y archivar este cambio OpenSpec solo cuando los criterios estén demostrados y no quede intervención pendiente.
+- [x] 3.1 Ejecutar los checks documentados para cambios compartidos; revisar y corregir el resultado. CI run `52749056920` pasó `Detect Changes`, `Lint, Test, and Build Android` (579 tests) y `Android Status Check` en el commit `3432099c`.
+- [x] 3.2 Registrar decisión, evidencia, limitaciones y resultados en AR-16; abrir PR hacia `custom` solo si hay cambios de código. Decisión y evidencia registradas en AR-16; PR #38 apunta a `custom` y está mergeable.
+- [x] 3.3 Completar y archivar este cambio OpenSpec solo cuando los criterios estén demostrados y no quede intervención pendiente.
