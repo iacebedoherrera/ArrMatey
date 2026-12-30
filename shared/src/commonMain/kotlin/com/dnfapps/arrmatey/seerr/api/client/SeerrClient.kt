@@ -338,33 +338,28 @@ class SeerrClientImpl(
         skip: Int,
     ): NetworkResult<UserResponse> = get("user", mapOf("take" to take, "skip" to skip))
 
-    override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> =
-        invalidDiscoverPage(page) ?: get("discover/trending", mapOf("page" to page, "language" to language))
+    override suspend fun getTrending(page: Int, language: String): NetworkResult<DiscoverResponse> = invalidDiscoverPage(page) ?: get("discover/trending", mapOf("page" to page, "language" to language))
 
     // Keep presentation language omitted here; original-language filtering stays local to the catalog.
     override suspend fun getDiscoverMovies(
         page: Int,
         query: DiscoverCatalogQuery,
-    ): NetworkResult<DiscoverResponse> =
-        invalidDiscoverPage(page) ?: get("discover/movies", query.toSeerrParameters(page, RequestType.Movie))
+    ): NetworkResult<DiscoverResponse> = invalidDiscoverPage(page) ?: get("discover/movies", query.toSeerrParameters(page, RequestType.Movie))
 
     override suspend fun getUpcomingMovies(
         page: Int,
         language: String,
-    ): NetworkResult<DiscoverResponse> =
-        invalidDiscoverPage(page) ?: get("discover/movies/upcoming", mapOf("page" to page, "language" to language))
+    ): NetworkResult<DiscoverResponse> = invalidDiscoverPage(page) ?: get("discover/movies/upcoming", mapOf("page" to page, "language" to language))
 
     override suspend fun getDiscoverTv(
         page: Int,
         query: DiscoverCatalogQuery,
-    ): NetworkResult<DiscoverResponse> =
-        invalidDiscoverPage(page) ?: get("discover/tv", query.toSeerrParameters(page, RequestType.Tv))
+    ): NetworkResult<DiscoverResponse> = invalidDiscoverPage(page) ?: get("discover/tv", query.toSeerrParameters(page, RequestType.Tv))
 
     override suspend fun getUpcomingTv(
         page: Int,
         language: String,
-    ): NetworkResult<DiscoverResponse> =
-        invalidDiscoverPage(page) ?: get("discover/tv/upcoming", mapOf("page" to page, "language" to language))
+    ): NetworkResult<DiscoverResponse> = invalidDiscoverPage(page) ?: get("discover/tv/upcoming", mapOf("page" to page, "language" to language))
 
     override suspend fun getMovieGenres(language: String): NetworkResult<List<Genre>> = get("genres/movie", mapOf("language" to language))
 

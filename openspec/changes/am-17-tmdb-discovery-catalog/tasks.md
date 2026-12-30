@@ -30,5 +30,5 @@
 - `git diff --check`: correcto.
 - XML de `base/strings.xml` y `es/strings.xml`: parseado correctamente.
 - El comando Android de `AGENTS.md` no pudo iniciar Gradle: no hay `java` en `PATH` y `JAVA_HOME` no está configurado. La tarea 4.1 permanece pendiente hasta ejecutar ese comando con JDK 21.
-- El run CI `52473603039` encontró formato pendiente en cuatro archivos y dos expectativas incorrectas de llamadas en `PagingControllerTest`; las correcciones están preparadas en la rama y esperan una nueva ejecución de CI.
+- El run CI `52473603039` encontró formato pendiente y dos expectativas incorrectas en `PagingControllerTest`; el run `52651868332` ya pasó los 657 tests, pero Spotless aún señaló formato en `DiscoverFilterState.kt` y `SeerrClient.kt`. Esas correcciones están preparadas en la rama y esperan otra ejecución.
 - Se buscó `*/bin/java` en el sistema de archivos de esta sesión y no se encontró un JDK local reutilizable.

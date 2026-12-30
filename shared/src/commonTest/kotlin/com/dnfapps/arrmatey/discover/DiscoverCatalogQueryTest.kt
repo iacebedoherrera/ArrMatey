@@ -93,11 +93,10 @@ class DiscoverCatalogQueryTest {
         id: Long,
         rating: Double,
         votes: Int,
-    ) =
-        DiscoverResult(
-            id = id,
-            mediaType = RequestType.Movie,
-            voteAverage = rating,
-            voteCount = votes,
-        )
+    ): DiscoverResult = DiscoverResult(
+        id = id,
+        mediaType = RequestType.Movie,
+        voteAverage = rating,
+        voteCount = votes,
+    )
 }

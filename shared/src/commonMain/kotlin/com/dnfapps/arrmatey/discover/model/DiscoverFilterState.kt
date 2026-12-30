@@ -35,9 +35,9 @@ data class DiscoverFilterState(
 }
 
 fun DiscoverFilterState.toCatalogQuery(): DiscoverCatalogQuery = DiscoverCatalogQuery(
-        genreId = selectedGenreId,
-        year = selectedYear,
-        sortBy = sortBy,
-        sortOrder = sortOrder,
-        minimumVoteCount = minimumVoteCount,
-    )
+    genreId = selectedGenreId,
+    year = selectedYear,
+    sortBy = sortBy,
+    sortOrder = sortOrder,
+    minimumVoteCount = minimumVoteCount,
+)
