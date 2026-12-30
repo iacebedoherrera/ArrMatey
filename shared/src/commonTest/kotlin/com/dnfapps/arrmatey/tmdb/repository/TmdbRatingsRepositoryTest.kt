@@ -123,7 +123,11 @@ class TmdbRatingsRepositoryTest {
     fun repeatLookupUsesCacheUntilTwentyFourHoursThenSynchronizesAgain() = runTest {
         val client =
             FakeTmdbRatingsClient(
-                response = TmdbFindResponse(movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000))),
+                response =
+                    TmdbFindResponse(
+                        movieResults =
+                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                    ),
             )
         var currentTime = Instant.parse("2026-12-30T12:00:00Z")
         val repository = TmdbRatingsRepository(client) { currentTime }
@@ -133,7 +137,11 @@ class TmdbRatingsRepositoryTest {
         repository.findRating("tt0137523", RequestType.Movie, "personal-token")
         assertEquals(1, client.requests.size)
 
-        client.response = TmdbFindResponse(movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)))
+        client.response =
+            TmdbFindResponse(
+                movieResults =
+                    listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)),
+            )
         currentTime += 2.hours
         val refreshed = repository.findRating("tt0137523", RequestType.Movie, "personal-token")
         assertEquals(2, client.requests.size)
@@ -144,12 +152,20 @@ class TmdbRatingsRepositoryTest {
     fun changingAccessTokenInvalidatesCachedResult() = runTest {
         val client =
             FakeTmdbRatingsClient(
-                response = TmdbFindResponse(movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000))),
+                response =
+                    TmdbFindResponse(
+                        movieResults =
+                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                    ),
             )
         val repository = TmdbRatingsRepository(client)
 
         repository.findRating("tt0137523", RequestType.Movie, "first-token")
-        client.response = TmdbFindResponse(movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)))
+        client.response =
+            TmdbFindResponse(
+                movieResults =
+                    listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)),
+            )
         val refreshed = repository.findRating("tt0137523", RequestType.Movie, "second-token")
 
         assertEquals(2, client.requests.size)
@@ -160,10 +176,20 @@ class TmdbRatingsRepositoryTest {
     fun missingRatingFieldChangeDateFallsBackToFetchDate() = runTest {
         val client =
             FakeTmdbRatingsClient(
-                response = TmdbFindResponse(movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000))),
+                response =
+                    TmdbFindResponse(
+                        movieResults =
+                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                    ),
                 changesResponse =
                     TmdbChangesResponse(
-                        changes = listOf(TmdbFieldChange("overview", listOf(TmdbFieldChangeItem("2026-12-29 12:00:00 UTC")))),
+                        changes =
+                            listOf(
+                                TmdbFieldChange(
+                                    "overview",
+                                    listOf(TmdbFieldChangeItem("2026-12-29 12:00:00 UTC")),
+                                ),
+                            ),
                     ),
             )
         val repository = TmdbRatingsRepository(client) { Instant.parse("2026-12-30T12:00:00Z") }
@@ -179,7 +205,11 @@ class TmdbRatingsRepositoryTest {
     fun changeHistoryFailureDoesNotDiscardRatingMetrics() = runTest {
         val client =
             FakeTmdbRatingsClient(
-                response = TmdbFindResponse(movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000))),
+                response =
+                    TmdbFindResponse(
+                        movieResults =
+                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                    ),
                 shouldFailChanges = true,
             )
         val repository = TmdbRatingsRepository(client)
@@ -195,7 +225,11 @@ class TmdbRatingsRepositoryTest {
     fun failedRequestCanBeRetriedWithoutWaitingForNegativeCache() = runTest {
         val client =
             FakeTmdbRatingsClient(
-                response = TmdbFindResponse(movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000))),
+                response =
+                    TmdbFindResponse(
+                        movieResults =
+                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                    ),
                 shouldFail = true,
             )
         val repository = TmdbRatingsRepository(client)

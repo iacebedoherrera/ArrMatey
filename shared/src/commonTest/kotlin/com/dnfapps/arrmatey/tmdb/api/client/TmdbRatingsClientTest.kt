@@ -67,13 +67,12 @@ class TmdbRatingsClientTest {
 
         assertEquals(550L, findResponse.movieResults.single().id)
         assertEquals("vote_count", changeResponse.changes.single().key)
-        assertEquals(
+        val expectedRequests: List<Triple<String, String?, String?>> =
             listOf(
                 Triple("/3/find/tt0137523", "imdb_id", "Bearer personal-token"),
                 Triple("/3/movie/550/changes", "2026-12-16:2026-12-30", "Bearer personal-token"),
                 Triple("/3/tv/1396/changes", "2026-12-16:2026-12-30", "Bearer personal-token"),
-            ),
-            requests,
-        )
+            )
+        assertEquals(expectedRequests, requests)
     }
 }

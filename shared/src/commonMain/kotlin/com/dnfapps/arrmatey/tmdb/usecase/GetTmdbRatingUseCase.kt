@@ -18,16 +18,15 @@ class GetTmdbRatingUseCase(
     operator fun invoke(
         imdbId: String,
         mediaType: RequestType,
-    ): Flow<TmdbRating?> =
-        preferencesStore.tmdbApiReadAccessToken
-            .distinctUntilChanged()
-            .transformLatest { accessToken ->
-                if (accessToken.isNullOrBlank()) {
-                    repository.clearCache()
-                    emit(null)
-                } else {
-                    emit(null)
-                    emit(repository.findRating(imdbId, mediaType, accessToken))
-                }
-            }.catch { emit(null) }
+    ): Flow<TmdbRating?> = preferencesStore.tmdbApiReadAccessToken
+        .distinctUntilChanged()
+        .transformLatest { accessToken ->
+            if (accessToken.isNullOrBlank()) {
+                repository.clearCache()
+                emit(null)
+            } else {
+                emit(null)
+                emit(repository.findRating(imdbId, mediaType, accessToken))
+            }
+        }.catch { emit(null) }
 }

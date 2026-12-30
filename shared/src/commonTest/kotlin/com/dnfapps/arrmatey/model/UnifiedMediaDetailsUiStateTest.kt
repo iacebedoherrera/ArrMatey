@@ -188,7 +188,11 @@ class UnifiedMediaDetailsUiStateTest {
                 seasons = listOf(SeasonWrapper(seasonNumber = 1)),
             )
         assertEquals(
-            listOf(UnifiedMediaDetailsTab.SeasonsFiles, UnifiedMediaDetailsTab.Overview, UnifiedMediaDetailsTab.Activity),
+            listOf(
+                UnifiedMediaDetailsTab.SeasonsFiles,
+                UnifiedMediaDetailsTab.Overview,
+                UnifiedMediaDetailsTab.Activity,
+            ),
             stateWithArrId.getAvailableTabs(isTracearrConfigured = false),
         )
     }

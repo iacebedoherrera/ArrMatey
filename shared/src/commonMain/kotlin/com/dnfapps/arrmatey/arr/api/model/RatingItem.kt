@@ -94,9 +94,8 @@ private fun Double.format(): String = if (this == 0.0) {
 
 private fun Float.format(): String = this.toDouble().format()
 
-private fun Double.formatTmdbScore(): String =
-    if (this % 1.0 == 0.0) {
-        toInt().toString()
-    } else {
-        ((this * 10).roundToInt() / 10.0).toString()
-    }
+private fun Double.formatTmdbScore(): String = if (this % 1.0 == 0.0) {
+    toInt().toString()
+} else {
+    ((this * 10).roundToInt() / 10.0).toString()
+}

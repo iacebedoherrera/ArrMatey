@@ -30,12 +30,11 @@ class TmdbRatingsClientImpl(
     override suspend fun findByImdbId(
         imdbId: String,
         accessToken: String,
-    ): TmdbFindResponse =
-        httpClient
-            .get("https://api.themoviedb.org/3/find/$imdbId") {
-                parameter("external_source", "imdb_id")
-                bearerAuth(accessToken)
-            }.body()
+    ): TmdbFindResponse = httpClient
+        .get("https://api.themoviedb.org/3/find/$imdbId") {
+            parameter("external_source", "imdb_id")
+            bearerAuth(accessToken)
+        }.body()
 
     override suspend fun getChanges(
         tmdbId: Long,

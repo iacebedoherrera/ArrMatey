@@ -28,9 +28,9 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
@@ -271,29 +271,29 @@ fun IntegrationsSettingsScreen(
             SettingsGroup(
                 title = "TMDB",
                 items =
-                    listOf(
-                        SettingItem(
-                            icon = IconSource.Resource(MR.images.tmdb),
-                            title = mokoString(MR.strings.tmdb_api_read_access_token_title),
-                            subtitle =
-                                if (tmdbApiReadAccessToken.isNullOrBlank()) {
-                                    mokoString(MR.strings.not_configured)
-                                } else {
-                                    mokoString(MR.strings.tmdb_api_read_access_token_configured)
-                                },
-                            onClick = {
-                                tmdbTokenDraft = tmdbApiReadAccessToken.orEmpty()
-                                showTmdbTokenDialog = true
+                listOf(
+                    SettingItem(
+                        icon = IconSource.Resource(MR.images.tmdb),
+                        title = mokoString(MR.strings.tmdb_api_read_access_token_title),
+                        subtitle =
+                            if (tmdbApiReadAccessToken.isNullOrBlank()) {
+                                mokoString(MR.strings.not_configured)
+                            } else {
+                                mokoString(MR.strings.tmdb_api_read_access_token_configured)
                             },
-                            trailingContent = {
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            },
-                        ),
+                        onClick = {
+                            tmdbTokenDraft = tmdbApiReadAccessToken.orEmpty()
+                            showTmdbTokenDialog = true
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
                     ),
+                ),
                 footer = mokoString(MR.strings.tmdb_api_read_access_token_description),
             )
 

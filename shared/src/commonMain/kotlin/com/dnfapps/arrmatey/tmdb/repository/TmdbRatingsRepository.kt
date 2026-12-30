@@ -135,10 +135,8 @@ class TmdbRatingsRepository(
     }
 }
 
-private fun TmdbChangesResponse.latestRatingChangeDate(): String? =
-    changes
-        .asSequence()
-        .filter { it.key in RATING_CHANGE_KEYS }
-        .flatMap { it.items.asSequence() }
-        .mapNotNull { it.time?.take(10)?.takeIf(DATE_PATTERN::matches) }
-        .maxOrNull()
+private fun TmdbChangesResponse.latestRatingChangeDate(): String? = changes.asSequence()
+    .filter { it.key in RATING_CHANGE_KEYS }
+    .flatMap { it.items.asSequence() }
+    .mapNotNull { it.time?.take(10)?.takeIf(DATE_PATTERN::matches) }
+    .maxOrNull()

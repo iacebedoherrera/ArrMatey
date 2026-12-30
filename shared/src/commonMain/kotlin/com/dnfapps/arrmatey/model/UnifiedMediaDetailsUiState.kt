@@ -29,9 +29,9 @@ import com.dnfapps.arrmatey.seerr.api.model.MovieDetails
 import com.dnfapps.arrmatey.seerr.api.model.RequestMediaDetails
 import com.dnfapps.arrmatey.seerr.api.model.RottenTomatoesRating
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
-import com.dnfapps.arrmatey.tmdb.model.TmdbRating
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.tmdb.model.TmdbRating
 import com.dnfapps.arrmatey.utils.format
 import kotlin.math.roundToInt
 
@@ -267,12 +267,11 @@ sealed interface UnifiedMediaDetailsUiState {
     }
 }
 
-private fun Double.formatTmdbScore(): String =
-    if (this % 1.0 == 0.0) {
-        "${toInt()}/10"
-    } else {
-        "${(this * 10).roundToInt() / 10.0}/10"
-    }
+private fun Double.formatTmdbScore(): String = if (this % 1.0 == 0.0) {
+    "${toInt()}/10"
+} else {
+    "${(this * 10).roundToInt() / 10.0}/10"
+}
 
 private val RatingItem.provider: String?
     get() = source?.lowercase() ?: when (icon) {
