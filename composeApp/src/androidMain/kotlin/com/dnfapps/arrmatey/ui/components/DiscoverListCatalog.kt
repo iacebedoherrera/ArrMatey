@@ -237,6 +237,12 @@ private fun SavedDiscoverListCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(
+                    onClick = onClick,
+                    modifier = Modifier.testTag("discover-saved-list-apply-${list.id}"),
+                ) {
+                    Text(mokoString(MR.strings.discover_apply_saved_list))
+                }
             }
             IconButton(
                 onClick = onMoveUp,

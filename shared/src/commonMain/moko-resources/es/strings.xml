@@ -30,6 +30,7 @@
     <string name="discover_saved_lists_empty">Tus listas personales aparecerán aquí.</string>
     <string name="discover_sign_in_to_save_lists">Inicia sesión en Seerr para crear listas personales.</string>
     <string name="discover_saved_list_active_filters">Filtros configurados: %1$d</string>
+    <string name="discover_apply_saved_list">Aplicar lista</string>
     <string name="discover_delete_list_confirmation">¿Eliminar «%1$s»?</string>
     <string name="discover_move_list_up">Subir lista</string>
     <string name="discover_move_list_down">Bajar lista</string>

@@ -31,7 +31,7 @@ Descubrir ya usa `DiscoverCategory`, `DiscoverFilterState`, `PagedData` y DataSt
 
 4. **Filtrado local de la página cargada.** Una función pura combinará género, idioma, año, votos mínimos, disponibilidad y orden; la transformación de `PagedData` solo sustituirá `items`. Se conserva el controlador del proveedor como fuente de páginas, evitando simular un total o un cursor local. No se rellenará automáticamente una página filtrada con elementos de páginas futuras.
 
-5. **Aplicación de una lista mediante el estado actual de categoría.** Al abrir una lista se comprueba su ámbito contra la instancia y usuario Seerr activos, se convierte su captura al `DiscoverFilterState` de la fuente y se navega a la pantalla de categoría ya paginada. No se guarda una segunda copia de los resultados ni se cambia el paginador del proveedor.
+5. **Aplicación de una lista mediante el estado actual de categoría.** Al abrir una lista se comprueba su ámbito contra la instancia y usuario Seerr activos, se convierte su captura al `DiscoverFilterState` de la fuente y se navega a la pantalla de categoría ya paginada. El catálogo ofrece una acción «Aplicar lista» accesible en cada tarjeta además de permitir tocar la tarjeta. No se guarda una segunda copia de los resultados ni se cambia el paginador del proveedor.
 6. **La fuente no se cambia al editar.** Una lista se crea para una única categoría; el editor conserva esa fuente para evitar mover un identificador de lista entre ámbitos. Para otra fuente se crea una lista nueva. El almacenamiento también valida el ámbito en cada operación.
 7. **Sin intercambio de archivos en esta entrega.** La ficha no define formato ni permisos de importación/exportación; se mantiene fuera de alcance y se usa DataStore local.
 
