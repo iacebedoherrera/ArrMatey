@@ -4,15 +4,61 @@ import com.dnfapps.arrmatey.arr.api.model.Audiobook
 import com.dnfapps.arrmatey.arr.api.model.MockMedia
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.seerr.api.model.Genre
+import com.dnfapps.arrmatey.seerr.api.model.MovieDetails
 import com.dnfapps.arrmatey.seerr.api.model.Season
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
+import com.dnfapps.arrmatey.tmdb.model.TmdbRating
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class UnifiedMediaDetailsUiStateTest {
+    @Test
+    fun directTmdbRatingIsLabeledWithVotesAndFetchDateWithoutShowingImdbRating() {
+        val state =
+            UnifiedMediaDetailsUiState.Success(
+                seerrMedia = MovieDetails(id = 550, voteAverage = 7.5, voteCount = 100),
+                tmdbRating =
+                    TmdbRating(
+                        tmdbId = 550,
+                        score = 8.433,
+                        voteCount = 31_000,
+                        mediaDate = "1999-10-15",
+                        sourceUpdatedAt = "2026-12-29",
+                        fetchedAt = Instant.parse("2026-12-30T12:00:00Z"),
+                    ),
+            )
+
+        val tmdb = state.ratings.single()
+
+        assertEquals("TMDB", tmdb.source)
+        assertEquals("8.4/10", tmdb.score)
+        assertEquals(31_000, tmdb.voteCount)
+        assertEquals("2026-12-30", tmdb.fetchedAt)
+        assertEquals("2026-12-29", tmdb.sourceUpdatedAt)
+        assertNotNull(tmdb.url)
+        assertTrue(tmdb.url!!.contains("themoviedb.org/movie/550"))
+    }
+
+    @Test
+    fun seerrTmdbFallbackShowsVotesAndDoesNotInventFetchDate() {
+        val state =
+            UnifiedMediaDetailsUiState.Success(
+                seerrMedia = MovieDetails(id = 550, voteAverage = 7.5, voteCount = 100),
+            )
+
+        val tmdb = state.ratings.single()
+
+        assertEquals("TMDB", tmdb.source)
+        assertEquals("7.5/10", tmdb.score)
+        assertEquals(100, tmdb.voteCount)
+        assertEquals(null, tmdb.fetchedAt)
+    }
+
     @Test
     fun testHasArrId() {
         val successState =

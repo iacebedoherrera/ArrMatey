@@ -184,6 +184,22 @@ open class HttpClientFactory(
 
     open fun createGeneric(): HttpClient = createInstanceClient(null, json, logger, _trustUserCertificates.value)
 
+    /** A dedicated client without HTTP logging so personal TMDB bearer tokens never enter logs. */
+    fun createTmdbClient(): HttpClient = HttpClient {
+        expectSuccess = true
+        engine {
+            configureTls(instance = null, trustUserCertificates = _trustUserCertificates.value)
+        }
+        install(ContentNegotiation) {
+            json(json)
+        }
+        install(HttpTimeout) {
+            requestTimeoutMillis = 30_000
+            connectTimeoutMillis = 30_000
+            socketTimeoutMillis = 30_000
+        }
+    }
+
     open fun createMediaServerClient(integration: MediaServerIntegration): HttpClient = HttpClient {
         expectSuccess = true
         engine {

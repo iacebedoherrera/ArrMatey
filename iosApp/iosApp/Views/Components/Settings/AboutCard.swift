@@ -43,6 +43,20 @@ struct AboutCard: View {
                 Chip(title: MR.strings().libraries.localized(), icon: "book.closed", action: onLibrariesClick)
             }
             .padding(.top, 8)
+
+            Link(destination: URL(string: "https://www.themoviedb.org")!) {
+                HStack(spacing: 8) {
+                    Image(resource: MR.images().tmdb)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 48, height: 24)
+
+                    Text(MR.strings().tmdb_attribution_notice.localized())
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .padding()

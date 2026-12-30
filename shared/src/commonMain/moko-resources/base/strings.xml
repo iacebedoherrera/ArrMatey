@@ -74,6 +74,15 @@
     <string name="setup_seerr_for_in_app_details">Setup Seerr (Overseerr/Jellyseerr) to view person and media details directly in the app.</string>
     <string name="services_description">Services, Download Clients, Custom Webpages, and Wake-on-LAN</string>
     <string name="integrations_description">Control how your services work together</string>
+    <string name="tmdb_api_read_access_token_title">TMDB API Read Access Token</string>
+    <string name="tmdb_api_read_access_token_configured">Configured</string>
+    <string name="tmdb_api_read_access_token_description">Use your own TMDB API Read Access Token for personal, non-commercial lookups by IMDb ID.</string>
+    <string name="tmdb_api_read_access_token_label">API Read Access Token</string>
+    <string name="tmdb_api_read_access_token_dialog_title">TMDB credentials</string>
+    <string name="tmdb_api_read_access_token_get">Get a token</string>
+    <string name="rating_votes_count">%1$d votes</string>
+    <string name="rating_checked_on">Checked %1$s</string>
+    <string name="rating_source_updated_on">TMDB rating fields changed %1$s</string>
     <string name="backup_restore_description">Save and restore your services and app configurations</string>
     <string name="user_interface_description">Theming and customization options</string>
     <string name="smart_add_seerr_title">Pending Request Found</string>

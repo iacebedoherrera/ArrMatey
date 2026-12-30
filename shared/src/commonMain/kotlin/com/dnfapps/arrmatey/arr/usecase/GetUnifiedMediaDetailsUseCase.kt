@@ -30,6 +30,8 @@ import com.dnfapps.arrmatey.seerr.state.SeerrDetailsState
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrMediaDetailsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrMovieRatingsUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetSeerrTvRatingsUseCase
+import com.dnfapps.arrmatey.tmdb.model.TmdbRating
+import com.dnfapps.arrmatey.tmdb.usecase.GetTmdbRatingUseCase
 import com.dnfapps.networking.NetworkResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +52,7 @@ class GetUnifiedMediaDetailsUseCase(
     private val getSeerrMovieRatingsUseCase: GetSeerrMovieRatingsUseCase,
     private val getSeerrTvRatingsUseCase: GetSeerrTvRatingsUseCase,
     private val getActivityTasksUseCase: GetActivityTasksUseCase,
+    private val getTmdbRatingUseCase: GetTmdbRatingUseCase? = null,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(
@@ -114,6 +117,20 @@ class GetUnifiedMediaDetailsUseCase(
                     else -> null
                 }
 
+            val knownMediaType =
+                when (targetItem) {
+                    is ArrMovie -> RequestType.Movie
+                    is ArrSeries -> RequestType.Tv
+                    else -> resolvedRequestType
+                }
+
+            val imdbId =
+                when (targetItem) {
+                    is ArrMovie -> targetItem.imdbId
+                    is ArrSeries -> targetItem.imdbId
+                    else -> null
+                }
+
             val seerrAndRatingsFlow: Flow<Pair<SeerrDetailsState, CombinedRatings?>> =
                 if (resolvedTmdbId != null &&
                     resolvedRequestType != null
@@ -169,12 +186,19 @@ class GetUnifiedMediaDetailsUseCase(
                     flowOf(BazarrDetails())
                 }.catch { emit(BazarrDetails()) }
 
-            combine(
-                seerrAndRatingsFlow,
-                activityTasksFlow,
-                bazarrFlow,
-            ) { (seerrState, ratings), activityTasks, bazarr ->
-                buildUnifiedState(arrState, seerrState, ratings, activityTasks, bazarr, arrRepository)
+            seerrAndRatingsFlow.flatMapLatest { (seerrState, ratings) ->
+                val seerrImdbId = (seerrState as? SeerrDetailsState.Success)?.item?.externalIds?.imdbId
+                val lookupImdbId = imdbId ?: seerrImdbId
+                val tmdbRatingFlow =
+                    if (lookupImdbId != null && knownMediaType != null && getTmdbRatingUseCase != null) {
+                        getTmdbRatingUseCase(lookupImdbId, knownMediaType).catch { emit(null) }
+                    } else {
+                        flowOf(null)
+                    }
+
+                combine(tmdbRatingFlow, activityTasksFlow, bazarrFlow) { tmdbRating, activityTasks, bazarr ->
+                    buildUnifiedState(arrState, seerrState, ratings, activityTasks, bazarr, arrRepository, tmdbRating)
+                }
             }
         }
     }
@@ -186,6 +210,7 @@ class GetUnifiedMediaDetailsUseCase(
         activityTasks: List<QueueItem>,
         bazarr: BazarrDetails,
         arrRepository: ArrInstanceRepository? = null,
+        tmdbRating: TmdbRating? = null,
     ): UnifiedMediaDetailsUiState {
         if (arrState is MediaDetailsUiState.Loading) {
             return UnifiedMediaDetailsUiState.Loading
@@ -353,7 +378,7 @@ class GetUnifiedMediaDetailsUseCase(
             seerrMedia = seerrSuccess?.item,
             bazarrMedia = bazarr,
             rtRatings = seerrSuccess?.rtRatings ?: ratings?.rt,
-            imdbRatings = seerrSuccess?.imdbRatings ?: ratings?.imdb,
+            tmdbRating = tmdbRating,
             seasons = combinedSeasons,
             episodes = combinedEpisodes,
             albums = arrSuccess?.albums ?: emptyList(),

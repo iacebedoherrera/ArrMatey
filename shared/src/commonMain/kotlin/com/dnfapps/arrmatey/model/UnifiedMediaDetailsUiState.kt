@@ -24,12 +24,12 @@ import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
-import com.dnfapps.arrmatey.seerr.api.model.ImdbRating
 import com.dnfapps.arrmatey.seerr.api.model.Keyword
 import com.dnfapps.arrmatey.seerr.api.model.MovieDetails
 import com.dnfapps.arrmatey.seerr.api.model.RequestMediaDetails
 import com.dnfapps.arrmatey.seerr.api.model.RottenTomatoesRating
 import com.dnfapps.arrmatey.seerr.api.model.TvDetails
+import com.dnfapps.arrmatey.tmdb.model.TmdbRating
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.utils.format
@@ -50,7 +50,7 @@ sealed interface UnifiedMediaDetailsUiState {
         val mediaServerItem: UnifiedMediaItem? = null,
         val bazarrMedia: BazarrDetails? = null,
         val rtRatings: RottenTomatoesRating? = null,
-        val imdbRatings: ImdbRating? = null,
+        val tmdbRating: TmdbRating? = null,
         val seasons: List<SeasonWrapper> = emptyList(),
         val episodes: List<EpisodeWrapper> = emptyList(),
         // Arr-specific additions (Seasons, Albums, etc.)
@@ -161,27 +161,46 @@ sealed interface UnifiedMediaDetailsUiState {
         val ratings: List<RatingItem>
             get() {
                 val seerrRatings =
-                    if (seerrMedia != null) {
-                        buildList {
-                            rtRatings?.let { rt ->
-                                val rtUrl = rt.url.takeIf { it.startsWith("http") }
-                                if (rt.criticsScore != null && rt.criticsRating != null) {
-                                    add(RatingItem("${rt.criticsScore}%", rt.criticsRating.icon, rtUrl))
-                                }
-                                if (rt.audienceRating != null && rt.audienceScore != null) {
-                                    add(RatingItem("${rt.audienceScore}%", rt.audienceRating.icon, rtUrl))
-                                }
+                    buildList {
+                        rtRatings?.let { rt ->
+                            val rtUrl = rt.url.takeIf { it.startsWith("http") }
+                            if (rt.criticsScore != null && rt.criticsRating != null) {
+                                add(RatingItem("${rt.criticsScore}%", rt.criticsRating.icon, rtUrl))
                             }
-                            imdbRatings?.let { imdb ->
-                                val imdbUrl = imdb.url.takeIf { it.startsWith("http") }
-                                add(RatingItem("${(imdb.criticsScore * 10).roundToInt()}%", MR.images.imdb, imdbUrl))
+                            if (rt.audienceRating != null && rt.audienceScore != null) {
+                                add(RatingItem("${rt.audienceScore}%", rt.audienceRating.icon, rtUrl))
                             }
-                            val tmdbPath = if (seerrMedia is TvDetails) "tv" else "movie"
-                            val tmdbUrl = "https://www.themoviedb.org/$tmdbPath/${seerrMedia.id}"
-                            add(RatingItem("${(seerrMedia.voteAverage * 10).roundToInt()}%", MR.images.tmdb, tmdbUrl))
                         }
-                    } else {
-                        emptyList()
+                        val directTmdbRating = tmdbRating
+                        if (directTmdbRating != null) {
+                            val tmdbPath = if (seerrMedia is TvDetails || arrMedia is ArrSeries) "tv" else "movie"
+                            add(
+                                RatingItem(
+                                    score = directTmdbRating.score?.formatTmdbScore() ?: "—",
+                                    icon = MR.images.tmdb,
+                                    url = "https://www.themoviedb.org/$tmdbPath/${directTmdbRating.tmdbId}",
+                                    voteCount = directTmdbRating.voteCount,
+                                    fetchedAt = directTmdbRating.fetchedAt.toString().substringBefore('T'),
+                                    sourceUpdatedAt = directTmdbRating.sourceUpdatedAt,
+                                    source = "TMDB",
+                                ),
+                            )
+                        } else {
+                            seerrMedia?.let { media ->
+                                if (media.voteAverage > 0.0 || media.voteCount > 0) {
+                                    val tmdbPath = if (media is TvDetails) "tv" else "movie"
+                                    add(
+                                        RatingItem(
+                                            score = media.voteAverage.formatTmdbScore(),
+                                            icon = MR.images.tmdb,
+                                            url = "https://www.themoviedb.org/$tmdbPath/${media.id}",
+                                            voteCount = media.voteCount.takeIf { it > 0 },
+                                            source = "TMDB",
+                                        ),
+                                    )
+                                }
+                            }
+                        }
                     }
 
                 val arrRatings = arrMedia?.toRatingItems() ?: emptyList()
@@ -248,9 +267,15 @@ sealed interface UnifiedMediaDetailsUiState {
     }
 }
 
+private fun Double.formatTmdbScore(): String =
+    if (this % 1.0 == 0.0) {
+        "${toInt()}/10"
+    } else {
+        "${(this * 10).roundToInt() / 10.0}/10"
+    }
+
 private val RatingItem.provider: String?
-    get() =
-        when (icon) {
+    get() = source?.lowercase() ?: when (icon) {
             MR.images.imdb -> "imdb"
             MR.images.tmdb -> "tmdb"
             MR.images.rt_fresh, MR.images.rt_rotten -> "rt_critics"
