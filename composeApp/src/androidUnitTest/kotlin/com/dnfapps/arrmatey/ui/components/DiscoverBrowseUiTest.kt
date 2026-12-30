@@ -20,7 +20,9 @@ import com.dnfapps.arrmatey.client.paging.PagedData
 import com.dnfapps.arrmatey.discover.model.DiscoverBrowseSection
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
+import com.dnfapps.arrmatey.discover.model.DiscoverListScope
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
+import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -101,6 +103,56 @@ class DiscoverBrowseUiTest {
 
         composeRule.onNodeWithTag("discover-list-catalog-empty").assertIsDisplayed()
         composeRule.onNodeWithTag("discover-source-label").assertIsDisplayed()
+    }
+
+    @Test
+    fun personalListsExposeCreateApplyEditDeleteAndReorderActions() {
+        val firstList = SavedDiscoverList(
+            id = "first",
+            name = "Películas de acción",
+            scope = DiscoverListScope(instanceId = 1, userId = 7, source = DiscoverCategory.POPULAR_MOVIES),
+            position = 0,
+        )
+        val secondList = firstList.copy(id = "second", name = "Acción de 2022", position = 1)
+        var createCount = 0
+        var openedList: SavedDiscoverList? = null
+        var editedList: SavedDiscoverList? = null
+        var deletedList: SavedDiscoverList? = null
+        var reorderedIds: List<String>? = null
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MaterialTheme {
+                    DiscoverListCatalog(
+                        categories = emptyList(),
+                        onListClick = {},
+                        savedLists = listOf(firstList, secondList),
+                        canManagePersonalLists = true,
+                        onSavedListClick = { openedList = it },
+                        onCreatePersonalList = { createCount++ },
+                        onEditPersonalList = { editedList = it },
+                        onDeletePersonalList = { deletedList = it },
+                        onReorderPersonalLists = { _, ids -> reorderedIds = ids },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("discover-create-personal-list").performClick()
+        composeRule.onNodeWithTag("discover-saved-list-apply-first").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-saved-list-edit-first").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-saved-list-up-second").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-saved-list-delete-first").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-confirm-delete-list-first").performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(1, createCount)
+            assertEquals(firstList, openedList)
+            assertEquals(firstList, editedList)
+            assertEquals(firstList, deletedList)
+            assertEquals(listOf("second", "first"), reorderedIds)
+        }
     }
 
     @Test
