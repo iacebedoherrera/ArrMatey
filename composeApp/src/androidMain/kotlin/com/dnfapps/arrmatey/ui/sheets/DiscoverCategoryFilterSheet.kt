@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -180,6 +181,7 @@ fun DiscoverCategoryFilterSheet(
                                     ),
                                 )
                             },
+                            modifier = Modifier.testTag("discover-filter-sort-${option.name.lowercase()}"),
                             label = { Text(mokoString(option.resource)) },
                             leadingIcon = if (isSelected) {
                                 { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
@@ -209,7 +211,7 @@ fun DiscoverCategoryFilterSheet(
                     label = { Text(mokoString(MR.strings.year)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("discover-filter-year"),
                 )
             }
 
@@ -230,6 +232,7 @@ fun DiscoverCategoryFilterSheet(
                             FilterChip(
                                 selected = selectedVoteCount == voteCount,
                                 onClick = { onFilterStateChanged(filterState.copy(minimumVoteCount = voteCount)) },
+                                modifier = Modifier.testTag("discover-filter-minimum-votes-$voteCount"),
                                 label = { Text(voteCount.toString()) },
                                 leadingIcon = if (selectedVoteCount == voteCount) {
                                     { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
@@ -277,6 +280,7 @@ fun DiscoverCategoryFilterSheet(
                                     val newGenre = if (isSelected) null else genreId
                                     onFilterStateChanged(filterState.copy(selectedGenreId = newGenre))
                                 },
+                                modifier = Modifier.testTag("discover-filter-genre-$genreId"),
                                 label = { Text(genreName) },
                                 leadingIcon = if (isSelected) {
                                     { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }

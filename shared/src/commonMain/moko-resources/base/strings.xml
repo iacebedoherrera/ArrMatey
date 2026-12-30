@@ -23,7 +23,6 @@
     <string name="discover">Discover</string>
     <string name="discover_for_you">For You</string>
     <string name="discover_lists">Lists</string>
-    <string name="discover_lists_unavailable">The list catalog is not available yet.</string>
     <string name="discover_no_visible_categories">No visible categories in this section.</string>
     <string name="discover_source_tmdb_seerr">Source: TMDB through Seerr</string>
     <string name="issues">Issues</string>

@@ -2,9 +2,9 @@
 
 ## 1. Navegación y procedencia
 
-- [x] 1.1 Añadir las secciones Para ti, Películas y Series como vistas de categorías existentes; verificar el mapeo de secciones con pruebas del modelo compartido.
-- [x] 1.2 Añadir Listas con estado seguro si su fuente no está disponible y mostrar la fuente TMDB/Seerr; verificar el estado de indisponibilidad y las etiquetas con pruebas de UI.
-- [x] 1.3 Mantener filtros y apertura de ficha desde cada sección disponible; verificar el paso del resultado seleccionado al callback de apertura con una prueba de UI.
+- [ ] 1.1 Añadir las secciones Para ti, Películas, Series y Listas como vistas de categorías existentes; verificar el mapeo de categorías visibles con pruebas del modelo compartido.
+- [ ] 1.2 Conectar Listas con los catálogos TMDB/Seerr de AM-17 y mantener un estado seguro cuando no haya categorías disponibles; verificar etiquetas y estado vacío con pruebas de UI.
+- [ ] 1.3 Mantener filtros y apertura de ficha desde cada lista; verificar el paso de la categoría seleccionada y el resultado al callback de apertura con pruebas de UI.
 
 ## 2. Ficha y solicitud
 
@@ -13,12 +13,12 @@
 
 ## 3. Catálogo de Listas de AM-17
 
-- [ ] 3.1 Tras integrar AM-17 en `custom`, conectar su catálogo y filtros a Listas, conservar la procedencia y verificar listado, filtro, ficha y fallo de proveedor con pruebas de integración/UI. Bloqueado mientras la PR #35 siga sin integrar.
+- [ ] 3.1 Conectar los catálogos y filtros de AM-17 a Listas, conservar la procedencia y verificar listado, filtro, apertura de categoría/ficha y estado de error del proveedor con pruebas de integración/UI.
 
 ## 4. Validación y evidencia
 
-- [x] 4.1 Ejecutar los checks Android afectados y registrar el resultado completo; si el entorno impide arrancar Gradle, adjuntar el error verificable y los checks alternativos que sí se ejecutaron.
-- [x] 4.2 Registrar en Jira la decisión técnica, limitaciones, commit/PR y resultados de pruebas; verificar que la ficha AR-18 conserva el bloqueo de AM-17 hasta resolver el punto 3.1.
+- [ ] 4.1 Ejecutar los checks Android afectados y registrar el resultado completo; si el entorno impide arrancar Gradle, adjuntar el error verificable y los checks alternativos que sí se ejecutaron.
+- [ ] 4.2 Registrar en Jira la decisión técnica, limitaciones, commit/PR y resultados de pruebas; verificar que la ficha AR-18 refleja la integración de AM-17.
 
 ## Workflow follow-up
 

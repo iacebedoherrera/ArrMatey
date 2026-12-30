@@ -66,8 +66,8 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.ArrAppBarWithSearch
 import com.dnfapps.arrmatey.ui.components.ArrPullToRefreshBox
 import com.dnfapps.arrmatey.ui.components.DiscoverBrowseSectionTabs
+import com.dnfapps.arrmatey.ui.components.DiscoverListCatalog
 import com.dnfapps.arrmatey.ui.components.DiscoverSection
-import com.dnfapps.arrmatey.ui.components.DiscoverSourceLabel
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
@@ -263,7 +263,13 @@ fun DiscoverHomeScreen(
                         )
 
                         when (selectedBrowseSection) {
-                            DiscoverBrowseSection.LISTS -> DiscoverListsUnavailable(modifier = Modifier.fillMaxSize())
+                            DiscoverBrowseSection.LISTS -> {
+                                DiscoverListCatalog(
+                                    categories = selectedBrowseSection.categories(sectionPreferences.visibleCategories),
+                                    onListClick = onSeeMore,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
                             else -> {
                                 val visibleCategories =
                                     selectedBrowseSection.categories(sectionPreferences.visibleCategories)
@@ -361,22 +367,5 @@ fun DiscoverHomeScreen(
             onResetPreferences = { viewModel.resetDiscoverSectionPreferences() },
             onDismissRequest = { showCustomizationSheet = false },
         )
-    }
-}
-
-@Composable
-internal fun DiscoverListsUnavailable(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = mokoString(MR.strings.discover_lists_unavailable),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        DiscoverSourceLabel()
     }
 }

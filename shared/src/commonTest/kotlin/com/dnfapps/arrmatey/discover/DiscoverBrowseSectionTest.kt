@@ -4,11 +4,8 @@ import com.dnfapps.arrmatey.discover.model.DiscoverBrowseSection
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class DiscoverBrowseSectionTest {
-    private val categories = DiscoverCategory.entries
-
     @Test
     fun forYouPreservesAllVisibleCategoriesInPreferenceOrder() {
         val visible = listOf(DiscoverCategory.UPCOMING_SERIES, DiscoverCategory.TRENDING)
@@ -45,7 +42,9 @@ class DiscoverBrowseSectionTest {
     }
 
     @Test
-    fun listsDoesNotExposeCategoriesUntilItsProviderIsConnected() {
-        assertTrue(DiscoverBrowseSection.LISTS.categories(categories).isEmpty())
+    fun listsExposeVisibleCatalogCategoriesInPreferenceOrder() {
+        val visible = listOf(DiscoverCategory.UPCOMING_SERIES, DiscoverCategory.TRENDING)
+
+        assertEquals(visible, DiscoverBrowseSection.LISTS.categories(visible))
     }
 }

@@ -2,7 +2,7 @@
 
 ## Why
 
-Descubrir ya ofrece categorías, filtros y fichas, pero la navegación y la disponibilidad de las fuentes no se presentan como una experiencia coherente. AM-19 reúne la exploración de películas y series con fichas reutilizables y solicitudes protegidas contra duplicados; la sección Listas depende del catálogo de AM-17, cuya PR aún no está integrada en `custom`.
+Descubrir ya ofrece categorías, filtros y fichas, pero la navegación y la disponibilidad de las fuentes no se presentan como una experiencia coherente. AM-19 reúne la exploración de películas y series con fichas reutilizables y solicitudes protegidas contra duplicados. Tras integrar AM-17 en `custom`, Listas puede exponer las categorías de catálogo TMDB y sus filtros existentes.
 
 ## What Changes
 
@@ -10,7 +10,7 @@ Descubrir ya ofrece categorías, filtros y fichas, pero la navegación y la disp
 - Abrir los resultados en la ficha unificada con póster, sinopsis, puntuaciones disponibles y estado de Plex, Arr y Seerr.
 - Mostrar la procedencia de cada catálogo y mantener las secciones utilizables cuando una fuente opcional falla o no está configurada.
 - Evitar que una película o serie disponible, pendiente o con una solicitud en curso pueda generar una solicitud duplicada.
-- Completar la conexión de Listas con el catálogo de AM-17 únicamente cuando su PR esté integrada; hasta entonces ese criterio queda bloqueado.
+- Conectar Listas con el catálogo de AM-17 y reutilizar las pantallas de categoría, filtros y paginación ya integrados.
 
 ## Capabilities
 

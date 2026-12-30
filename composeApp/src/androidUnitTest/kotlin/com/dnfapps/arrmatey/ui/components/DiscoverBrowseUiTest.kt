@@ -14,13 +14,19 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import com.dnfapps.arrmatey.client.paging.PagedData
 import com.dnfapps.arrmatey.discover.model.DiscoverBrowseSection
+import com.dnfapps.arrmatey.discover.model.DiscoverCategory
+import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
+import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
+import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.ui.screens.DiscoverListsUnavailable
+import com.dnfapps.arrmatey.ui.sheets.DiscoverCategoryFilterSheet
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,17 +63,74 @@ class DiscoverBrowseUiTest {
     }
 
     @Test
-    fun unavailableListsKeepTheirSourceVisible() {
+    fun listsCatalogShowsSourceAndOpensTheSelectedCategory() {
+        var openedCategory: DiscoverCategory? = null
+
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 MaterialTheme {
-                    DiscoverListsUnavailable(modifier = Modifier.fillMaxSize())
+                    DiscoverListCatalog(
+                        categories = listOf(DiscoverCategory.TRENDING, DiscoverCategory.UPCOMING_SERIES),
+                        onListClick = { openedCategory = it },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }
 
-        composeRule.onNodeWithText("El catálogo de listas no está disponible.").assertIsDisplayed()
+        composeRule.onNodeWithTag("discover-list-trending").assertIsDisplayed()
+        composeRule.onNodeWithTag("discover-list-upcoming_series").performClick()
         composeRule.onNodeWithTag("discover-source-label").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(DiscoverCategory.UPCOMING_SERIES, openedCategory) }
+    }
+
+    @Test
+    fun emptyListsCatalogKeepsItsSourceVisible() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MaterialTheme {
+                    DiscoverListCatalog(
+                        categories = emptyList(),
+                        onListClick = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("discover-list-catalog-empty").assertIsDisplayed()
+        composeRule.onNodeWithTag("discover-source-label").assertIsDisplayed()
+    }
+
+    @Test
+    fun categoryFilterSheetAppliesYearGenreAndRatingOptions() {
+        val filterState = mutableStateOf(DiscoverFilterState())
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MaterialTheme {
+                    DiscoverCategoryFilterSheet(
+                        filterState = filterState.value,
+                        genres = listOf(Genre(id = 28, name = "Acción")),
+                        onFilterStateChanged = { filterState.value = it },
+                        onResetFilterState = { filterState.value = DiscoverFilterState() },
+                        onDismissRequest = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("discover-filter-sort-rating").performClick()
+        composeRule.onNodeWithTag("discover-filter-year").performTextInput("2026")
+        composeRule.onNodeWithTag("discover-filter-genre-28").performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-filter-minimum-votes-500").performScrollTo().performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(DiscoverSortBy.RATING, filterState.value.sortBy)
+            assertEquals(2026, filterState.value.selectedYear)
+            assertEquals(28, filterState.value.selectedGenreId)
+            assertEquals(500, filterState.value.minimumVoteCount)
+        }
     }
 
     @Test

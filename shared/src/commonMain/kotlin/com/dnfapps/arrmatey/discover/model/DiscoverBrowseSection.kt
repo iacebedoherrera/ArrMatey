@@ -23,6 +23,6 @@ enum class DiscoverBrowseSection(
             visibleCategories.filter {
                 it == DiscoverCategory.POPULAR_SERIES || it == DiscoverCategory.UPCOMING_SERIES
             }
-        LISTS -> emptyList()
+        LISTS -> visibleCategories
     }
 }

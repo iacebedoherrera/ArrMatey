@@ -20,7 +20,6 @@
     <string name="discover">Descubrir</string>
     <string name="discover_for_you">Para ti</string>
     <string name="discover_lists">Listas</string>
-    <string name="discover_lists_unavailable">El catálogo de listas no está disponible.</string>
     <string name="discover_no_visible_categories">No hay categorías visibles en esta sección.</string>
     <string name="discover_source_tmdb_seerr">Fuente: TMDB mediante Seerr</string>
     <string name="issues">Incidencias</string>

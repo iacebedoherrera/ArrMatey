@@ -7,7 +7,7 @@ La capacidad de Descubrir unifica la navegación por catálogos de películas y 
 ## ADDED Requirements
 
 ### Requirement: Secciones de descubrimiento
-Descubrir SHALL permitir navegar entre Para ti, Películas, Series y Listas, aplicar los filtros disponibles para la sección y abrir cualquier resultado en su ficha correspondiente.
+Descubrir SHALL permitir navegar entre Para ti, Películas, Series y Listas, aplicar los filtros disponibles para la sección y abrir cualquier resultado en su ficha correspondiente. Listas SHALL exponer los catálogos de tendencias, películas populares, series populares y estrenos ya disponibles en `DiscoverViewModel`, reutilizando sus filtros, orden y paginación.
 
 #### Scenario: Filtrar una sección de películas o series
 - **GIVEN** que el catálogo de la sección contiene resultados
@@ -19,10 +19,20 @@ Descubrir SHALL permitir navegar entre Para ti, Películas, Series y Listas, apl
 - **WHEN** el usuario selecciona el resultado
 - **THEN** se abre la ficha unificada para la identidad TMDB y el tipo de contenido seleccionados
 
-#### Scenario: El proveedor de Listas no está disponible
-- **GIVEN** que el catálogo de AM-17 todavía no está integrado o su proveedor no está configurado
-- **WHEN** el usuario abre Listas
-- **THEN** Descubrir mantiene operativas las demás secciones y presenta un estado vacío o de indisponibilidad con la fuente identificada
+#### Scenario: Abrir un catálogo desde Listas
+- **GIVEN** que AM-17 está integrado y se muestran los catálogos disponibles
+- **WHEN** el usuario selecciona una lista de películas o series
+- **THEN** se abre su pantalla de categoría con filtros, orden, paginación y la procedencia TMDB visible
+
+#### Scenario: La instancia Seerr no está configurada
+- **GIVEN** que no hay una instancia Seerr seleccionada
+- **WHEN** el usuario abre Descubrir
+- **THEN** la pantalla muestra el estado existente de instancia no configurada y no intenta cargar catálogos
+
+#### Scenario: El proveedor falla al cargar un catálogo
+- **GIVEN** que la instancia Seerr no puede cargar la lista seleccionada
+- **WHEN** se presenta la pantalla de categoría
+- **THEN** muestra el estado de error u offline con la acción de reintento disponible y conserva resultados previos cuando existen
 
 ### Requirement: Ficha con metadatos y procedencia
 La ficha SHALL reutilizar los metadatos disponibles de la misma película o serie y SHALL identificar la fuente de cada puntuación o catálogo que presente.
