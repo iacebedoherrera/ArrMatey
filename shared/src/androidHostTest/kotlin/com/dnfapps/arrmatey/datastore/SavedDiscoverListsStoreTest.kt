@@ -14,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -128,6 +129,7 @@ class SavedDiscoverListsStoreTest {
             firstStore.observeDiscoverLists(listScope).first()
         } finally {
             firstScope.cancel()
+            firstScope.coroutineContext[Job]?.join()
         }
 
         val secondScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
