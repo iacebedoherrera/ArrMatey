@@ -10,7 +10,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
@@ -44,7 +44,7 @@ fun DiscoverSavedListEditorDialog(
     }
     var sourceMenuExpanded by remember { mutableStateOf(false) }
     var filterSheetVisible by remember { mutableStateOf(false) }
-    val genres by remember(source) { getGenresForCategory(source) }.collectAsState()
+    val genres by remember(source) { getGenresForCategory(source) }.collectAsStateWithLifecycle()
 
     AlertDialog(
         onDismissRequest = onDismissRequest,

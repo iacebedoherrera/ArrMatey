@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import com.dnfapps.arrmatey.client.paging.PagedData
 import com.dnfapps.arrmatey.discover.model.DiscoverBrowseSection
@@ -142,7 +143,7 @@ class DiscoverBrowseUiTest {
         }
 
         composeRule.onNodeWithTag("discover-create-personal-list").performClick()
-        composeRule.onNodeWithText(firstList.name).performScrollTo().performClick()
+        composeRule.onNodeWithTag("discover-saved-list-first").performScrollTo().performTouchInput { click() }
         composeRule.onNodeWithTag("discover-saved-list-edit-first").performScrollTo().performClick()
         composeRule.onNodeWithTag("discover-saved-list-up-second").performScrollTo().performClick()
         composeRule.onNodeWithTag("discover-saved-list-delete-first").performScrollTo().performClick()
@@ -163,6 +164,7 @@ class DiscoverBrowseUiTest {
         var savedSource: DiscoverCategory? = null
         var savedFilter: DiscoverFilterState? = null
         var savedExistingList: SavedDiscoverList? = null
+        composeRule.mainClock.autoAdvance = false
 
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) {
