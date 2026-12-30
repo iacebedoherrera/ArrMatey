@@ -8,6 +8,8 @@ data class PagedData<T>(
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val error: String? = null,
+    val isOffline: Boolean = false,
+    val failedPage: Int? = null,
 ) {
     val isEmpty: Boolean
         get() = items.isEmpty() && !isLoading && error == null
@@ -16,7 +18,7 @@ data class PagedData<T>(
         get() = hasMore && !isLoadingMore && !isLoading
 
     val loadMoreFailed: Boolean
-        get() = error != null && items.isNotEmpty() && hasMore && !isLoadingMore
+        get() = error != null && items.isNotEmpty() && hasMore && !isLoadingMore && failedPage != null && failedPage > currentPage
 
     constructor() : this(emptyList()) // empty ios constructor
 }

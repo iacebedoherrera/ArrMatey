@@ -2,6 +2,7 @@ package com.dnfapps.arrmatey.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -102,7 +104,16 @@ fun DiscoverCategoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = mokoString(category.title)) },
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(text = mokoString(category.title))
+                        Text(
+                            text = mokoString(MR.strings.discover_source_tmdb),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 navigationIcon = {
                     BackButton(onClick = onBack)
                 },
@@ -134,6 +145,38 @@ fun DiscoverCategoryScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     LoadingIndicator()
                 }
+            } else if (items.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    if (dataState.isLoadingMore) {
+                        LoadingIndicator()
+                    } else {
+                        val emptyMessage =
+                            when {
+                                dataState.isOffline -> MR.strings.discover_offline_empty
+                                dataState.error != null -> MR.strings.discover_load_error
+                                dataState.hasMore -> MR.strings.discover_no_matches_loaded
+                                else -> MR.strings.no_results_found
+                            }
+                        Text(
+                            text = mokoString(emptyMessage),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (dataState.error != null) {
+                            TextButton(onClick = { viewModel.retryCategory(category) }) {
+                                Text(mokoString(MR.strings.retry))
+                            }
+                        } else if (dataState.hasMore) {
+                            TextButton(onClick = { viewModel.loadNextPageForCategory(category) }) {
+                                Text(mokoString(MR.strings.discover_load_more))
+                            }
+                        }
+                    }
+                }
             } else if (items.isNotEmpty()) {
                 if (viewType == ViewType.Grid) {
                     LazyVerticalGrid(
@@ -150,6 +193,14 @@ fun DiscoverCategoryScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
+                        if (dataState.error != null) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                DiscoverLoadNotice(
+                                    isOffline = dataState.isOffline,
+                                    onRetry = { viewModel.retryCategory(category) },
+                                )
+                            }
+                        }
                         items(
                             items = items,
                             key = { item -> "${item.mediaType}_${item.id}" },
@@ -216,6 +267,14 @@ fun DiscoverCategoryScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
+                        if (dataState.error != null) {
+                            item {
+                                DiscoverLoadNotice(
+                                    isOffline = dataState.isOffline,
+                                    onRetry = { viewModel.retryCategory(category) },
+                                )
+                            }
+                        }
                         items(
                             items = items,
                             key = { item -> "${item.mediaType}_${item.id}" },
@@ -283,5 +342,25 @@ fun DiscoverCategoryScreen(
                 showFilterSheet = false
             },
         )
+    }
+}
+
+@Composable
+private fun DiscoverLoadNotice(
+    isOffline: Boolean,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = mokoString(if (isOffline) MR.strings.discover_offline_cached else MR.strings.discover_load_error),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onRetry) {
+            Text(mokoString(MR.strings.retry))
+        }
     }
 }

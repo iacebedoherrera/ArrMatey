@@ -36,7 +36,7 @@ class PagingController<T : Any>(
         pagingSource = source
         initialLoadJob = scope.launch {
             _state.update {
-                PagedData(isLoading = true, error = null)
+                it.copy(isLoading = true, isLoadingMore = false, error = null, isOffline = false, failedPage = null)
             }
 
             when (val result = source.load(1)) {
@@ -52,15 +52,20 @@ class PagingController<T : Any>(
                             hasMore = result.hasNextPage,
                             isLoading = false,
                             error = null,
+                            isOffline = false,
+                            failedPage = null,
                         )
                     }
                 }
                 is LoadResult.Error -> {
                     if (generation != requestGeneration) return@launch
                     _state.update {
-                        PagedData(
+                        it.copy(
                             isLoading = false,
+                            isLoadingMore = false,
                             error = formatError(result.throwable),
+                            isOffline = result.throwable.isOfflineError(),
+                            failedPage = 1,
                         )
                     }
                 }
@@ -83,7 +88,7 @@ class PagingController<T : Any>(
         val generation = requestGeneration
 
         loadMoreJob = scope.launch {
-            _state.update { it.copy(isLoadingMore = true, error = null) }
+            _state.update { it.copy(isLoadingMore = true, error = null, isOffline = false, failedPage = null) }
 
             val nextPage = currentState.currentPage + 1
 
@@ -100,6 +105,8 @@ class PagingController<T : Any>(
                             hasMore = result.hasNextPage,
                             isLoadingMore = false,
                             error = null,
+                            isOffline = false,
+                            failedPage = null,
                         )
                     }
                 }
@@ -109,6 +116,8 @@ class PagingController<T : Any>(
                         it.copy(
                             isLoadingMore = false,
                             error = formatError(result.throwable, isLoadingMore = true),
+                            isOffline = result.throwable.isOfflineError(),
+                            failedPage = nextPage,
                         )
                     }
                 }
@@ -121,15 +130,20 @@ class PagingController<T : Any>(
     }
 
     fun retry() {
-        if (_state.value.items.isEmpty()) {
+        val currentState = _state.value
+        if (currentState.items.isEmpty() || currentState.failedPage == 1) {
             refresh()
-        } else {
+        } else if (currentState.error != null && currentState.failedPage != null) {
             loadNextPage()
+        } else if (currentState.hasMore) {
+            loadNextPage()
+        } else {
+            refresh()
         }
     }
 
     fun clearError() {
-        _state.update { it.copy(error = null) }
+        _state.update { it.copy(error = null, isOffline = false, failedPage = null) }
     }
 
     fun invalidate() {
@@ -161,4 +175,6 @@ class PagingController<T : Any>(
             }
         }
     }
+
+    private fun Throwable.isOfflineError(): Boolean = (this as? NetworkException)?.errorType == ErrorType.Network
 }

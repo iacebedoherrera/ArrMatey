@@ -1,6 +1,8 @@
 package com.dnfapps.arrmatey.seerr.api.client
 
 import com.dnfapps.arrmatey.database.EncryptedString
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogQuery
+import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.model.SeerrAuthType
@@ -18,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SeerrClientLocalizationTest {
@@ -96,6 +99,103 @@ class SeerrClientLocalizationTest {
             assertEquals("en-US", requests[requests.lastIndex - 1].second)
             assertEquals("en-GB", requests.last().second)
         }
+    }
+
+    @Test
+    fun discoverCatalogFiltersAreSentToSeerrWithoutPresentationLanguage() = runTest {
+        val requests = mutableListOf<Map<String, String?>>()
+        val mockEngine = MockEngine { request ->
+            requests +=
+                mapOf(
+                    "path" to request.url.encodedPath,
+                    "page" to request.url.parameters["page"],
+                    "genre" to request.url.parameters["genre"],
+                    "movieDateFrom" to request.url.parameters["primaryReleaseDateGte"],
+                    "movieDateTo" to request.url.parameters["primaryReleaseDateLte"],
+                    "tvDateFrom" to request.url.parameters["firstAirDateGte"],
+                    "tvDateTo" to request.url.parameters["firstAirDateLte"],
+                    "sortBy" to request.url.parameters["sortBy"],
+                    "voteCountGte" to request.url.parameters["voteCountGte"],
+                    "language" to request.url.parameters["language"],
+                )
+            respond(
+                content = """{"page":1,"totalPages":1,"totalResults":0,"results":[]}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf("Content-Type", "application/json"),
+            )
+        }
+        val client =
+            SeerrClientImpl(
+                instance,
+                HttpClient(mockEngine) {
+                    install(ContentNegotiation) {
+                        json(Json { ignoreUnknownKeys = true })
+                    }
+                },
+            )
+        val query = DiscoverCatalogQuery(genreId = 28, year = 2026, sortBy = DiscoverSortBy.RATING)
+
+        assertTrue(client.getDiscoverMovies(page = 2, query = query) is NetworkResult.Success)
+        assertTrue(client.getDiscoverTv(page = 3, query = query) is NetworkResult.Success)
+
+        assertEquals(
+            mapOf(
+                "path" to "/api/v1/discover/movies",
+                "page" to "2",
+                "genre" to "28",
+                "movieDateFrom" to "2026-01-01",
+                "movieDateTo" to "2026-12-31",
+                "tvDateFrom" to null,
+                "tvDateTo" to null,
+                "sortBy" to "vote_average.desc",
+                "voteCountGte" to "100",
+                "language" to null,
+            ),
+            requests[0],
+        )
+        assertEquals(
+            mapOf(
+                "path" to "/api/v1/discover/tv",
+                "page" to "3",
+                "genre" to "28",
+                "movieDateFrom" to null,
+                "movieDateTo" to null,
+                "tvDateFrom" to "2026-01-01",
+                "tvDateTo" to "2026-12-31",
+                "sortBy" to "vote_average.desc",
+                "voteCountGte" to "100",
+                "language" to null,
+            ),
+            requests[1],
+        )
+    }
+
+    @Test
+    fun invalidDiscoverPageIsRejectedBeforeAnHttpRequest() = runTest {
+        var requestSent = false
+        val client =
+            SeerrClientImpl(
+                instance,
+                HttpClient(
+                    MockEngine {
+                        requestSent = true
+                        respond(
+                            content = """{"page":1,"totalPages":1,"totalResults":0,"results":[]}""",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf("Content-Type", "application/json"),
+                        )
+                    },
+                ) {
+                    install(ContentNegotiation) {
+                        json(Json { ignoreUnknownKeys = true })
+                    }
+                },
+            )
+
+        val result = client.getDiscoverMovies(page = 501)
+
+        assertTrue(result is NetworkResult.Error)
+        assertFalse(requestSent)
     }
 
     private suspend fun withAppLanguage(

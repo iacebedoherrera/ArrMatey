@@ -182,6 +182,14 @@
     <string name="title">Título</string>
     <string name="title_last_first">Nombre (apellidos, nombre)</string>
     <string name="year">Año</string>
+    <string name="discover_source_tmdb">Fuente: TMDB</string>
+    <string name="discover_minimum_votes">Mínimo de votos</string>
+    <string name="discover_load_error">No se ha podido cargar esta lista.</string>
+    <string name="discover_offline_cached">Sin conexión. Se muestran resultados guardados en esta sesión.</string>
+    <string name="discover_offline_empty">Sin conexión. Conéctate y vuelve a intentarlo.</string>
+    <string name="discover_no_matches_loaded">Aún no hay coincidencias en las páginas cargadas.</string>
+    <string name="discover_load_more">Cargar más resultados</string>
+    <string name="tmdb_attribution_notice">Este producto utiliza la API de TMDB, pero no cuenta con su aval ni certificación. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="added">Añadido</string>
     <string name="rating">Valoración</string>
     <string name="file_size">Tamaño del archivo</string>
