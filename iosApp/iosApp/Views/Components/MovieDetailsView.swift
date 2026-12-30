@@ -33,7 +33,10 @@ struct MovieDetailsView: View {
     private func formatDate(_ instant: KotlinInstant, format: String) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(instant.epochSeconds))
         let formatter = DateFormatter()
+        formatter.locale = appDateLocale()
         formatter.dateFormat = format
+            .replacingOccurrences(of: "MMMM d, yyyy", with: "d MMMM yyyy")
+            .replacingOccurrences(of: "MMM d, yyyy", with: "d MMM yyyy")
         return formatter.string(from: date)
     }
     

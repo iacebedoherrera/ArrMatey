@@ -72,15 +72,19 @@ fun CalendarDaySection(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text =
-                    relativeDate ?: date.dayOfWeek.name
-                        .lowercase()
-                        .replaceFirstChar { it.uppercase() },
+                    relativeDate ?: localizedWeekdayName(date.dayOfWeek.name),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                     color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "${date.month.name.take(3)} ${date.day}, ${date.year}",
+                    text =
+                    mokoString(
+                        MR.strings.calendar_date_format,
+                        localizedMonthName(date.month.name),
+                        date.day,
+                        date.year,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -160,3 +164,34 @@ fun CalendarDaySection(
         }
     }
 }
+
+@Composable
+private fun localizedWeekdayName(dayName: String): String = mokoString(
+    when (dayName) {
+        "MONDAY" -> MR.strings.weekday_monday
+        "TUESDAY" -> MR.strings.weekday_tuesday
+        "WEDNESDAY" -> MR.strings.weekday_wednesday
+        "THURSDAY" -> MR.strings.weekday_thursday
+        "FRIDAY" -> MR.strings.weekday_friday
+        "SATURDAY" -> MR.strings.weekday_saturday
+        else -> MR.strings.weekday_sunday
+    },
+)
+
+@Composable
+internal fun localizedMonthName(monthName: String): String = mokoString(
+    when (monthName) {
+        "JANUARY" -> MR.strings.month_january
+        "FEBRUARY" -> MR.strings.month_february
+        "MARCH" -> MR.strings.month_march
+        "APRIL" -> MR.strings.month_april
+        "MAY" -> MR.strings.month_may
+        "JUNE" -> MR.strings.month_june
+        "JULY" -> MR.strings.month_july
+        "AUGUST" -> MR.strings.month_august
+        "SEPTEMBER" -> MR.strings.month_september
+        "OCTOBER" -> MR.strings.month_october
+        "NOVEMBER" -> MR.strings.month_november
+        else -> MR.strings.month_december
+    },
+)

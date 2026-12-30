@@ -123,9 +123,23 @@ struct CalendarMonthView: View {
     }
 
     private var monthYearString: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MMMM yyyy"
-        return formatter.string(from: currentMonth)
+        let components = Calendar.current.dateComponents([.month, .year], from: currentMonth)
+        let monthName: String
+        switch components.month ?? 1 {
+        case 1: monthName = MR.strings().month_january.localized()
+        case 2: monthName = MR.strings().month_february.localized()
+        case 3: monthName = MR.strings().month_march.localized()
+        case 4: monthName = MR.strings().month_april.localized()
+        case 5: monthName = MR.strings().month_may.localized()
+        case 6: monthName = MR.strings().month_june.localized()
+        case 7: monthName = MR.strings().month_july.localized()
+        case 8: monthName = MR.strings().month_august.localized()
+        case 9: monthName = MR.strings().month_september.localized()
+        case 10: monthName = MR.strings().month_october.localized()
+        case 11: monthName = MR.strings().month_november.localized()
+        default: monthName = MR.strings().month_december.localized()
+        }
+        return MR.strings().calendar_month_year_format.formatted(args: [monthName, components.year ?? 2024])
     }
 
     private func isDateInCurrentMonth(_ date: LocalDate) -> Bool {

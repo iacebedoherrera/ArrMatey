@@ -93,6 +93,7 @@ sealed interface CombinedDashboardState {
         val hasMediaServers: Boolean = false,
         val networkStatus: NetworkStatusState? = null,
         val wolDevices: List<WolDevice> = emptyList(),
+        val loadedDiscoverCategories: Set<DiscoverCategory> = emptySet(),
         val isRefreshing: Boolean = false,
         val isLoadingMoreDiscover: Map<DiscoverCategory, Boolean> = emptyMap(),
         val cardLoadingStates: Map<DashboardCards, Boolean> = emptyMap(),
@@ -152,6 +153,8 @@ sealed interface CombinedDashboardState {
         }
 
         fun isLoadingDiscoverFeed(category: DiscoverCategory): Boolean = isLoadingMoreDiscover[category] == true
+
+        fun hasDiscoverFeedError(category: DiscoverCategory): Boolean = category !in loadedDiscoverCategories
 
         fun resolveMediaStatus(item: DiscoverResult): SeerrMediaStatus {
             if (item.mediaServerItem != null || (item.inArrLibrary && item.hasArrFiles)) {

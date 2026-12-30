@@ -253,7 +253,7 @@ fun AddEditDownloadClientScreen(
                         )
                         Column {
                             Text(
-                                text = "Connection Failed",
+                                text = mokoString(MR.strings.connection_failed),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                             )
@@ -572,7 +572,7 @@ fun LocalNetworkArea(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = mokoString(MR.strings.wifi_network_name),
-                        placeholder = "MyHomeWiFi, MyHomeWiFi_5G",
+                        placeholder = mokoString(MR.strings.wifi_network_placeholder),
                         description = mokoString(MR.strings.wifi_ssid_description),
                         enabled = uiState.localNetworkEnabled,
                         singleLine = true,

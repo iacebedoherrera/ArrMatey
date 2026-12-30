@@ -13,12 +13,19 @@ import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.datastore.DiscoverSectionPreferences
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.discover.model.CLEAN_TITLE_REGEX
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogFiltering
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogOrdering
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.DiscoverLibraryIndex
+import com.dnfapps.arrmatey.discover.model.DiscoverListScope
 import com.dnfapps.arrmatey.discover.model.DiscoverMediaServerIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
+import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.discover.model.SearchResult
+import com.dnfapps.arrmatey.discover.model.toCatalogQuery
+import com.dnfapps.arrmatey.discover.model.toDiscoverFilterState
+import com.dnfapps.arrmatey.discover.model.toSavedDiscoverFilter
 import com.dnfapps.arrmatey.discover.usecase.GlobalSearchUseCase
 import com.dnfapps.arrmatey.extensions.mergeWithLibrary
 import com.dnfapps.arrmatey.instances.model.Instance
@@ -28,6 +35,7 @@ import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
@@ -50,9 +58,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -123,6 +136,40 @@ class DiscoverViewModel(
         preferencesStore.discoverSectionPreferences
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DiscoverSectionPreferences())
 
+    private val currentSeerrAccount: StateFlow<Pair<Long, Long>?> =
+        seerrRepository
+            .flatMapLatest { repository ->
+                if (repository == null) {
+                    flowOf(null)
+                } else {
+                    repository.loggedInUser.map { user ->
+                        user?.id?.takeIf { it > 0 }?.let { userId -> repository.instance.id to userId }
+                    }
+                }
+            }.distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val canManageSavedDiscoverLists: StateFlow<Boolean> =
+        currentSeerrAccount
+            .map { it != null }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val savedDiscoverLists: StateFlow<List<SavedDiscoverList>> =
+        currentSeerrAccount
+            .flatMapLatest { account ->
+                if (account == null) {
+                    flowOf(emptyList())
+                } else {
+                    combine(
+                        DiscoverCategory.entries.map { category ->
+                            preferencesStore.observeDiscoverLists(
+                                DiscoverListScope(account.first, account.second, category),
+                            )
+                        },
+                    ) { lists -> lists.flatMap { it } }.onStart { emit(emptyList()) }
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val categoryFilterStates = DiscoverCategory.entries.associateWith {
         MutableStateFlow(DiscoverFilterState())
     }
@@ -148,11 +195,77 @@ class DiscoverViewModel(
     fun getFilterStateForCategory(category: DiscoverCategory): StateFlow<DiscoverFilterState> = categoryFilterStates[category]?.asStateFlow() ?: MutableStateFlow(DiscoverFilterState()).asStateFlow()
 
     fun updateFilterStateForCategory(category: DiscoverCategory, state: DiscoverFilterState) {
-        categoryFilterStates[category]?.value = state
+        val filterState = categoryFilterStates[category] ?: return
+        val previousState = filterState.value
+        if (previousState == state) return
+
+        filterState.value = state
+        if (
+            previousState.selectedGenreId != state.selectedGenreId ||
+            previousState.selectedYear != state.selectedYear ||
+            previousState.sortBy != state.sortBy ||
+            previousState.sortOrder != state.sortOrder ||
+            previousState.minimumVoteCount != state.minimumVoteCount ||
+            previousState.selectedLanguage != state.selectedLanguage
+        ) {
+            when (category) {
+                DiscoverCategory.POPULAR_MOVIES -> moviesPagingController?.refresh()
+                DiscoverCategory.POPULAR_SERIES -> tvPagingController?.refresh()
+                else -> Unit
+            }
+        }
     }
 
     fun resetFilterStateForCategory(category: DiscoverCategory) {
-        categoryFilterStates[category]?.value = DiscoverFilterState()
+        updateFilterStateForCategory(category, DiscoverFilterState())
+    }
+
+    fun getDiscoverListScope(category: DiscoverCategory): DiscoverListScope? = currentSeerrAccount.value?.let { (instanceId, userId) -> DiscoverListScope(instanceId, userId, category) }
+
+    fun applySavedDiscoverList(list: SavedDiscoverList): Boolean {
+        if (getDiscoverListScope(list.scope.source) != list.scope) return false
+        updateFilterStateForCategory(list.scope.source, list.filter.toDiscoverFilterState())
+        return true
+    }
+
+    suspend fun saveDiscoverList(
+        name: String,
+        source: DiscoverCategory,
+        filter: DiscoverFilterState,
+        existingList: SavedDiscoverList? = null,
+    ): Boolean {
+        val listScope = getDiscoverListScope(source) ?: return false
+        if (existingList != null && existingList.scope != listScope) return false
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return false
+
+        val savedList = existingList?.copy(
+            name = trimmedName,
+            filter = filter.toSavedDiscoverFilter(),
+        ) ?: SavedDiscoverList(
+            id = "discover-${Random.nextLong().toULong().toString(16)}",
+            name = trimmedName,
+            scope = listScope,
+            filter = filter.toSavedDiscoverFilter(),
+            position = (savedDiscoverLists.value.filter { it.scope == listScope }.maxOfOrNull { it.position } ?: -1) + 1,
+        )
+        preferencesStore.saveDiscoverList(savedList)
+        return true
+    }
+
+    suspend fun deleteDiscoverList(list: SavedDiscoverList): Boolean {
+        if (getDiscoverListScope(list.scope.source) != list.scope) return false
+        preferencesStore.deleteDiscoverList(list.id, list.scope)
+        return true
+    }
+
+    suspend fun reorderDiscoverLists(
+        source: DiscoverCategory,
+        orderedIds: List<String>,
+    ): Boolean {
+        val listScope = getDiscoverListScope(source) ?: return false
+        preferencesStore.reorderDiscoverLists(listScope, orderedIds)
+        return true
     }
 
     private fun enrichItems(
@@ -172,12 +285,12 @@ class DiscoverViewModel(
             val mediaServerMatch = serverIndex.findMatch(
                 tmdbId = item.id,
                 tvdbId = item.mediaInfo?.tvdbId,
-                title = item.title ?: item.name,
+                title = item.displayTitle,
                 year = year,
                 mediaType = expectedMediaType,
             )
 
-            val cleanTitle = (item.title ?: item.name)?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
+            val cleanTitle = item.displayTitle.takeIf { it.isNotBlank() }?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
             val arrMatch = when (item.mediaType) {
                 RequestType.Movie -> {
                     libraryIndex.findMovie(
@@ -210,20 +323,7 @@ class DiscoverViewModel(
         items: List<DiscoverResult>,
         sortBy: DiscoverSortBy,
         sortOrder: SortOrder,
-    ): List<DiscoverResult> {
-        val comparator: Comparator<DiscoverResult> = when (sortBy) {
-            DiscoverSortBy.POPULARITY -> compareBy { it.popularity }
-            DiscoverSortBy.RATING -> compareBy<DiscoverResult> { it.voteAverage }.thenBy { it.voteCount }
-            DiscoverSortBy.RELEASE_DATE -> compareBy { it.releaseDate ?: it.firstAirDate ?: "" }
-            DiscoverSortBy.TITLE -> compareBy { it.title }
-        }
-
-        return if (sortOrder == SortOrder.Desc) {
-            items.sortedWith(comparator.reversed())
-        } else {
-            items.sortedWith(comparator)
-        }
-    }
+    ): List<DiscoverResult> = DiscoverCatalogOrdering.sort(items, sortBy, sortOrder)
 
     private fun enrichAndFilter(
         sourceFlow: StateFlow<PagedData<DiscoverResult>>,
@@ -237,27 +337,15 @@ class DiscoverViewModel(
     ) { pagedData, mediaServerItems, arrLibraries, prefs, categoryFilter ->
         val enrichedItems = enrichItems(pagedData.items, mediaServerItems, arrLibraries)
 
-        var filteredItems = enrichedItems.filter { item ->
+        val catalogFilteredItems = DiscoverCatalogFiltering.apply(enrichedItems, categoryFilter)
+        val filteredItems = catalogFilteredItems.filter { item ->
             val shouldHide = prefs.hideInLibraryContent || categoryFilter.hideInLibrary
             if (shouldHide && item.isAvailableInLibrary) return@filter false
             true
         }
+        val orderedItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
 
-        if (categoryFilter.selectedGenreId != null) {
-            filteredItems = filteredItems.filter { item ->
-                item.genreIds.contains(categoryFilter.selectedGenreId)
-            }
-        }
-
-        if (categoryFilter.selectedLanguage != null) {
-            filteredItems = filteredItems.filter { item ->
-                item.originalLanguage.equals(categoryFilter.selectedLanguage, ignoreCase = true)
-            }
-        }
-
-        filteredItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
-
-        pagedData.copy(items = filteredItems)
+        pagedData.copy(items = orderedItems)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -361,7 +449,11 @@ class DiscoverViewModel(
 
                     is SearchResult.SeerrMediaResult -> {
                         val tmdbId = result.result.id
-                        val cleanTitle = (result.result.title ?: result.result.name)?.replace(CLEAN_TITLE_REGEX, "")?.lowercase()
+                        val cleanTitle =
+                            result.result.displayTitle
+                                .takeIf { it.isNotBlank() }
+                                ?.replace(CLEAN_TITLE_REGEX, "")
+                                ?.lowercase()
                         val match =
                             if (result.result.mediaType == RequestType.Movie) {
                                 libraryIndex.findMovie(tmdbId = tmdbId, cleanTitle = cleanTitle)
@@ -418,6 +510,35 @@ class DiscoverViewModel(
     init {
         observeRepository()
         observeSearchQuery()
+        observeLanguageChanges()
+    }
+
+    private fun observeLanguageChanges() {
+        viewModelScope.launch {
+            AppLanguageLocalization.currentSeerrLanguageCodeFlow
+                .drop(1)
+                .collectLatest {
+                    _movieGenres.value = emptyList()
+                    _tvGenres.value = emptyList()
+
+                    seerrRepository.value?.let { repo ->
+                        getGenresUseCase.getMovieGenres(repo).onSuccess { genres ->
+                            _movieGenres.value = genres
+                        }
+                        getGenresUseCase.getTvGenres(repo).onSuccess { genres ->
+                            _tvGenres.value = genres
+                        }
+                    }
+
+                    trendingPagingController?.refresh()
+                    moviesPagingController?.refresh()
+                    tvPagingController?.refresh()
+                    upcomingMoviesPagingController?.refresh()
+                    upcomingTvPagingController?.refresh()
+
+                    _searchQuery.value.takeIf { it.isNotBlank() }?.let(::performSearch)
+                }
+        }
     }
 
     private fun observeRepository() {
@@ -443,7 +564,9 @@ class DiscoverViewModel(
                     }
                     this@launch.launch {
                         val controller =
-                            getDiscoverMoviesUseCase.createPagingController(repo, viewModelScope)
+                            getDiscoverMoviesUseCase.createPagingController(repo, viewModelScope) {
+                                categoryFilterStates.getValue(DiscoverCategory.POPULAR_MOVIES).value.toCatalogQuery()
+                            }
                         moviesPagingController = controller
                         controller.loadInitialPage()
                         controller.state.collect {
@@ -452,7 +575,9 @@ class DiscoverViewModel(
                     }
                     this@launch.launch {
                         val controller =
-                            getDiscoverTvUseCase.createPagingController(repo, viewModelScope)
+                            getDiscoverTvUseCase.createPagingController(repo, viewModelScope) {
+                                categoryFilterStates.getValue(DiscoverCategory.POPULAR_SERIES).value.toCatalogQuery()
+                            }
                         tvPagingController = controller
                         controller.loadInitialPage()
                         controller.state.collect {
@@ -569,6 +694,16 @@ class DiscoverViewModel(
             DiscoverCategory.POPULAR_SERIES -> loadNextTvPage()
             DiscoverCategory.UPCOMING_MOVIES -> loadNextUpcomingMoviesPage()
             DiscoverCategory.UPCOMING_SERIES -> loadNextUpcomingTvPage()
+        }
+    }
+
+    fun retryCategory(category: DiscoverCategory) {
+        when (category) {
+            DiscoverCategory.TRENDING -> trendingPagingController?.retry()
+            DiscoverCategory.POPULAR_MOVIES -> moviesPagingController?.retry()
+            DiscoverCategory.POPULAR_SERIES -> tvPagingController?.retry()
+            DiscoverCategory.UPCOMING_MOVIES -> upcomingMoviesPagingController?.retry()
+            DiscoverCategory.UPCOMING_SERIES -> upcomingTvPagingController?.retry()
         }
     }
 

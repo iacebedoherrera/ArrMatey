@@ -87,4 +87,8 @@
         <item quantity="one">%d Download Client</item>
         <item quantity="other">%d Download Clients</item>
     </plurals>
+    <plurals name="pages_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
 </resources>

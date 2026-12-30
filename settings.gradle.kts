@@ -34,3 +34,5 @@ dependencyResolutionManagement {
 include(":composeApp")
 include(":shared")
 include(":networking")
+include(":fcmPrototype")
+include(":webhookRelay")

@@ -1,0 +1,1 @@
+{"eventType":"Download","applicationVersion":"7.0.3.10918","date":"2026-12-21T11:10:00Z","instanceName":"Radarr Principal","downloadId":"radarr-hash-001","downloadClient":"qBittorrent","movie":{"id":42,"title":"Arrival","year":2016},"movieFile":{"id":78,"quality":{"quality":{"name":"Bluray-2160p"}},"path":"/private/media/Arrival-2160p.mkv"},"isUpgrade":true}

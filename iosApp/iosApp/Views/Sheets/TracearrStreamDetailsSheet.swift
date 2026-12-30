@@ -652,21 +652,22 @@ struct TracearrStreamDetailsSheet: View {
         guard let instant = instant, let date = instantToDate(instant) else { return "" }
 
         let displayFormatter = DateFormatter()
-        displayFormatter.dateFormat = "MMM d, h:mm a"
+        displayFormatter.locale = appDateLocale()
+        displayFormatter.dateFormat = AppLocalizationState.shared.language == .spanishEs ? "d MMM, HH:mm" : "d MMM, h:mm a"
         let dateStr = displayFormatter.string(from: date)
 
         let diffMinutes = Int(Date().timeIntervalSince(date) / 60)
         let relativeStr: String
         if diffMinutes < 1 {
-            relativeStr = "just now"
+            relativeStr = MR.strings().just_now.localized()
         } else if diffMinutes == 1 {
-            relativeStr = "1 minute ago"
+            relativeStr = MR.strings().minute_ago.localized()
         } else if diffMinutes < 60 {
-            relativeStr = "\(diffMinutes) minutes ago"
+            relativeStr = MR.strings().minutes_ago.formatted(args: [diffMinutes])
         } else if diffMinutes < 120 {
-            relativeStr = "1 hour ago"
+            relativeStr = MR.strings().hour_ago.localized()
         } else {
-            relativeStr = "\(diffMinutes / 60) hours ago"
+            relativeStr = MR.strings().hours_ago.formatted(args: [diffMinutes / 60])
         }
         return "\(dateStr) (\(relativeStr))"
     }

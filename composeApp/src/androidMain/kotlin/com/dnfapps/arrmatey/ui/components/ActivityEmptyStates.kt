@@ -34,7 +34,7 @@ fun EmptyActivityState(modifier: Modifier = Modifier) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = mokoString(MR.strings.no_activity),
+            text = mokoString(MR.strings.queue_empty),
             style = MaterialTheme.typography.titleMedium,
         )
     }

@@ -28,7 +28,7 @@ struct DevSettingsScreen: View {
                     ))
                 }
                 
-                Picker("HTTP Logging Level", selection: Binding(
+                Picker(MR.strings().http_logging_level.localized(), selection: Binding(
                     get: { preferences.logLevel },
                     set: { level in preferences.setLoggingLevel(level)}
                 )) {
@@ -38,13 +38,13 @@ struct DevSettingsScreen: View {
                 }
             }
             
-            Section("Onboarding") {
+            Section(MR.strings().onboarding.localized()) {
                 Button(MR.strings().dev_settings_launch_onboarding.localized()) {
                     showOnboarding = true
                 }
             }
             
-//            Section("Application Logs") {
+//            Section(MR.strings().application_logs.localized()) {
 //                LogsView(logContent: logViewModel.logContent)
 //                    .frame(height: 250)
 //            }

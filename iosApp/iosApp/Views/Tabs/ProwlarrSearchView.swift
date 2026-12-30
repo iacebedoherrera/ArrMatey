@@ -40,7 +40,7 @@ struct ProwlarrSearchView: View {
             }
         } message: {
             if let result = grabTarget {
-                Text("Send \"\(result.title ?? MR.strings().unknown.localized())\" to your download client?")
+                Text(MR.strings().send_to_download_client.formatted(args: [result.title ?? MR.strings().unknown.localized()]))
             }
         }
         .onChange(of: viewModel.grabStatus is OperationStatusSuccess) { _, isSuccess in

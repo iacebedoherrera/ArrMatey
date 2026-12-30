@@ -61,6 +61,7 @@ struct SettingsScreen: View {
                             .foregroundStyle(Color.accentColor)
                     }
                 }
+                .accessibilityIdentifier("open-interface-settings")
 
                 NavigationLink(value: SettingsRoute.integrations) {
                     Label {
@@ -112,14 +113,14 @@ struct SettingsScreen: View {
 
             Section {
                 if isDebug() {
-                    Button("Simulate crash") {
+                    Button(MR.strings().simulate_crash.localized()) {
                         NSException(
                             name: NSExceptionName("SimulatedCrash"),
                             reason: "Manual simulation for log testing",
                             userInfo: nil
                         ).raise()
                     }
-                    Button("Dev settings") {
+                    Button(MR.strings().developer_settings.localized()) {
                         navigationManager.go(to: .dev)
                     }
                 }

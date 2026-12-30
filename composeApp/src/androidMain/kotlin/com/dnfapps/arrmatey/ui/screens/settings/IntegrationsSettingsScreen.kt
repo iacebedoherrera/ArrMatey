@@ -27,15 +27,18 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +59,7 @@ import com.dnfapps.arrmatey.mediaserver.viewmodel.MediaServerSettingsViewModel
 import com.dnfapps.arrmatey.model.IconSource
 import com.dnfapps.arrmatey.model.SettingItem
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
+import com.dnfapps.arrmatey.notifications.webhook.ConnectWebhookSetupViewModel
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.components.SettingsGroup
@@ -71,14 +76,18 @@ fun IntegrationsSettingsScreen(
     onConfigureMediaServer: ((MediaServerType) -> Unit)? = null,
     viewModel: MoreScreenViewModel = koinViewModel(),
     mediaServerViewModel: MediaServerSettingsViewModel = koinViewModel(),
+    webhookViewModel: ConnectWebhookSetupViewModel = koinViewModel(),
 ) {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val configuredServers by mediaServerViewModel.configuredServers.collectAsStateWithLifecycle()
     val configState by mediaServerViewModel.configState.collectAsStateWithLifecycle()
+    val webhookInstances by webhookViewModel.instances.collectAsStateWithLifecycle()
+    val webhookStates by webhookViewModel.states.collectAsStateWithLifecycle()
 
     val smartAddAction by viewModel.smartAddSeerrAction.collectAsStateWithLifecycle()
+    val tmdbApiReadAccessToken by viewModel.tmdbApiReadAccessToken.collectAsStateWithLifecycle()
     val combineSeerrArrMedia by viewModel.combineSeerrArrMedia.collectAsStateWithLifecycle()
     val bazarrDetailsIntegration by viewModel.bazarrDetailsIntegration.collectAsStateWithLifecycle()
     val tracearrDetailsIntegration by viewModel.tracearrDetailsIntegration.collectAsStateWithLifecycle()
@@ -88,6 +97,8 @@ fun IntegrationsSettingsScreen(
     val hasTracearr by viewModel.hasTracearr.collectAsStateWithLifecycle()
 
     var showSmartAddActionDropdown by remember { mutableStateOf(false) }
+    var showTmdbTokenDialog by remember { mutableStateOf(false) }
+    var tmdbTokenDraft by remember { mutableStateOf("") }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -264,6 +275,35 @@ fun IntegrationsSettingsScreen(
             )
 
             SettingsGroup(
+                title = "TMDB",
+                items =
+                listOf(
+                    SettingItem(
+                        icon = IconSource.Resource(MR.images.tmdb),
+                        title = mokoString(MR.strings.tmdb_api_read_access_token_title),
+                        subtitle =
+                        if (tmdbApiReadAccessToken.isNullOrBlank()) {
+                            mokoString(MR.strings.not_configured)
+                        } else {
+                            mokoString(MR.strings.tmdb_api_read_access_token_configured)
+                        },
+                        onClick = {
+                            tmdbTokenDraft = tmdbApiReadAccessToken.orEmpty()
+                            showTmdbTokenDialog = true
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                    ),
+                ),
+                footer = mokoString(MR.strings.tmdb_api_read_access_token_description),
+            )
+
+            SettingsGroup(
                 title = mokoString(MR.strings.unified_media),
                 items =
                 listOf(
@@ -389,6 +429,72 @@ fun IntegrationsSettingsScreen(
                 ),
                 footer = mokoString(MR.strings.tmdb_links_description),
             )
+
+            ConnectWebhookSettingsCard(
+                instances = webhookInstances,
+                states = webhookStates,
+                viewModel = webhookViewModel,
+            )
+            FcmInstallationSettingsCard()
         }
+    }
+
+    if (showTmdbTokenDialog) {
+        AlertDialog(
+            onDismissRequest = { showTmdbTokenDialog = false },
+            title = { Text(mokoString(MR.strings.tmdb_api_read_access_token_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = tmdbTokenDraft,
+                        onValueChange = { tmdbTokenDraft = it },
+                        label = { Text(mokoString(MR.strings.tmdb_api_read_access_token_label)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://www.themoviedb.org/settings/api"),
+                                ),
+                            )
+                        },
+                    ) {
+                        Text(mokoString(MR.strings.tmdb_api_read_access_token_get))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.setTmdbApiReadAccessToken(tmdbTokenDraft)
+                        showTmdbTokenDialog = false
+                    },
+                ) {
+                    Text(mokoString(MR.strings.save))
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (!tmdbApiReadAccessToken.isNullOrBlank()) {
+                        TextButton(
+                            onClick = {
+                                viewModel.setTmdbApiReadAccessToken(null)
+                                tmdbTokenDraft = ""
+                                showTmdbTokenDialog = false
+                            },
+                        ) {
+                            Text(mokoString(MR.strings.remove))
+                        }
+                    }
+                    TextButton(onClick = { showTmdbTokenDialog = false }) {
+                        Text(mokoString(MR.strings.cancel))
+                    }
+                }
+            },
+        )
     }
 }

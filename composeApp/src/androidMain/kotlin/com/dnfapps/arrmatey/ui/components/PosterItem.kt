@@ -217,7 +217,7 @@ fun PosterItem(
     if (item.mediaType == RequestType.Person) {
         CastCrewItem(
             profilePath = item.fullPosterPath,
-            name = item.title ?: item.name ?: mokoString(MR.strings.unknown),
+            name = item.displayTitle.ifBlank { mokoString(MR.strings.unknown) },
             credit = item.knownForDepartment ?: "",
             modifier =
             modifier.clickable(enabled = onItemClick != null) {
@@ -293,7 +293,7 @@ fun PosterItem(
             footerVisible = showFooter,
             footerContent = {
                 Text(
-                    text = item.title ?: item.name ?: mokoString(MR.strings.unknown),
+                    text = item.displayTitle.ifBlank { mokoString(MR.strings.unknown) },
                     style = MaterialTheme.typography.labelLarge,
                     minLines = 2,
                     maxLines = 2,
@@ -334,7 +334,7 @@ fun PosterItem(
                             modifier = Modifier.size(48.dp),
                         )
                         Text(
-                            text = item.title ?: item.name ?: mokoString(MR.strings.unknown),
+                            text = item.displayTitle.ifBlank { mokoString(MR.strings.unknown) },
                             style = MaterialTheme.typography.titleSmall,
                             textAlign = TextAlign.Center,
                         )

@@ -1,0 +1,1 @@
+{"eventType":"HealthIssue","applicationVersion":"7.0.3.10918","date":"2026-12-21T12:00:00Z","instanceName":"Radarr Principal","healthCheck":{"source":"IndexerCheck","message":"Private path /srv/arrmatey"}}

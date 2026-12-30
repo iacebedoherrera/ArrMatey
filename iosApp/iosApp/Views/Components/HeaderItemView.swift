@@ -48,7 +48,7 @@ struct HeaderItemView: View {
                         get: { header.value },
                         set: { header = InstanceHeader(key: header.key, value: $0, restrictionType: header.restrictionType, restrictedSsids: header.restrictedSsids) }
                     ),
-                    prompt: Text("value")
+                    prompt: Text(MR.strings().value_placeholder.localized())
                 ) {
                     EmptyView()
                 }
@@ -58,13 +58,13 @@ struct HeaderItemView: View {
             }
             
             if localNetworkConfigured {
-                Picker("Restriction", selection: Binding(
+                Picker(MR.strings().restriction.localized(), selection: Binding(
                     get: { header.restrictionType },
                     set: { header = InstanceHeader(key: header.key, value: header.value, restrictionType: $0, restrictedSsids: header.restrictedSsids) }
                 )) {
-                    Text("Always").tag(HeaderRestrictionType.always)
-                    Text("Remote Only").tag(HeaderRestrictionType.remoteOnly)
-                    Text("Specific SSIDs").tag(HeaderRestrictionType.specificSsids)
+                    Text(MR.strings().always.localized()).tag(HeaderRestrictionType.always)
+                    Text(MR.strings().remote_only.localized()).tag(HeaderRestrictionType.remoteOnly)
+                    Text(MR.strings().specific_ssids.localized()).tag(HeaderRestrictionType.specificSsids)
                 }
                 .pickerStyle(.segmented)
                 

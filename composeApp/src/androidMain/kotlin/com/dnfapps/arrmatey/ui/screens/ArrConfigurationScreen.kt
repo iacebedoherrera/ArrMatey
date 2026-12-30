@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +83,7 @@ import com.dnfapps.arrmatey.instances.model.SeerrAuthType
 import com.dnfapps.arrmatey.instances.model.TlsTrustMode
 import com.dnfapps.arrmatey.instances.state.AddInstanceUiState
 import com.dnfapps.arrmatey.isDebug
+import com.dnfapps.arrmatey.notifications.NotificationEventType
 import com.dnfapps.arrmatey.permissions.rememberLocationPermissionHandler
 import com.dnfapps.arrmatey.permissions.rememberNotificationPermissionHandler
 import com.dnfapps.arrmatey.shared.*
@@ -115,6 +117,8 @@ fun ArrConfigurationScreen(
     onLocalNetworkSsidChanged: (List<String>) -> Unit,
     onTestLocalConnection: () -> Unit,
     onToggleNotificationsEnabled: () -> Unit,
+    onToggleNotificationEvent: (NotificationEventType) -> Unit,
+    onNotificationRelayIdChanged: (String) -> Unit = {},
     onSeerrAuthTypeChanged: (SeerrAuthType) -> Unit = {},
     onLoginLocal: ((String, String) -> Unit)? = null,
     onLoginPlex: ((String) -> Unit)? = null,
@@ -134,6 +138,7 @@ fun ArrConfigurationScreen(
     var localPassword by rememberSaveable { mutableStateOf("") }
     var jellyfinUsername by rememberSaveable { mutableStateOf("") }
     var jellyfinPassword by rememberSaveable { mutableStateOf("") }
+    var notificationPermissionDenied by rememberSaveable { mutableStateOf(false) }
 
     val apiEndpoint = uiState.apiEndpoint
     val apiKey = uiState.apiKey
@@ -154,7 +159,12 @@ fun ArrConfigurationScreen(
 
     val notificationPermissionHandler =
         rememberNotificationPermissionHandler(
-            onGranted = { onToggleNotificationsEnabled() },
+            onGranted = {
+                notificationPermissionDenied = false
+                onToggleNotificationsEnabled()
+            },
+            onDenied = { notificationPermissionDenied = true },
+            onSettingsReturned = { isGranted -> notificationPermissionDenied = !isGranted },
         )
 
     Column(
@@ -592,18 +602,65 @@ fun ArrConfigurationScreen(
 
         if (instanceType.supportsNotifications) {
             Section {
-                LabelledSwitch(
-                    label = mokoString(MR.strings.enable_notifications),
-                    sublabel = mokoString(MR.strings.enable_notifications_description),
-                    checked = uiState.notificationsEnabled,
-                    onCheckedChange = {
-                        if (!uiState.notificationsEnabled && it) {
-                            notificationPermissionHandler.requestPermission()
-                        } else {
-                            onToggleNotificationsEnabled()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LabelledSwitch(
+                        label = mokoString(MR.strings.enable_notifications),
+                        sublabel = mokoString(MR.strings.enable_notifications_description),
+                        checked = uiState.notificationsEnabled,
+                        onCheckedChange = {
+                            notificationPermissionDenied = false
+                            if (!uiState.notificationsEnabled && it) {
+                                notificationPermissionHandler.requestPermission()
+                            } else {
+                                onToggleNotificationsEnabled()
+                            }
+                        },
+                    )
+                    AnimatedVisibility(visible = uiState.notificationsEnabled) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = mokoString(MR.strings.notification_event_preferences),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = mokoString(MR.strings.notification_event_preferences_description),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            NotificationEventType.entries.forEach { eventType ->
+                                LabelledSwitch(
+                                    label = mokoString(eventType.label),
+                                    checked = eventType in uiState.enabledNotificationEvents,
+                                    onCheckedChange = { onToggleNotificationEvent(eventType) },
+                                )
+                            }
+                            AMOutlinedTextField(
+                                label = mokoString(MR.strings.notification_relay_instance_id),
+                                value = uiState.notificationRelayId,
+                                onValueChange = onNotificationRelayIdChanged,
+                                modifier = Modifier.fillMaxWidth(),
+                                description = mokoString(MR.strings.notification_relay_instance_id_description),
+                                singleLine = true,
+                            )
                         }
-                    },
-                )
+                    }
+                    if (notificationPermissionDenied) {
+                        Text(
+                            text = mokoString(MR.strings.notification_permission_denied),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = { notificationPermissionHandler.openNotificationSettings() }) {
+                            Text(mokoString(MR.strings.notification_open_system_settings))
+                        }
+                    }
+                    Text(
+                        text = mokoString(MR.strings.notification_android_limits),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 
@@ -726,7 +783,7 @@ private fun HeaderItem(
                 onValueChange = { onHeaderChanged(header.copy(value = it)) },
                 label = mokoString(MR.strings.header_value),
                 modifier = Modifier.weight(1f),
-                placeholder = "value",
+                placeholder = mokoString(MR.strings.value_placeholder),
                 singleLine = true,
             )
 
@@ -759,11 +816,11 @@ private fun HeaderItem(
                     Text(
                         text =
                         when (header.restrictionType) {
-                            HeaderRestrictionType.Always -> "Always"
-                            HeaderRestrictionType.RemoteOnly -> "Remote Only"
+                            HeaderRestrictionType.Always -> mokoString(MR.strings.always)
+                            HeaderRestrictionType.RemoteOnly -> mokoString(MR.strings.remote_only)
                             HeaderRestrictionType.SpecificSsids -> {
                                 if (header.restrictedSsids.isEmpty()) {
-                                    "Select SSIDs"
+                                    mokoString(MR.strings.select_ssids)
                                 } else {
                                     header.restrictedSsids.joinToString(", ")
                                 }
@@ -788,9 +845,9 @@ private fun HeaderItem(
                                 Text(
                                     text =
                                     when (type) {
-                                        HeaderRestrictionType.Always -> "Always"
-                                        HeaderRestrictionType.RemoteOnly -> "Remote Only"
-                                        HeaderRestrictionType.SpecificSsids -> "Specific SSIDs"
+                                        HeaderRestrictionType.Always -> mokoString(MR.strings.always)
+                                        HeaderRestrictionType.RemoteOnly -> mokoString(MR.strings.remote_only)
+                                        HeaderRestrictionType.SpecificSsids -> mokoString(MR.strings.specific_ssids)
                                     },
                                 )
                             },
@@ -831,7 +888,7 @@ private fun HeaderItem(
                                 {
                                     Icon(
                                         imageVector = Icons.Filled.Done,
-                                        contentDescription = "Done icon",
+                                        contentDescription = mokoString(MR.strings.done),
                                         modifier = Modifier.size(FilterChipDefaults.IconSize),
                                     )
                                 }
@@ -1012,7 +1069,7 @@ fun LocalNetworkArea(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = mokoString(MR.strings.wifi_network_name),
-                        placeholder = "MyHomeWiFi, MyHomeWiFi_5G",
+                        placeholder = mokoString(MR.strings.wifi_network_placeholder),
                         description = mokoString(MR.strings.wifi_ssid_description),
                         enabled = uiState.localNetworkEnabled,
                         singleLine = true,

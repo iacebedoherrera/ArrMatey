@@ -118,9 +118,9 @@ sealed interface SearchResult {
         val result: DiscoverResult,
         override var originalRank: Int = 0,
     ) : SearchResult {
-        override val id: String = "seerr_media_${result.id}"
-        override val title: String = result.title ?: result.name.orEmpty()
-        override val cleanTitle: String = result.title ?: result.name.orEmpty()
+        override val id: String = "seerr_media_${result.mediaType.name.lowercase()}_${result.id}"
+        override val title: String = result.displayTitle
+        override val cleanTitle: String = result.displayTitle
         override val year: Int? = result.releaseDate?.take(4)?.toIntOrNull() ?: result.firstAirDate?.take(4)?.toIntOrNull()
         override val voteCount: Int = result.voteCount
         override val voteAverage: Double = result.voteAverage
@@ -136,8 +136,8 @@ sealed interface SearchResult {
         override var originalRank: Int = 0,
     ) : SearchResult {
         override val id: String = "seerr_person_${result.id}"
-        override val title: String = result.name.orEmpty()
-        override val cleanTitle: String = result.name.orEmpty()
+        override val title: String = result.displayTitle
+        override val cleanTitle: String = result.displayTitle
         override val year: Int? = null
         override val voteCount: Int = 0
         override val voteAverage: Double = 0.0

@@ -17,7 +17,7 @@ struct MockDetailsView: View {
                 .font(.system(size: 14))
                 .lineSpacing(4)
             
-            Text("Status: \(item.statusString)")
+            Text("\(MR.strings().status.localized()): \(item.statusString)")
                 .font(.system(size: 14))
                 .lineSpacing(4)
             

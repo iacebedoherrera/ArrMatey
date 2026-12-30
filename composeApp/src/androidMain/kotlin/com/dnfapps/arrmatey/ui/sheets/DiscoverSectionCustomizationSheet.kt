@@ -144,7 +144,7 @@ fun DiscoverSectionCustomizationSheet(
                                         },
                                         enabled = index > 0,
                                     ) {
-                                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up")
+                                        Icon(Icons.Default.ArrowUpward, contentDescription = mokoString(MR.strings.queue_move_up))
                                     }
 
                                     IconButton(
@@ -160,7 +160,7 @@ fun DiscoverSectionCustomizationSheet(
                                         },
                                         enabled = index < preferences.visibleCategories.lastIndex,
                                     ) {
-                                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down")
+                                        Icon(Icons.Default.ArrowDownward, contentDescription = mokoString(MR.strings.queue_move_down))
                                     }
 
                                     IconButton(
@@ -180,7 +180,7 @@ fun DiscoverSectionCustomizationSheet(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Remove,
-                                            contentDescription = "Hide Section",
+                                            contentDescription = mokoString(MR.strings.hide_section),
                                             tint =
                                             if (preferences.visibleCategories.size > 1) {
                                                 MaterialTheme.colorScheme.error
@@ -237,7 +237,7 @@ fun DiscoverSectionCustomizationSheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
-                                        contentDescription = "Show Section",
+                                        contentDescription = mokoString(MR.strings.show_section),
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
                                 }

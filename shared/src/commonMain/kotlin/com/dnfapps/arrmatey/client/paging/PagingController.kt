@@ -3,6 +3,7 @@ package com.dnfapps.arrmatey.client.paging
 import com.dnfapps.networking.ErrorType
 import com.dnfapps.networking.NetworkException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,17 +19,29 @@ class PagingController<T : Any>(
     val state: StateFlow<PagedData<T>> = _state.asStateFlow()
 
     private var pagingSource: PagingSource<T>? = null
+    private var initialLoadJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var requestGeneration = 0L
 
     fun loadInitialPage() {
         if (_state.value.isLoading) return
-        pagingSource = sourceFactory()
-        scope.launch {
+        startInitialPage()
+    }
+
+    private fun startInitialPage() {
+        initialLoadJob?.cancel()
+        loadMoreJob?.cancel()
+        val generation = ++requestGeneration
+        val source = sourceFactory()
+        pagingSource = source
+        initialLoadJob = scope.launch {
             _state.update {
-                PagedData(isLoading = true, error = null)
+                it.copy(isLoading = true, isLoadingMore = false, error = null, isOffline = false, failedPage = null)
             }
 
-            when (val result = pagingSource?.load(1)) {
+            when (val result = source.load(1)) {
                 is LoadResult.Page -> {
+                    if (generation != requestGeneration) return@launch
                     val data = result.data
                     val items = if (keySelector != null) data.distinctBy(keySelector) else data
                     _state.update {
@@ -39,22 +52,20 @@ class PagingController<T : Any>(
                             hasMore = result.hasNextPage,
                             isLoading = false,
                             error = null,
+                            isOffline = false,
+                            failedPage = null,
                         )
                     }
                 }
                 is LoadResult.Error -> {
+                    if (generation != requestGeneration) return@launch
                     _state.update {
-                        PagedData(
+                        it.copy(
                             isLoading = false,
+                            isLoadingMore = false,
                             error = formatError(result.throwable),
-                        )
-                    }
-                }
-                null -> {
-                    _state.update {
-                        PagedData(
-                            isLoading = false,
-                            error = "Failed to create paging source",
+                            isOffline = result.throwable.isOfflineError(),
+                            failedPage = 1,
                         )
                     }
                 }
@@ -65,15 +76,25 @@ class PagingController<T : Any>(
     fun loadNextPage() {
         val currentState = _state.value
 
-        if (!currentState.canLoadMore) return
+        if (currentState.items.isEmpty() && currentState.error != null) {
+            refresh()
+            return
+        }
 
-        scope.launch {
-            _state.update { it.copy(isLoadingMore = true, error = null) }
+        if (!currentState.canLoadMore) return
+        if (loadMoreJob?.isActive == true) return
+
+        val source = pagingSource ?: return
+        val generation = requestGeneration
+
+        loadMoreJob = scope.launch {
+            _state.update { it.copy(isLoadingMore = true, error = null, isOffline = false, failedPage = null) }
 
             val nextPage = currentState.currentPage + 1
 
-            when (val result = pagingSource?.load(nextPage)) {
+            when (val result = source.load(nextPage)) {
                 is LoadResult.Page -> {
+                    if (generation != requestGeneration) return@launch
                     val data = result.data
                     _state.update {
                         val newItems = it.items + data
@@ -84,20 +105,20 @@ class PagingController<T : Any>(
                             hasMore = result.hasNextPage,
                             isLoadingMore = false,
                             error = null,
+                            isOffline = false,
+                            failedPage = null,
                         )
                     }
                 }
                 is LoadResult.Error -> {
+                    if (generation != requestGeneration) return@launch
                     _state.update {
                         it.copy(
                             isLoadingMore = false,
                             error = formatError(result.throwable, isLoadingMore = true),
+                            isOffline = result.throwable.isOfflineError(),
+                            failedPage = nextPage,
                         )
-                    }
-                }
-                null -> {
-                    _state.update {
-                        it.copy(isLoadingMore = false)
                     }
                 }
             }
@@ -105,19 +126,24 @@ class PagingController<T : Any>(
     }
 
     fun refresh() {
-        loadInitialPage()
+        startInitialPage()
     }
 
     fun retry() {
-        if (_state.value.items.isEmpty()) {
+        val currentState = _state.value
+        if (currentState.items.isEmpty() || currentState.failedPage == 1) {
             refresh()
-        } else {
+        } else if (currentState.error != null && currentState.failedPage != null) {
             loadNextPage()
+        } else if (currentState.hasMore) {
+            loadNextPage()
+        } else {
+            refresh()
         }
     }
 
     fun clearError() {
-        _state.update { it.copy(error = null) }
+        _state.update { it.copy(error = null, isOffline = false, failedPage = null) }
     }
 
     fun invalidate() {
@@ -149,4 +175,6 @@ class PagingController<T : Any>(
             }
         }
     }
+
+    private fun Throwable.isOfflineError(): Boolean = (this as? NetworkException)?.errorType == ErrorType.Network
 }

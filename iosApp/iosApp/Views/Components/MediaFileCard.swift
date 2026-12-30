@@ -41,7 +41,7 @@ struct MediaFileCard: View {
             Button(role: .destructive) {
                 onDelete()
             } label: {
-                Label("Delete", systemImage: "trash.fill")
+                Label(MR.strings().delete.localized(), systemImage: "trash.fill")
             }
         }
     }

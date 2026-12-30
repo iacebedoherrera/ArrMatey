@@ -252,7 +252,7 @@ extension UnifiedMediaDetailsScreen {
                     }
 
                     if hasSeasonsOrFiles || success.hasArrId || hasTracearr {
-                        Picker("View Mode", selection: $selectedTab) {
+                        Picker(MR.strings().view_mode.localized(), selection: $selectedTab) {
                             if hasSeasonsOrFiles {
                                 Text(seasonsOrFilesTabTitle)
                                     .tag(DetailsTab.seasonsFiles)

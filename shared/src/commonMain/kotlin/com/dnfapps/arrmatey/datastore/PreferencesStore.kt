@@ -10,20 +10,27 @@ import com.dnfapps.arrmatey.arr.state.ContentFilter
 import com.dnfapps.arrmatey.compose.DashboardCards
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.discover.model.DiscoverListScope
+import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
 import com.dnfapps.arrmatey.features.ReleaseNotes
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
+import com.dnfapps.arrmatey.utils.EncryptionManager
+import com.dnfapps.arrmatey.utils.SimpleEncryptionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -37,6 +44,7 @@ interface PreferencesStore {
     val httpLogLevel: Flow<LoggerLevel>
 
     val appTheme: Flow<AppTheme>
+    val appLanguage: Flow<AppLanguage>
     val appColor: Flow<AppColor>
 
     val unifiedLibrarySearchAllInstances: Flow<Boolean>
@@ -44,6 +52,7 @@ interface PreferencesStore {
     val dualPanelSupport: Flow<Boolean>
 
     val smartAddSeerrAction: Flow<SmartAddSeerrAction>
+    val tmdbApiReadAccessToken: Flow<String?>
     val combineSeerrArrMedia: Flow<Boolean>
     val bazarrDetailsIntegration: Flow<Boolean>
     val tracearrDetailsIntegration: Flow<Boolean>
@@ -89,6 +98,8 @@ interface PreferencesStore {
 
     fun setAppTheme(theme: AppTheme)
 
+    fun setAppLanguage(language: AppLanguage)
+
     fun setAppColor(color: AppColor)
 
     fun toggleUnifiedLibrarySearchAllInstances()
@@ -104,6 +115,8 @@ interface PreferencesStore {
     fun setDualPanelSupport(value: Boolean)
 
     fun setSmartAddSeerrAction(action: SmartAddSeerrAction)
+
+    fun setTmdbApiReadAccessToken(value: String?)
 
     fun toggleCombineSeerrArrMedia()
 
@@ -126,6 +139,20 @@ interface PreferencesStore {
     fun saveDiscoverSectionPreferences(prefs: DiscoverSectionPreferences)
 
     fun resetDiscoverSectionPreferences()
+
+    fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>>
+
+    suspend fun saveDiscoverList(list: SavedDiscoverList)
+
+    suspend fun deleteDiscoverList(
+        listId: String,
+        listScope: DiscoverListScope,
+    )
+
+    suspend fun reorderDiscoverLists(
+        listScope: DiscoverListScope,
+        orderedIds: List<String>,
+    )
 
     fun markReleaseNotesAsSeen()
 
@@ -195,7 +222,8 @@ interface PreferencesStore {
         operator fun invoke(
             dataStoreFactory: DataStoreFactory,
             scope: CoroutineScope = defaultPreferencesScope(),
-        ): PreferencesStore = DefaultPreferencesStore(dataStoreFactory, scope)
+            credentialEncryptionManager: EncryptionManager = SimpleEncryptionManager(),
+        ): PreferencesStore = DefaultPreferencesStore(dataStoreFactory, scope, credentialEncryptionManager)
     }
 }
 
@@ -205,11 +233,11 @@ internal fun defaultPreferencesScope(): CoroutineScope = CoroutineScope(Supervis
 class DefaultPreferencesStore(
     private val dataStoreFactory: DataStoreFactory,
     private val scope: CoroutineScope = defaultPreferencesScope(),
+    private val credentialEncryptionManager: EncryptionManager,
 ) : PreferencesStore {
     override val defaultAppColor: AppColor = dataStoreFactory.defaultAppColor
 
     private val dataStore: DataStore<Preferences> = dataStoreFactory.provideDataStore()
-
     override val tabPreferences: Flow<TabPreferences> =
         dataStore.data.map { preferences ->
             TabPreferencesSerializer.deserialize(preferences[PreferenceKeys.TAB_PREFERENCES])
@@ -219,6 +247,16 @@ class DefaultPreferencesStore(
         dataStore.data.map { preferences ->
             DiscoverSectionPreferencesSerializer.deserialize(preferences[PreferenceKeys.DISCOVER_SECTION_PREFERENCES])
         }
+
+    override fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>> = if (listScope.instanceId <= 0 || listScope.userId <= 0) {
+        flowOf(emptyList())
+    } else {
+        dataStore.data.map { preferences ->
+            SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+                .filter { it.scope == listScope }
+                .sortedBy { it.position }
+        }
+    }
 
     override val showInfoCards: Flow<Map<InstanceType, Boolean>> =
         dataStore.data.map { preferences ->
@@ -239,6 +277,11 @@ class DefaultPreferencesStore(
             preferences[PreferenceKeys.APP_THEME]?.let {
                 runCatching { AppTheme.valueOf(it) }.getOrNull()
             } ?: PreferenceDefaults.APP_THEME
+        }
+
+    override val appLanguage: Flow<AppLanguage> =
+        dataStore.data.map { preferences ->
+            AppLanguage.fromStorageCode(preferences[PreferenceKeys.APP_LANGUAGE])
         }
 
     override val appColor: Flow<AppColor> =
@@ -269,6 +312,13 @@ class DefaultPreferencesStore(
             preferences[PreferenceKeys.SMART_ADD_SEERR_ACTION]?.let {
                 runCatching { SmartAddSeerrAction.valueOf(it) }.getOrNull()
             } ?: PreferenceDefaults.SMART_ADD_SEERR_ACTION
+        }
+
+    override val tmdbApiReadAccessToken: Flow<String?> =
+        dataStore.data.map { preferences ->
+            preferences[PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN]
+                ?.let(credentialEncryptionManager::decrypt)
+                ?.takeIf { it.isNotBlank() }
         }
 
     override val combineSeerrArrMedia: Flow<Boolean> =
@@ -398,6 +448,15 @@ class DefaultPreferencesStore(
         }
     }
 
+    override fun setAppLanguage(language: AppLanguage) {
+        AppLanguageLocalization.apply(language)
+        scope.launch {
+            dataStore.edit { preferences ->
+                preferences[PreferenceKeys.APP_LANGUAGE] = language.storageCode
+            }
+        }
+    }
+
     override fun setAppColor(color: AppColor) {
         scope.launch {
             dataStore.edit { preferences ->
@@ -456,6 +515,19 @@ class DefaultPreferencesStore(
     override fun setSmartAddSeerrAction(action: SmartAddSeerrAction) {
         scope.launch {
             dataStore.edit { it[PreferenceKeys.SMART_ADD_SEERR_ACTION] = action.name }
+        }
+    }
+
+    override fun setTmdbApiReadAccessToken(value: String?) {
+        val normalized = value?.trim().orEmpty()
+        scope.launch {
+            dataStore.edit { preferences ->
+                if (normalized.isEmpty()) {
+                    preferences.remove(PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN)
+                } else {
+                    preferences[PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN] = credentialEncryptionManager.encrypt(normalized)
+                }
+            }
         }
     }
 
@@ -540,6 +612,72 @@ class DefaultPreferencesStore(
             dataStore.edit { preferences ->
                 preferences.remove(PreferenceKeys.DISCOVER_SECTION_PREFERENCES)
             }
+        }
+    }
+
+    override suspend fun saveDiscoverList(list: SavedDiscoverList) {
+        require(list.id.isNotBlank()) { "Discover list id cannot be blank" }
+        require(list.name.isNotBlank()) { "Discover list name cannot be blank" }
+        require(list.scope.instanceId > 0) { "Discover list instance id must be positive" }
+        require(list.scope.userId > 0) { "Discover list user id must be positive" }
+        require(list.position >= 0) { "Discover list position cannot be negative" }
+        require(list.filter.selectedYear == null || list.filter.selectedYear in 1..9999) {
+            "Discover list year must be between 1 and 9999"
+        }
+        require(list.filter.minimumVoteCount == null || list.filter.minimumVoteCount >= 0) {
+            "Discover list minimum vote count cannot be negative"
+        }
+
+        dataStore.edit { preferences ->
+            val lists = SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+            val existing = lists.firstOrNull { it.id == list.id }
+            require(existing == null || existing.scope == list.scope) {
+                "Discover list id cannot be moved to another user, instance, or source"
+            }
+            val updated = if (existing == null) {
+                lists + list.copy(name = list.name.trim())
+            } else {
+                lists.map { saved ->
+                    if (saved.id == list.id) list.copy(name = list.name.trim()) else saved
+                }
+            }
+            preferences[PreferenceKeys.SAVED_DISCOVER_LISTS] = SavedDiscoverListsSerializer.serialize(updated)
+        }
+    }
+
+    override suspend fun deleteDiscoverList(
+        listId: String,
+        listScope: DiscoverListScope,
+    ) {
+        if (listScope.instanceId <= 0 || listScope.userId <= 0) return
+
+        dataStore.edit { preferences ->
+            val lists = SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+            val updated = lists.filterNot { it.id == listId && it.scope == listScope }
+            if (updated != lists) {
+                preferences[PreferenceKeys.SAVED_DISCOVER_LISTS] = SavedDiscoverListsSerializer.serialize(updated)
+            }
+        }
+    }
+
+    override suspend fun reorderDiscoverLists(
+        listScope: DiscoverListScope,
+        orderedIds: List<String>,
+    ) {
+        if (listScope.instanceId <= 0 || listScope.userId <= 0) return
+
+        dataStore.edit { preferences ->
+            val lists = SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+            val scopedLists = lists.filter { it.scope == listScope }
+            if (orderedIds.size != scopedLists.size || orderedIds.toSet() != scopedLists.map { it.id }.toSet()) {
+                return@edit
+            }
+
+            val positions = orderedIds.withIndex().associate { it.value to it.index }
+            val updated = lists.map { list ->
+                if (list.scope == listScope) list.copy(position = positions.getValue(list.id)) else list
+            }
+            preferences[PreferenceKeys.SAVED_DISCOVER_LISTS] = SavedDiscoverListsSerializer.serialize(updated)
         }
     }
 

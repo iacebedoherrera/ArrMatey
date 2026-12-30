@@ -6,6 +6,8 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.dnfapps.arrmatey.di.appModules
 import com.dnfapps.arrmatey.logging.LogFileManager
+import com.dnfapps.arrmatey.notifications.FcmInstallationWorkScheduler
+import com.dnfapps.arrmatey.notifications.NotificationEventLedgerStore
 import com.dnfapps.arrmatey.utils.CrashManager
 import com.dnfapps.arrmatey.utils.initializeNetworkUtils
 import org.koin.android.ext.koin.androidContext
@@ -23,6 +25,7 @@ class ArrMateyApplication :
 
         LogFileManager.initialize(this)
         initializeNetworkUtils(this)
+        NotificationEventLedgerStore(this)
 
         startKoin {
             androidContext(this@ArrMateyApplication)
@@ -31,6 +34,8 @@ class ArrMateyApplication :
 
         val crashManager: CrashManager by inject()
         crashManager.initialize()
+
+        FcmInstallationWorkScheduler.schedule(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = get()

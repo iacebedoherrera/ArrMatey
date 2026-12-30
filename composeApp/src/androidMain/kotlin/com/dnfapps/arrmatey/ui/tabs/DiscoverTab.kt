@@ -191,7 +191,7 @@ fun DiscoverSearchOverlay(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        text = "No ${selectedFilter.displayName} results found",
+                        text = mokoString(MR.strings.no_filter_results, selectedFilter.displayName),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
                     )

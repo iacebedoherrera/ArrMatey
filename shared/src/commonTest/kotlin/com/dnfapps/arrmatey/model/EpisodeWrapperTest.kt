@@ -58,10 +58,22 @@ class EpisodeWrapperTest {
     )
 
     @Test
-    fun testPrefersArrEpisodeForNumbersAndTitle() {
+    fun testUsesSeerrMetadataAndArrIdentityForEpisode() {
         val wrapper = EpisodeWrapper(arrEpisode = arrEpisode(), seerrEpisode = seerrEpisode())
         assertEquals(1, wrapper.seasonNumber)
         assertEquals(3, wrapper.episodeNumber)
+        assertEquals("Seerr Name", wrapper.title)
+        assertEquals("Seerr overview", wrapper.overview)
+    }
+
+    @Test
+    fun testFallsBackToArrWhenSeerrMetadataIsBlank() {
+        val wrapper =
+            EpisodeWrapper(
+                arrEpisode = arrEpisode(),
+                seerrEpisode = seerrEpisode(name = "", overview = " "),
+            )
+
         assertEquals("Arr Title", wrapper.title)
         assertEquals("Arr overview", wrapper.overview)
     }

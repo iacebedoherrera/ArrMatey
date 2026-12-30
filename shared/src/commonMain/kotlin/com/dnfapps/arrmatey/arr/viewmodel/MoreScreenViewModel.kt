@@ -16,6 +16,7 @@ import com.dnfapps.arrmatey.instances.usecase.TestInstanceConnectionUseCase
 import com.dnfapps.arrmatey.instances.usecase.UpdateAllPreferencesUseCase
 import com.dnfapps.arrmatey.instances.usecase.UpdateInstancePreferencesUseCase
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
@@ -135,6 +136,14 @@ class MoreScreenViewModel(
                 initialValue = AppTheme.System,
             )
 
+    val appLanguage =
+        preferencesStore.appLanguage
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = AppLanguage.System,
+            )
+
     val appColor =
         preferencesStore.appColor
             .stateIn(
@@ -181,6 +190,14 @@ class MoreScreenViewModel(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = SmartAddSeerrAction.default,
+            )
+
+    val tmdbApiReadAccessToken =
+        preferencesStore.tmdbApiReadAccessToken
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = null,
             )
 
     val combineSeerrArrMedia =
@@ -436,6 +453,10 @@ class MoreScreenViewModel(
         preferencesStore.setAppTheme(theme)
     }
 
+    fun setAppLanguage(language: AppLanguage) {
+        preferencesStore.setAppLanguage(language)
+    }
+
     fun setAppColor(color: AppColor) {
         preferencesStore.setAppColor(color)
     }
@@ -458,6 +479,10 @@ class MoreScreenViewModel(
 
     fun setSmartAddSeerrAction(action: SmartAddSeerrAction) {
         preferencesStore.setSmartAddSeerrAction(action)
+    }
+
+    fun setTmdbApiReadAccessToken(value: String?) {
+        preferencesStore.setTmdbApiReadAccessToken(value)
     }
 
     fun toggleCombineSeerrArrMedia() {

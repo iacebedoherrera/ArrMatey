@@ -47,7 +47,7 @@ struct AlbumHeaderView: View {
                 Button(action: {
                     // Navigation logic here
                 }) {
-                    Label("Releases", systemImage: "list.bullet")
+                    Label(MR.strings().releases.localized(), systemImage: "list.bullet")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)

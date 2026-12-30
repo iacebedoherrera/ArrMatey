@@ -150,7 +150,7 @@ fun DashboardDiscoverQuickPickSection(
                     },
                     label = "QuickPickTransition",
                 ) { item ->
-                    val title = item.title ?: item.name ?: mokoString(MR.strings.unknown)
+                    val title = item.displayTitle.ifBlank { mokoString(MR.strings.unknown) }
                     val year = (item.releaseDate ?: item.firstAirDate)?.take(4)
                     val voteAverage = item.voteAverage
 

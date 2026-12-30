@@ -17,6 +17,8 @@ class PreferencesViewModel: ObservableObject {
     @Published var logLevel: LoggerLevel = .headers
     @Published var tabPreferences: TabPreferences = TabPreferences()
     @Published var shouldShowReleaseNotes: Bool = false
+    @Published var appLanguage: AppLanguage = .system
+    @Published var hasLoadedAppLanguage: Bool = false
     @Published var useServiceNavLogos: Bool = false
     @Published var hideInstanceSwitcher: Bool = false
     @Published var isFirstLaunch: Bool = false
@@ -38,6 +40,12 @@ class PreferencesViewModel: ObservableObject {
     private func observeFlows() {
         preferenceStore.isFirstLaunch.observeAsync(on: self) { owner, firstLaunch in
             owner.isFirstLaunch = firstLaunch.boolValue
+        }
+        preferenceStore.appLanguage.observeAsync(on: self) { owner, language in
+            AppLanguageLocalization.shared.apply(language: language)
+            AppLocalizationState.shared.didApply(language: language)
+            owner.appLanguage = language
+            owner.hasLoadedAppLanguage = true
         }
         preferenceStore.showInfoCards.observeAsync(on: self) { owner, cards in
             owner.showInfoCardMap = cards.mapValues(\.boolValue)
@@ -110,6 +118,15 @@ class PreferencesViewModel: ObservableObject {
         preferenceStore.markFirstLaunchComplete()
     }
 
+    func setAppLanguage(_ language: AppLanguage) {
+        preferenceStore.setAppLanguage(language: language)
+        // Apply before publishing the new observable revision so any re-evaluated view
+        // resolves MOKO strings using the matching locale.
+        AppLanguageLocalization.shared.apply(language: language)
+        AppLocalizationState.shared.didApply(language: language)
+        appLanguage = language
+    }
+
     func toggleUseServiceNavLogos() {
         preferenceStore.toggleUseServiceNavLogos()
     }
@@ -120,6 +137,10 @@ class PreferencesViewModel: ObservableObject {
 
     func toggleStartOfWeekMonday() {
         preferenceStore.toggleStartOfWeekMonday()
+    }
+
+    func setStartOfWeekMonday(_ value: Bool) {
+        preferenceStore.setStartOfWeekMonday(value: value)
     }
 
 }

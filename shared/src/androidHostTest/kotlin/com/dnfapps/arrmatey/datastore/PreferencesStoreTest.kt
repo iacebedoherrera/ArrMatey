@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -23,6 +25,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class PreferencesStoreTest {
@@ -35,6 +38,29 @@ class PreferencesStoreTest {
     private suspend fun CoroutineScope.awaitWrites() = coroutineContext.job.children
         .toList()
         .forEach { it.join() }
+
+    @Test
+    fun testTmdbApiReadAccessTokenCanBeSavedAndRemoved() = runBlocking {
+        val file = tmpFolder.newFile("test_tmdb_token.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create { file }
+
+        every { dataStoreFactory.provideDataStore() } returns dataStore
+        every { dataStoreFactory.defaultAppColor } returns AppColor.ArrMatey
+
+        val scope = defaultPreferencesScope()
+        val preferencesStore = PreferencesStore(dataStoreFactory, scope)
+
+        assertEquals(null, preferencesStore.tmdbApiReadAccessToken.first())
+
+        preferencesStore.setTmdbApiReadAccessToken(" personal-token ")
+        scope.awaitWrites()
+        assertEquals("personal-token", preferencesStore.tmdbApiReadAccessToken.first())
+        assertNotEquals("personal-token", dataStore.data.first()[PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN])
+
+        preferencesStore.setTmdbApiReadAccessToken(null)
+        scope.awaitWrites()
+        assertEquals(null, preferencesStore.tmdbApiReadAccessToken.first())
+    }
 
     @Test
     fun testTabPreferencesMigration() = runTest {
@@ -202,6 +228,39 @@ class PreferencesStoreTest {
             prefs[PreferenceKeys.HIDE_FLOATING_NAVIGATION_BAR_LABELS] = true
         }
         assertEquals(true, preferencesStore.hideFloatingNavigationBarLabels.first())
+    }
+
+    @Test
+    fun testAppLanguageDefaultsPersistsAndFallsBackForInvalidValues() = runBlocking {
+        val file = tmpFolder.newFile("test_app_language.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create { file }
+
+        every { dataStoreFactory.provideDataStore() } returns dataStore
+        every { dataStoreFactory.defaultAppColor } returns AppColor.ArrMatey
+
+        val scope = defaultPreferencesScope()
+        val preferencesStore = PreferencesStore(dataStoreFactory, scope)
+
+        try {
+            assertEquals(AppLanguage.System, preferencesStore.appLanguage.first())
+            dataStore.edit { preferences ->
+                preferences[PreferenceKeys.USE_SERVICE_NAV_LOGOS] = true
+            }
+
+            preferencesStore.setAppLanguage(AppLanguage.SpanishEs)
+            scope.awaitWrites()
+            val recreatedStore = PreferencesStore(dataStoreFactory, scope)
+            assertEquals(AppLanguage.SpanishEs, recreatedStore.appLanguage.first())
+            assertEquals(true, recreatedStore.useServiceNavLogos.first())
+
+            dataStore.edit { preferences ->
+                preferences[PreferenceKeys.APP_LANGUAGE] = "unknown-language"
+            }
+            assertEquals(AppLanguage.System, recreatedStore.appLanguage.first())
+            assertEquals(true, recreatedStore.useServiceNavLogos.first())
+        } finally {
+            AppLanguageLocalization.apply(AppLanguage.System)
+        }
     }
 
     @Test

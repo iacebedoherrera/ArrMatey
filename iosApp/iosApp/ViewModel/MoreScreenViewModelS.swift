@@ -30,6 +30,7 @@ class MoreScreenViewModelS: ObservableObject {
     @Published private(set) var searchShowInstanceIndicatorShadow: Bool = true
     @Published private(set) var unifiedLibrarySearchAllInstances: Bool = true
     @Published private(set) var smartAddSeerrAction: SmartAddSeerrAction = .alwaysAsk
+    @Published private(set) var tmdbApiReadAccessToken: String? = nil
     @Published private(set) var combineSeerrArrMedia: Bool = true
     @Published private(set) var bazarrDetailsIntegration: Bool = true
     @Published private(set) var tracearrDetailsIntegration: Bool = true
@@ -107,6 +108,9 @@ class MoreScreenViewModelS: ObservableObject {
         }
         viewModel.discoverSectionPreferences.observeAsync(on: self, to: \.discoverSectionPreferences)
         viewModel.smartAddSeerrAction.observeAsync(on: self, to: \.smartAddSeerrAction)
+        viewModel.tmdbApiReadAccessToken.observeAsync(on: self) { owner, value in
+            owner.tmdbApiReadAccessToken = value
+        }
     }
 
     func toggleUseServiceNavLogos() {
@@ -171,6 +175,10 @@ class MoreScreenViewModelS: ObservableObject {
 
     func setSmartAddSeerrAction(action: SmartAddSeerrAction) {
         viewModel.setSmartAddSeerrAction(action: action)
+    }
+
+    func setTmdbApiReadAccessToken(_ value: String?) {
+        viewModel.setTmdbApiReadAccessToken(value: value)
     }
 
     func setSelectedCustomizationInstance(_ instance: Instance) {

@@ -134,14 +134,14 @@ fun MediaServerSpecsCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "${(progress * 100).toInt()}% watched",
+                                text = mokoString(MR.strings.watched_percentage, (progress * 100).toInt()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             details.remainingMinutes?.let { mins ->
                                 if (mins > 0) {
                                     Text(
-                                        text = "$mins min left",
+                                        text = mokoString(MR.strings.time_left_format, "$mins min"),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -166,7 +166,7 @@ fun MediaServerSpecsCard(
             if (epWatched != null && epTotal != null && epTotal > 0) {
                 val percent = (epWatched.toFloat() / epTotal.toFloat() * 100).toInt()
                 Text(
-                    text = "$epWatched / $epTotal episodes watched ($percent%)",
+                    text = mokoString(MR.strings.episodes_watched_summary, epWatched, epTotal, percent),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -221,7 +221,7 @@ fun MediaServerSpecsCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(if (details.played) "Mark as Unwatched" else "Mark as Watched")
+                    Text(mokoString(if (details.played) MR.strings.mark_unwatched else MR.strings.mark_watched))
                 }
 
                 if (onRefreshItem != null) {

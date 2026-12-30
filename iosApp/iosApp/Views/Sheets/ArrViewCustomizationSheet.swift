@@ -58,7 +58,7 @@ struct ArrViewCustomizationSheet<VM: ArrViewCustomizationViewModel>: View {
                         .cornerRadius(12)
 
                     // View Type Selector
-                    Picker("View Type", selection: Binding(
+                    Picker(MR.strings().view_type.localized(), selection: Binding(
                         get: { preferences.viewType },
                         set: { viewModel.updateViewType($0) }
                     )) {
@@ -208,7 +208,7 @@ struct ArrViewCustomizationSheet<VM: ArrViewCustomizationViewModel>: View {
             VStack(alignment: .leading) {
                 Text(MR.strings().banner_blur.localized())
                     .font(.subheadline)
-                Picker("Banner Blur", selection: Binding(
+                Picker(MR.strings().banner_blur.localized(), selection: Binding(
                     get: { preferences.bannerBlur },
                     set: { viewModel.updateBannerBlur($0) }
                 )) {
@@ -238,7 +238,7 @@ struct ArrViewCustomizationSheet<VM: ArrViewCustomizationViewModel>: View {
             VStack(alignment: .leading) {
                 Text(MR.strings().grid_density.localized())
                     .font(.subheadline)
-                Picker("Grid Density", selection: Binding(
+                Picker(MR.strings().grid_density.localized(), selection: Binding(
                     get: { preferences.gridDensity },
                     set: { viewModel.updateGridDensity($0) }
                 )) {
@@ -252,7 +252,7 @@ struct ArrViewCustomizationSheet<VM: ArrViewCustomizationViewModel>: View {
             VStack(alignment: .leading) {
                 Text(MR.strings().grid_spacing.localized())
                     .font(.subheadline)
-                Picker("Grid Spacing", selection: Binding(
+                Picker(MR.strings().grid_spacing.localized(), selection: Binding(
                     get: { preferences.gridSpacing },
                     set: { viewModel.updateGridSpacing($0) }
                 )) {
@@ -271,7 +271,7 @@ struct ArrViewCustomizationSheet<VM: ArrViewCustomizationViewModel>: View {
             VStack(alignment: .leading) {
                 Text(MR.strings().poster_elevation.localized())
                     .font(.subheadline)
-                Picker("Poster Elevation", selection: Binding(
+                Picker(MR.strings().poster_elevation.localized(), selection: Binding(
                     get: { preferences.posterElevation },
                     set: { viewModel.updatePosterElevation($0) }
                 )) {
@@ -285,7 +285,7 @@ struct ArrViewCustomizationSheet<VM: ArrViewCustomizationViewModel>: View {
             VStack(alignment: .leading) {
                 Text(MR.strings().poster_radius.localized())
                     .font(.subheadline)
-                Picker("Poster Radius", selection: Binding(
+                Picker(MR.strings().poster_radius.localized(), selection: Binding(
                     get: { preferences.posterRadius },
                     set: { viewModel.updatePosterRadius($0) }
                 )) {

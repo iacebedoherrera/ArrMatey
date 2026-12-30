@@ -30,6 +30,7 @@ keystore.properties
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
+fcmPrototype/google-services.json
 
 # Android Profiling
 *.hprof
@@ -131,3 +132,11 @@ skills-lock.json
 
 .vscode/
 .vscode/*
+
+# Private ntfy integration environment
+**/.env
+**/.env.local
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+**/fcm-credentials*.json
+webhookRelay/deploy/runtime/

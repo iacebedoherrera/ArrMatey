@@ -46,9 +46,12 @@ struct UnifiedSearchScreen: View {
                 } else if !viewModel.searchState.isEmpty {
                     if viewModel.filteredSearchState.isEmpty && viewModel.selectedFilter != nil {
                         ContentUnavailableView {
-                            Label("No \(viewModel.selectedFilter?.displayName ?? "") Results", systemImage: "line.3.horizontal.decrease.circle")
+                            Label(
+                                MR.strings().no_filter_results.formatted(args: [viewModel.selectedFilter?.displayName ?? ""]),
+                                systemImage: "line.3.horizontal.decrease.circle"
+                            )
                         } description: {
-                            Text("No results match the selected filter.")
+                            Text(MR.strings().no_results_match_filter.localized())
                         } actions: {
                             Button(MR.strings().all.localized()) {
                                 viewModel.selectFilter(nil)

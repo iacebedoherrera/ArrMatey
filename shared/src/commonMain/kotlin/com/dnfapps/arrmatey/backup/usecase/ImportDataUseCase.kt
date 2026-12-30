@@ -105,6 +105,8 @@ class ImportDataUseCase(
                         customTimeout = export.customTimeout,
                         selected = shouldBeSelected,
                         notificationsEnabled = export.notificationsEnabled,
+                        enabledNotificationEvents = export.enabledNotificationEvents,
+                        notificationRelayId = export.notificationRelayId,
                         headers = export.headers,
                         localNetworkEnabled = export.localNetworkEnabled,
                         localNetworkSsids = export.localNetworkSsids,
@@ -239,6 +241,7 @@ class ImportDataUseCase(
                 global.hideFloatingNavigationBarLabels?.let { preferencesStore.setHideFloatingNavigationBarLabels(it) }
                 global.overlayTabBackOpensDrawer?.let { preferencesStore.setOverlayTabBackOpensDrawer(it) }
                 global.appTheme?.let { preferencesStore.setAppTheme(it) }
+                global.appLanguage?.let { preferencesStore.setAppLanguage(it) }
                 global.appColor?.let { preferencesStore.setAppColor(it) }
                 global.searchShowBanners?.let { preferencesStore.setSearchShowBanners(it) }
                 global.dualPanelSupport?.let { preferencesStore.setDualPanelSupport(it) }

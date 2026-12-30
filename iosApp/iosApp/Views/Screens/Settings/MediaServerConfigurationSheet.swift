@@ -32,7 +32,7 @@ struct MediaServerConfigurationSheet: View {
                         .disableAutocorrection(true)
                         .keyboardType(.URL)
                     } header: {
-                        Text("Connection")
+                        Text(MR.strings().connection.localized())
                     }
 
                     authSection(state: state)
@@ -166,7 +166,7 @@ struct MediaServerConfigurationSheet: View {
             HStack {
                 ProgressView()
                 Spacer().frame(width: 12)
-                Text("Authorizing with Plex...")
+                        Text(MR.strings().authorizing_with_plex.localized())
                     .font(.subheadline)
             }
             Button(MR.strings().cancel.localized(), role: .cancel) {
@@ -183,14 +183,14 @@ struct MediaServerConfigurationSheet: View {
                 HStack {
                     Spacer()
                     Image(systemName: "person.crop.circle.badge.checkmark")
-                    Text("Sign in with Plex")
+                    Text(MR.strings().sign_in_with_plex.localized())
                     Spacer()
                 }
             }
         }
 
         if !state.discoveredPlexServers.isEmpty {
-            Picker("Server", selection: Binding(
+            Picker(MR.strings().server.localized(), selection: Binding(
                 get: { state.selectedPlexServer },
                 set: { if let s = $0 { viewModel.selectDiscoveredPlexServer(s) } }
             )) {
@@ -208,20 +208,20 @@ struct MediaServerConfigurationSheet: View {
 
     @ViewBuilder
     private func jellyfinAuthView(state: MediaServerConfigState) -> some View {
-        Picker("Mode", selection: Binding(
+        Picker(MR.strings().mode.localized(), selection: Binding(
             get: { state.authMode },
             set: { viewModel.updateAuthMode($0) }
         )) {
-            Text("Quick Connect").tag(MediaServerAuthMode.oauthOrQuickConnect)
-            Text("Credentials").tag(MediaServerAuthMode.usernamePassword)
-            Text("Manual Token").tag(MediaServerAuthMode.manualToken)
+            Text(MR.strings().auth_type_quick_connect.localized()).tag(MediaServerAuthMode.oauthOrQuickConnect)
+            Text(MR.strings().credentials.localized()).tag(MediaServerAuthMode.usernamePassword)
+            Text(MR.strings().manual_token.localized()).tag(MediaServerAuthMode.manualToken)
         }
         .pickerStyle(.segmented)
 
         if state.authMode == .oauthOrQuickConnect {
             if let code = state.quickConnectCode {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Quick Connect Code")
+                    Text(MR.strings().quick_connect_code.localized())
                         .font(.caption)
                         .foregroundColor(.secondary)
                     HStack {
@@ -235,7 +235,7 @@ struct MediaServerConfigurationSheet: View {
                         }
                     }
                     if state.isQuickConnectWaiting {
-                        Text("Approve this code in your Jellyfin client or web app.")
+                Text(MR.strings().approve_quick_connect_code.localized())
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
@@ -244,7 +244,7 @@ struct MediaServerConfigurationSheet: View {
                     viewModel.cancelQuickConnect()
                 }
             } else {
-                Button("Start Quick Connect") {
+            Button(MR.strings().quick_connect_start.localized()) {
                     viewModel.startQuickConnect()
                 }
             }
@@ -261,7 +261,7 @@ struct MediaServerConfigurationSheet: View {
                 set: { viewModel.updatePassword($0) }
             ))
 
-            Button("Log In") {
+            Button(MR.strings().log_in.localized()) {
                 viewModel.authenticateCredentials()
             }
             .disabled(state.username.isEmpty || state.password.isEmpty)
@@ -275,12 +275,12 @@ struct MediaServerConfigurationSheet: View {
 
     @ViewBuilder
     private func embyAuthView(state: MediaServerConfigState) -> some View {
-        Picker("Mode", selection: Binding(
+        Picker(MR.strings().mode.localized(), selection: Binding(
             get: { state.authMode },
             set: { viewModel.updateAuthMode($0) }
         )) {
-            Text("Credentials").tag(MediaServerAuthMode.usernamePassword)
-            Text("Manual Token").tag(MediaServerAuthMode.manualToken)
+            Text(MR.strings().credentials.localized()).tag(MediaServerAuthMode.usernamePassword)
+            Text(MR.strings().manual_token.localized()).tag(MediaServerAuthMode.manualToken)
         }
         .pickerStyle(.segmented)
 
@@ -297,7 +297,7 @@ struct MediaServerConfigurationSheet: View {
                 set: { viewModel.updatePassword($0) }
             ))
 
-            Button("Log In") {
+            Button(MR.strings().log_in.localized()) {
                 viewModel.authenticateCredentials()
             }
             .disabled(state.username.isEmpty || state.password.isEmpty)

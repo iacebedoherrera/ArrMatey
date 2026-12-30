@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "custom" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "custom" ]
   workflow_dispatch:
 
 concurrency:
@@ -14,28 +14,39 @@ concurrency:
 permissions: {}
 
 jobs:
-  build:
-    name: Build and Test Android
+  changes:
+    name: Detect Changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      composeApp: ${{ steps.filter.outputs.composeApp }}
+      fcmPrototype: ${{ steps.filter.outputs.fcmPrototype }}
+      shared: ${{ steps.filter.outputs.shared }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Detect Changes
+      - name: Check paths
         id: filter
         uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         with:
           filters: |
             composeApp:
               - 'composeApp/**'
+            fcmPrototype:
+              - 'fcmPrototype/**'
             shared:
               - 'shared/**'
               - 'networking/**'
+              - 'webhookRelay/**'
+              - 'scripts/localization_inventory.py'
+              - 'scripts/validate_localization_catalogs.py'
+              - 'scripts/tests/test_localization_inventory.py'
+              - 'scripts/tests/test_validate_localization_catalogs.py'
               - 'gradle/**'
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
@@ -44,22 +55,28 @@ jobs:
               - 'gradlew.bat'
               - '.github/workflows/android.yml'
 
-      - name: Check if build needed
-        id: check
-        env:
-          COMPOSE_APP_CHANGED: ${{ steps.filter.outputs.composeApp }}
-          SHARED_CHANGED: ${{ steps.filter.outputs.shared }}
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          if [[ "$COMPOSE_APP_CHANGED" == "true" || "$SHARED_CHANGED" == "true" || "$EVENT_NAME" != "pull_request" ]]; then
-            echo "run_build=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_build=false" >> "$GITHUB_OUTPUT"
-            echo "No changes detected for Android. Completing early."
-          fi
+  check-and-build:
+    name: Lint, Test, and Build Android
+    needs: changes
+    if: ${{ needs.changes.outputs.composeApp == 'true' || needs.changes.outputs.fcmPrototype == 'true' || needs.changes.outputs.shared == 'true' || github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate MOKO localization catalogs
+        run: python3 scripts/validate_localization_catalogs.py
+
+      - name: Test localization helpers
+        run: >
+          python3 -m unittest scripts.tests.test_localization_inventory
+          scripts.tests.test_validate_localization_catalogs
 
       - name: Remove NDK
-        if: ${{ steps.check.outputs.run_build == 'true' }}
         run: |
           sudo rm -rf "$ANDROID_HOME/ndk"
           sudo rm -rf "$ANDROID_HOME/ndk-bundle"
@@ -70,47 +87,111 @@ jobs:
           done
 
       - name: Set up JDK 21
-        if: ${{ steps.check.outputs.run_build == 'true' }}
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           java-version: '21'
           distribution: 'temurin'
 
       - name: Setup Gradle
-        if: ${{ steps.check.outputs.run_build == 'true' }}
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Grant execute permission for gradlew
-        if: ${{ steps.check.outputs.run_build == 'true' }}
         run: chmod +x gradlew
 
       - name: Run Lint, Tests, and Build Debug APK (Shared and Android)
-        if: ${{ steps.check.outputs.run_build == 'true' && (steps.filter.outputs.shared == 'true' || github.event_name != 'pull_request') }}
+        if: ${{ needs.changes.outputs.shared == 'true' || github.event_name != 'pull_request' }}
         # The `test` lifecycle task only reaches :composeApp.
         run: >
           ./gradlew spotlessCheck lintDebug
+          :webhookRelay:test
           :shared:testAndroidHostTest
           :networking:testAndroidHostTest
           :composeApp:testDebugUnitTest
           :composeApp:assembleDebug --continue
 
       - name: Run Lint, Tests, and Build Debug APK (composeApp only)
-        if: ${{ steps.check.outputs.run_build == 'true' && steps.filter.outputs.shared != 'true' && steps.filter.outputs.composeApp == 'true' && github.event_name == 'pull_request' }}
+        if: ${{ needs.changes.outputs.shared != 'true' && needs.changes.outputs.composeApp == 'true' && github.event_name == 'pull_request' }}
         run: >
           ./gradlew :composeApp:spotlessCheck :composeApp:lintDebug
           :composeApp:testDebugUnitTest
           :composeApp:assembleDebug --continue
 
+      - name: Prepare isolated webhook relay smoke-test configuration
+        if: ${{ needs.changes.outputs.shared == 'true' }}
+        run: bash webhookRelay/deploy/scripts/create-ci-env.sh
+
+      - name: Run webhook relay smoke test
+        if: ${{ needs.changes.outputs.shared == 'true' }}
+        run: bash webhookRelay/deploy/scripts/smoke-test.sh
+
+      - name: Clean up webhook relay smoke-test stack and credentials
+        if: always()
+        run: |
+          env_file="webhookRelay/deploy/.env"
+          if [[ -f "$env_file" ]] && grep -qx '# generated by create-ci-env.sh' "$env_file"; then
+            set -a
+            source "$env_file"
+            set +a
+            docker compose \
+              --project-directory webhookRelay/deploy \
+              --env-file "$env_file" \
+              --file webhookRelay/deploy/compose.yaml \
+              down --volumes --remove-orphans || true
+            if [[ "${FCM_SERVICE_ACCOUNT_FILE:-}" == /tmp/arrmatey-fcm-ci.*/* ]]; then
+              rm -rf "$(dirname -- "$FCM_SERVICE_ACCOUNT_FILE")"
+            fi
+            rm -f "$env_file"
+          fi
+
+      - name: Run FCM Prototype Tests and Build Debug APK
+        if: ${{ needs.changes.outputs.fcmPrototype == 'true' }}
+        run: >
+          ./gradlew :fcmPrototype:testDebugUnitTest
+          :fcmPrototype:assembleDebug --continue
+
       - name: Upload Test Results
-        if: ${{ steps.check.outputs.run_build == 'true' && !cancelled() }}
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
           path: "**/build/test-results/**/*.xml"
 
+      - name: Upload Room database schemas
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: room-database-schemas
+          path: shared/schemas
+          if-no-files-found: error
+
       - name: Upload APK
-        if: ${{ steps.check.outputs.run_build == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-debug
-          path: composeApp/build/outputs/apk/debug/composeApp-debug.apk
+          path: |
+            composeApp/build/outputs/apk/debug/composeApp-debug.apk
+            fcmPrototype/build/outputs/apk/debug/fcmPrototype-debug.apk
+
+  android-status:
+    name: Android Status Check
+    needs: [changes, check-and-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate Android Status
+        run: |
+          changes_res="${{ needs.changes.result }}"
+          build_res="${{ needs.check-and-build.result }}"
+          if [[ "$changes_res" == "failure" || "$changes_res" == "cancelled" ]]; then
+            echo "Changes detection failed or was cancelled."
+            exit 1
+          fi
+          if [[ "$build_res" == "failure" || "$build_res" == "cancelled" ]]; then
+            echo "Android build failed or was cancelled."
+            exit 1
+          fi
+          if [[ "$build_res" == "skipped" ]]; then
+            echo "Android CI passed; the build was intentionally skipped by Android path filters."
+          else
+            echo "Android CI passed (build: $build_res)."
+          fi

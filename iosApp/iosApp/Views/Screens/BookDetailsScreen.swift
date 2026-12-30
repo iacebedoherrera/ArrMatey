@@ -86,7 +86,7 @@ struct BookDetailsScreen: View {
                         }
 
                         if let pageCount = book.pageCount {
-                            Text("\(pageCount) pages")
+                            Text(MR.plurals().pages_count.localized(pageCount))
                                 .font(.caption)
                         }
                     }

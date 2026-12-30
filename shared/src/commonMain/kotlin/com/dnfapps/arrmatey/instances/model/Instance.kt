@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.dnfapps.arrmatey.arr.api.model.MockMedia
 import com.dnfapps.arrmatey.database.EncryptedString
+import com.dnfapps.arrmatey.notifications.NotificationEventType
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
@@ -47,6 +48,8 @@ data class Instance(
     val customTimeout: Long? = null,
     val selected: Boolean = false,
     val notificationsEnabled: Boolean = false,
+    val enabledNotificationEvents: List<NotificationEventType> = NotificationEventType.defaultEnabled,
+    val notificationRelayId: String? = null,
     val headers: List<InstanceHeader> = emptyList(),
     val localNetworkEnabled: Boolean = false,
     val localNetworkSsids: List<String> = emptyList(),

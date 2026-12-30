@@ -1,0 +1,23 @@
+{
+	admin off
+}
+
+(integration_routes) {
+	@relay path /health/live /webhooks/* /fcm/installations /fcm/installations/*
+	handle @relay {
+		reverse_proxy webhook-relay:8080
+	}
+
+	handle {
+		respond "not found" 404
+	}
+}
+
+http://:8080 {
+	import integration_routes
+}
+
+https://localhost {
+	tls internal
+	import integration_routes
+}

@@ -155,9 +155,12 @@ private fun InstanceDashboardCard(
                 )
                 Text(
                     text =
-                    "${state.totalItems} Items • " +
-                        "${state.sizeOnDisk.bytesAsFileSizeString()} • " +
-                        "${(completion * 100).toInt()}% Downloaded",
+                    mokoString(
+                        MR.strings.items_download_summary,
+                        state.totalItems,
+                        state.sizeOnDisk.bytesAsFileSizeString(),
+                        (completion * 100).toInt(),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

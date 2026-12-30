@@ -42,6 +42,7 @@ struct EpisodeCalendarItem: View {
         guard let airDateUtc = episode.airDateUtc else { return nil }
         
         let formatter = DateFormatter()
+        formatter.locale = appDateLocale()
         formatter.dateFormat = "HH:mm"
         formatter.timeZone = TimeZone.current
         

@@ -127,6 +127,10 @@ sealed interface CalendarScreen : NavKey {
 
 sealed interface ActivityScreen : NavKey {
     data object Home : ActivityScreen
+
+    data class NotificationHistory(
+        val focusEventKey: String? = null,
+    ) : ActivityScreen
 }
 
 sealed interface SettingsScreen : NavKey {

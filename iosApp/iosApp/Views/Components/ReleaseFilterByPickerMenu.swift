@@ -129,7 +129,7 @@ struct ReleaseFilterByPickerMenu: View {
     private var customFormatPicker: some View {
         Menu {
             Picker(MR.strings().custom_format.localized(), selection: $filterCustomFormat) {
-                Text("any").tag(nil as CustomFormat?)
+                Text(MR.strings().any.localized()).tag(nil as CustomFormat?)
                 Divider()
                 ForEach(Array(customFormats), id: \.id) { format in
                     Text(format.name).tag(format)

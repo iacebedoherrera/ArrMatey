@@ -5,10 +5,11 @@ struct ContentView: View {
     @EnvironmentObject var navigationManager: NavigationManager
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @StateObject private var queueViewModel = ActivityQueueViewModelS()
-    @StateObject private var preferences = PreferencesViewModel()
+    @ObservedObject var preferences: PreferencesViewModel
     @State private var hasInitializedSelection = false
 
-    init() {
+    init(preferences: PreferencesViewModel) {
+        self.preferences = preferences
         let appearance = UITabBarAppearance()
         appearance.configureWithDefaultBackground()
 
@@ -200,7 +201,7 @@ struct SidebarContentView: View {
             }
 
             if !mediaTabs.isEmpty {
-                Section(header: Text("Media")) {
+                Section(header: Text(MR.strings().media.localized())) {
                     ForEach(mediaTabs, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }
@@ -208,7 +209,7 @@ struct SidebarContentView: View {
             }
 
             if !activityTabs.isEmpty {
-                Section(header: Text("Activity")) {
+                Section(header: Text(MR.strings().activity.localized())) {
                     ForEach(activityTabs, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }
@@ -216,7 +217,7 @@ struct SidebarContentView: View {
             }
 
             if !managementTabs.isEmpty {
-                Section(header: Text("Management")) {
+                Section(header: Text(MR.strings().management.localized())) {
                     ForEach(managementTabs, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }
@@ -224,7 +225,7 @@ struct SidebarContentView: View {
             }
 
             if !customWebpages.isEmpty {
-                Section(header: Text("Web Pages")) {
+                Section(header: Text(MR.strings().custom_webpages.localized())) {
                     ForEach(customWebpages, id: \.key) { tab in
                         sidebarRow(for: tab)
                     }
@@ -375,6 +376,8 @@ struct AppLauncherGrid: View {
                     } label: {
                         Image(systemName: "gearshape.fill")
                     }
+                    .accessibilityLabel(MR.strings().settings.localized())
+                    .accessibilityIdentifier("open-app-settings")
                 }
             }
             .withAppDestinations()

@@ -1,0 +1,94 @@
+<resources>
+    <plurals name="seasons">
+        <item quantity="one">%d temporada</item>
+        <item quantity="other">%d temporadas</item>
+    </plurals>
+    <plurals name="albums">
+        <item quantity="one">%d álbum</item>
+        <item quantity="other">%d álbumes</item>
+    </plurals>
+    <plurals name="tag_count">
+        <item quantity="one">%d etiqueta</item>
+        <item quantity="other">%d etiquetas</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="one">%d episodio</item>
+        <item quantity="other">%d episodios</item>
+    </plurals>
+    <plurals name="tracks">
+        <item quantity="one">%d pista</item>
+        <item quantity="other">%d pistas</item>
+    </plurals>
+    <plurals name="books_count">
+        <item quantity="one">%d libro</item>
+        <item quantity="other">%d libros</item>
+    </plurals>
+    <plurals name="streams">
+        <item quantity="one">%d reproducción</item>
+        <item quantity="other">%d reproducciones</item>
+    </plurals>
+    <plurals name="plays_count">
+        <item quantity="one">%1$d reproducción</item>
+        <item quantity="other">%1$d reproducciones</item>
+    </plurals>
+    <plurals name="viewers_count">
+        <item quantity="one">%1$d espectador</item>
+        <item quantity="other">%1$d espectadores</item>
+    </plurals>
+    <plurals name="servers_count">
+        <item quantity="one">%1$d servidor</item>
+        <item quantity="other">%1$d servidores</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one">%d seleccionado</item>
+        <item quantity="other">%d seleccionados</item>
+    </plurals>
+    <plurals name="search_downloads">
+        <item quantity="one">Buscar %d descarga</item>
+        <item quantity="other">Buscar %d descargas</item>
+    </plurals>
+    <plurals name="bazarr_files_count">
+        <item quantity="one">%d archivo</item>
+        <item quantity="other">%d archivos</item>
+    </plurals>
+    <plurals name="bazarr_missing_count">
+        <item quantity="one">%d subtítulo pendiente</item>
+        <item quantity="other">%d subtítulos pendientes</item>
+    </plurals>
+    <plurals name="bazarr_embedded_count">
+        <item quantity="one">%d subtítulo incrustado</item>
+        <item quantity="other">%d subtítulos incrustados</item>
+    </plurals>
+    <plurals name="bazarr_series_subtitle_count">
+        <item quantity="one">%1$d / %2$d episodio</item>
+        <item quantity="other">%1$d / %2$d episodios</item>
+    </plurals>
+    <plurals name="bazarr_movie_subtitles_count">
+        <item quantity="one">%d subtítulo</item>
+        <item quantity="other">%d subtítulos</item>
+    </plurals>
+    <plurals name="bazarr_movie_missing_count">
+        <item quantity="one">%d faltante</item>
+        <item quantity="other">%d faltantes</item>
+    </plurals>
+    <plurals name="services_count">
+        <item quantity="one">%d servicio</item>
+        <item quantity="other">%d servicios</item>
+    </plurals>
+    <plurals name="clients_count">
+        <item quantity="one">%d cliente</item>
+        <item quantity="other">%d clientes</item>
+    </plurals>
+    <plurals name="download_clients_count">
+        <item quantity="one">%d cliente de descarga</item>
+        <item quantity="other">%d clientes de descarga</item>
+    </plurals>
+    <plurals name="pages_count">
+        <item quantity="one">%d página</item>
+        <item quantity="other">%d páginas</item>
+    </plurals>
+</resources>

@@ -312,7 +312,7 @@ struct SeriesSection: View {
                 VStack(alignment: .leading) {
                     Text(bookSeries.title ?? MR.strings().unknown.localized())
                         .font(.headline)
-                    Text("\(bookSeries.links.count) books")
+                        Text(MR.plurals().books_count.localized(Int32(bookSeries.links.count)))
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }

@@ -1,0 +1,42 @@
+name: Report upstream sync CI failures
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] Solo reporta CI de sync/upstream-main del mismo repo; consulta metadatos de API, hace checkout de custom y no ejecuta código de la PR.
+    workflows: ["Android CI", "iOS CI"]
+    types: [completed]
+    branches: ["sync/upstream-main"]
+
+permissions: {}
+
+concurrency:
+  group: arrmatey-upstream-sync-report
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  report-failure:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_branch == 'sync/upstream-main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Checkout trusted branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: custom
+          persist-credentials: false
+
+      - name: Reportar fallo de CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REPORT_KIND: ci
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 scripts/report_sync_failure.py

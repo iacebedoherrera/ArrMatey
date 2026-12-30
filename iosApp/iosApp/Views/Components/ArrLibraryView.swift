@@ -387,7 +387,7 @@ struct ArrLibraryView: View {
                 viewModel.enterSelectionMode()
             }
         }) {
-            Label("Select", systemImage: "checkmark.circle")
+            Label(MR.strings().select_all.localized(), systemImage: "checkmark.circle")
         }
 
         Divider()

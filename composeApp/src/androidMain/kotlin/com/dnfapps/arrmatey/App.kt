@@ -13,14 +13,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dnfapps.arrmatey.datastore.PreferencesStore
+import com.dnfapps.arrmatey.model.AppLanguage
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.permissions.rememberLocalNetworkPermissionHandler
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
@@ -28,8 +32,11 @@ import com.dnfapps.arrmatey.ui.helpers.toFoldablePosture
 import com.dnfapps.arrmatey.ui.screens.HomeScreen
 import com.dnfapps.arrmatey.ui.screens.onboarding.OnboardingScreen
 import com.dnfapps.arrmatey.ui.theme.ArrMateyTheme
+import com.dnfapps.arrmatey.utils.LocalAppLanguage
 import com.dnfapps.arrmatey.utils.mokoString
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -39,8 +46,16 @@ fun App(
     adaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true),
     preferences: PreferencesStore = koinInject(),
 ) {
+    val systemLanguageCode = LocalConfiguration.current.locales[0]?.toLanguageTag()
     val isFirstLaunch by preferences.isFirstLaunch.collectAsStateWithLifecycle(null)
     val showReleaseNotesSheet by preferences.shouldShowReleaseNotes.collectAsStateWithLifecycle(false)
+    val appLanguageFlow =
+        remember(preferences, systemLanguageCode) {
+            preferences.appLanguage
+                .onEach { language -> AppLanguageLocalization.apply(language, systemLanguageCode) }
+                .map { language -> language as AppLanguage? }
+        }
+    val appLanguage by appLanguageFlow.collectAsStateWithLifecycle(initialValue = null)
     val coroutineScope = rememberCoroutineScope()
 
     val localNetworkPermissionHandler = rememberLocalNetworkPermissionHandler()
@@ -57,53 +72,57 @@ fun App(
         }
     }
 
-    ArrMateyTheme {
-        AnimatedContent(
-            targetState = isFirstLaunch,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "AppEntryTransition",
-        ) { firstLaunch ->
-            if (firstLaunch == true) {
-                OnboardingScreen(
-                    onComplete = {
-                        coroutineScope.launch {
-                            preferences.markFirstLaunchComplete()
-                        }
-                    },
-                )
-            } else if (firstLaunch == false) {
-                HomeScreen(
-                    windowSizeClass = adaptiveInfo.windowSizeClass,
-                    posture = adaptiveInfo.windowPosture.toFoldablePosture(),
-                )
-            }
-        }
+    val selectedAppLanguage = appLanguage ?: return
 
-        if (isFirstLaunch == false) {
-            if (showReleaseNotesSheet) {
-                ReleaseNotesSheet {
-                    preferences.markReleaseNotesAsSeen()
+    CompositionLocalProvider(LocalAppLanguage provides selectedAppLanguage) {
+        ArrMateyTheme {
+            AnimatedContent(
+                targetState = isFirstLaunch,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "AppEntryTransition",
+            ) { firstLaunch ->
+                if (firstLaunch == true) {
+                    OnboardingScreen(
+                        onComplete = {
+                            coroutineScope.launch {
+                                preferences.markFirstLaunchComplete()
+                            }
+                        },
+                    )
+                } else if (firstLaunch == false) {
+                    HomeScreen(
+                        windowSizeClass = adaptiveInfo.windowSizeClass,
+                        posture = adaptiveInfo.windowPosture.toFoldablePosture(),
+                    )
                 }
             }
 
-            if (showLocalNetworkNotice) {
-                AlertDialog(
-                    onDismissRequest = {
-                        showLocalNetworkNotice = false
-                        preferences.markLocalNetworkNoticeAsSeen()
-                    },
-                    title = { Text(mokoString(MR.strings.local_network_rationale_title)) },
-                    text = { Text(mokoString(MR.strings.local_network_rationale_description)) },
-                    confirmButton = {
-                        TextButton(onClick = {
+            if (isFirstLaunch == false) {
+                if (showReleaseNotesSheet) {
+                    ReleaseNotesSheet {
+                        preferences.markReleaseNotesAsSeen()
+                    }
+                }
+
+                if (showLocalNetworkNotice) {
+                    AlertDialog(
+                        onDismissRequest = {
                             showLocalNetworkNotice = false
                             preferences.markLocalNetworkNoticeAsSeen()
-                            localNetworkPermissionHandler.requestPermission()
-                        }) {
-                            Text(mokoString(MR.strings.ok))
-                        }
-                    },
-                )
+                        },
+                        title = { Text(mokoString(MR.strings.local_network_rationale_title)) },
+                        text = { Text(mokoString(MR.strings.local_network_rationale_description)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showLocalNetworkNotice = false
+                                preferences.markLocalNetworkNoticeAsSeen()
+                                localNetworkPermissionHandler.requestPermission()
+                            }) {
+                                Text(mokoString(MR.strings.ok))
+                            }
+                        },
+                    )
+                }
             }
         }
     }

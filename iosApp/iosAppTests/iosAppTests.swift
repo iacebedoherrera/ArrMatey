@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Observation
 import Testing
 import Shared
 @testable import ArrMatey
@@ -44,6 +45,46 @@ struct iosAppTests {
         
         #expect(date1.daysBetween(date2) == 9)
         #expect(date2.daysBetween(date1) == -9)
+    }
+
+    @Test func testAppLanguageKeepsBasePlaceholdersAndPluralResources() async throws {
+        defer {
+            AppLanguageLocalization.shared.apply(language: .system)
+            AppLocalizationState.shared.didApply(language: .system)
+        }
+
+        AppLanguageLocalization.shared.apply(language: .english)
+        AppLocalizationState.shared.didApply(language: .english)
+        #expect(MR.strings().app_language.localized() == "App language")
+        #expect(MR.strings().version_label.formatted(args: ["1.2.3"]) == "Version 1.2.3")
+        #expect(MR.plurals().episodes.localized(2) == "2 episodes")
+        #expect(MR.plurals().episodes.formatted(2, [2]) == "2 episodes")
+        #expect(MR.plurals().episodes.localized(Int32(2)) == "2 episodes")
+        #expect(MR.plurals().episodes.formatted(Int32(2), [2]) == "2 episodes")
+        #expect(MR.plurals().episodes.localized(Int64(2)) == "2 episodes")
+        #expect(MR.plurals().episodes.formatted(Int64(2), [2]) == "2 episodes")
+
+        var invalidated = false
+        withObservationTracking {
+            _ = MR.strings().app_language.localized()
+            _ = MR.strings().version_label.formatted(args: ["1.2.3"])
+            _ = MR.plurals().episodes.localized(2)
+            _ = MR.plurals().episodes.formatted(2, [2])
+            _ = MR.plurals().episodes.localized(Int32(2))
+            _ = MR.plurals().episodes.formatted(Int32(2), [2])
+            _ = MR.plurals().episodes.localized(Int64(2))
+            _ = MR.plurals().episodes.formatted(Int64(2), [2])
+        } onChange: {
+            invalidated = true
+        }
+
+        // AM-05 exposes Spanish as a preference but intentionally ships no partial catalog.
+        AppLanguageLocalization.shared.apply(language: .spanishEs)
+        AppLocalizationState.shared.didApply(language: .spanishEs)
+        #expect(invalidated)
+        #expect(MR.strings().app_language.localized() == "App language")
+        #expect(MR.plurals().episodes.localized(1) == "1 episode")
+        #expect(MR.plurals().episodes.localized(2) == "2 episodes")
     }
 
 }

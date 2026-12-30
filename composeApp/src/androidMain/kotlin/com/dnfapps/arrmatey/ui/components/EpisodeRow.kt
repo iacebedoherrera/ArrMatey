@@ -230,7 +230,7 @@ fun EpisodeRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "Watched",
+                                contentDescription = mokoString(MR.strings.watched),
                                 tint = ArrGreen,
                                 modifier = Modifier.size(14.dp),
                             )
@@ -313,7 +313,7 @@ private fun RowScope.EpisodeActions(
         ) {
             Icon(
                 imageVector = Icons.Default.PlayArrow,
-                contentDescription = "Play",
+                contentDescription = mokoString(MR.strings.play),
                 tint = effectiveMediaServerType?.brandColor ?: MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
@@ -327,7 +327,10 @@ private fun RowScope.EpisodeActions(
         ) {
             Icon(
                 imageVector = if (isMediaServerWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
-                contentDescription = if (isMediaServerWatched) "Mark Unwatched" else "Mark Watched",
+                contentDescription =
+                mokoString(
+                    if (isMediaServerWatched) MR.strings.mark_unwatched else MR.strings.mark_watched,
+                ),
                 tint = if (isMediaServerWatched) ArrGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.size(20.dp),
             )
@@ -345,7 +348,7 @@ private fun RowScope.EpisodeActions(
         ) {
             Icon(
                 imageVector = Icons.Default.Person,
-                contentDescription = "Releases",
+                contentDescription = mokoString(MR.strings.releases),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
@@ -366,7 +369,7 @@ private fun RowScope.EpisodeActions(
             } else {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
+                    contentDescription = mokoString(MR.strings.search),
                     tint =
                     if (arrEp.monitored) {
                         MaterialTheme.colorScheme.onSurfaceVariant

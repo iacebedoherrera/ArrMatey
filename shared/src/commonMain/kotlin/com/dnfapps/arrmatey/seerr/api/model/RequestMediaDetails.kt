@@ -28,8 +28,8 @@ sealed interface RequestMediaDetails {
     val displayTitle: String
         get() =
             when (this) {
-                is MovieDetails -> title
-                is TvDetails -> name
+                is MovieDetails -> title.takeIf { it.isNotBlank() } ?: originalTitle
+                is TvDetails -> name.takeIf { it.isNotBlank() } ?: originalName
                 is PersonDetails -> name
             }
 

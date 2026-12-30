@@ -2,7 +2,6 @@ package com.dnfapps.arrmatey.arr.api.model
 
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
-import com.dnfapps.arrmatey.shared.imdb
 import com.dnfapps.arrmatey.shared.rating_star
 import com.dnfapps.arrmatey.shared.rt_fresh
 import com.dnfapps.arrmatey.shared.rt_rotten
@@ -10,11 +9,16 @@ import com.dnfapps.arrmatey.shared.tmdb
 import com.dnfapps.arrmatey.shared.trakt
 import dev.icerock.moko.resources.ImageResource
 import io.ktor.http.encodeURLQueryComponent
+import kotlin.math.roundToInt
 
 data class RatingItem(
     val score: String,
     val icon: ImageResource? = null,
     val url: String? = null,
+    val voteCount: Int? = null,
+    val fetchedAt: String? = null,
+    val sourceUpdatedAt: String? = null,
+    val source: String? = null,
 )
 
 fun ArrMedia.toRatingItems(): List<RatingItem> = when (val r = ratings) {
@@ -23,16 +27,15 @@ fun ArrMedia.toRatingItems(): List<RatingItem> = when (val r = ratings) {
         val tmdbId = movie?.tmdbId
         val encodedTitle = title?.encodeURLQueryComponent()
         listOfNotNull(
-            r.imdb?.let {
-                RatingItem(it.value.format(), MR.images.imdb, movie?.imdbId?.let { id -> "https://www.imdb.com/title/$id/" })
-            },
-            r.tmdb?.let {
+            r.tmdb?.takeIf { it.value > 0.0 || it.votes > 0 }?.let {
                 RatingItem(
-                    "${it.value.times(10).toInt()}%",
+                    "${it.value.formatTmdbScore()}/10",
                     MR.images.tmdb,
                     tmdbId?.let { id ->
                         "https://www.themoviedb.org/movie/$id"
                     },
+                    voteCount = it.votes.takeIf { votes -> votes > 0 },
+                    source = "TMDB",
                 )
             },
             r.rottenTomatoes?.let {
@@ -56,7 +59,19 @@ fun ArrMedia.toRatingItems(): List<RatingItem> = when (val r = ratings) {
         val url =
             series?.tmdbId?.let { "https://www.themoviedb.org/tv/$it" }
                 ?: series?.tvdbId?.let { "https://thetvdb.com/dereferrer/series/$it" }
-        listOf(RatingItem(r.value.format(), MR.images.tmdb, url))
+        if (r.value <= 0.0 && r.votes <= 0) {
+            emptyList()
+        } else {
+            listOf(
+                RatingItem(
+                    "${r.value.formatTmdbScore()}/10",
+                    MR.images.tmdb,
+                    url,
+                    voteCount = r.votes.takeIf { it > 0 },
+                    source = "TMDB",
+                ),
+            )
+        }
     }
     is LidarrRatings -> {
         val url = (this as? Arrtist)?.foreignArtistId?.let { "https://musicbrainz.org/artist/$it" }
@@ -78,3 +93,9 @@ private fun Double.format(): String = if (this == 0.0) {
 }
 
 private fun Float.format(): String = this.toDouble().format()
+
+private fun Double.formatTmdbScore(): String = if (this % 1.0 == 0.0) {
+    toInt().toString()
+} else {
+    ((this * 10).roundToInt() / 10.0).toString()
+}

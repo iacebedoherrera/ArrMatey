@@ -8,6 +8,7 @@ import com.dnfapps.arrmatey.datastore.TabPreferences
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.model.AppColor
+import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
 import kotlinx.serialization.Serializable
@@ -23,6 +24,7 @@ data class GlobalPreferencesExport(
     val overlayTabBackOpensDrawer: Boolean? = null,
     // UI & Appearance
     val appTheme: AppTheme? = null,
+    val appLanguage: AppLanguage? = null,
     val appColor: AppColor? = null,
     val searchShowBanners: Boolean? = null,
     val dualPanelSupport: Boolean? = null,
@@ -55,6 +57,7 @@ data class GlobalPreferencesExport(
                 hideFloatingNavigationBarLabels != null ||
                 overlayTabBackOpensDrawer != null ||
                 appTheme != null ||
+                appLanguage != null ||
                 appColor != null ||
                 searchShowBanners != null ||
                 dualPanelSupport != null ||

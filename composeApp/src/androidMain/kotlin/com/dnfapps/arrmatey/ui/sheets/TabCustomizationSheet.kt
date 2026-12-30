@@ -65,7 +65,7 @@ fun TabCustomizationSheet(
                 IconButton(onClick = { preferenceStore.resetTabPreferences() }) {
                     Icon(
                         imageVector = Icons.Default.RestartAlt,
-                        contentDescription = "Reset",
+                        contentDescription = mokoString(MR.strings.reset),
                     )
                 }
             }

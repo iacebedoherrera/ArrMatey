@@ -1,5 +1,7 @@
 package com.dnfapps.arrmatey.ui.components.settings
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.BuildConfig
@@ -40,6 +43,7 @@ fun AboutCard(
     onGitHubClick: () -> Unit,
     onDonateClick: () -> Unit,
     onLibrariesClick: () -> Unit,
+    onVersionClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -77,6 +81,7 @@ fun AboutCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.clickable(onClick = onVersionClick),
                 )
             }
 
@@ -161,6 +166,26 @@ fun AboutCard(
                         )
                     },
                     modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Image(
+                    painter = painterResource(MR.images.tmdb),
+                    contentDescription = "TMDB",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(width = 88.dp, height = 28.dp),
+                )
+                Text(
+                    text = mokoString(MR.strings.tmdb_attribution_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp),
                 )
             }
         }

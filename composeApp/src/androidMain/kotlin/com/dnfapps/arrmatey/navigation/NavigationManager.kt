@@ -6,8 +6,12 @@ import androidx.navigation3.runtime.NavKey
 import com.dnfapps.arrmatey.compose.TabItem
 import com.dnfapps.arrmatey.compose.TabManager
 import com.dnfapps.arrmatey.database.InstanceRepository
+import com.dnfapps.arrmatey.downloadclient.model.DownloadClient
 import com.dnfapps.arrmatey.entensions.openLink
 import com.dnfapps.arrmatey.instances.model.InstanceType
+import com.dnfapps.arrmatey.notifications.NotificationHistoryEntry
+import com.dnfapps.arrmatey.notifications.NotificationNavigationResolver
+import com.dnfapps.arrmatey.notifications.NotificationNavigationTarget
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shortcuts.AppShortcutManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -192,6 +196,46 @@ class NavigationManager(
 
     fun openActivityTab() {
         navigateToTab(TabItem.Standard.ACTIVITY)
+    }
+
+    suspend fun openNotification(
+        entry: NotificationHistoryEntry,
+        downloadClients: List<DownloadClient>,
+    ): NotificationNavigationTarget {
+        val resolvedTarget = NotificationNavigationResolver.resolve(entry, downloadClients)
+        val target = if (resolvedTarget is NotificationNavigationTarget.Media) {
+            val instance = instanceRepository.getInstanceById(resolvedTarget.instanceId)
+            if (instance?.type == resolvedTarget.type) resolvedTarget else NotificationNavigationTarget.History
+        } else {
+            resolvedTarget
+        }
+        when (target) {
+            is NotificationNavigationTarget.Media -> {
+                val tab = tabFor(target.type)
+                navigateToTab(tab)
+                val navigator = navigatorFor<NavKey>(tab)
+                navigator.popToRoot()
+                navigator.toDetails(
+                    id = target.mediaId,
+                    type = target.type,
+                    instanceId = target.instanceId,
+                    initialTitle = entry.mediaTitle,
+                    initialYear = entry.mediaYear,
+                )
+            }
+
+            is NotificationNavigationTarget.Download -> {
+                navigateToTab(TabItem.Standard.DOWNLOADS)
+                downloads.clearAndStartWith(DownloadsScreen.List)
+                downloads.navigateTo(DownloadsScreen.Details(target.clientId, target.itemId))
+            }
+
+            NotificationNavigationTarget.History -> {
+                navigateToTab(TabItem.Standard.ACTIVITY)
+                activity.clearAndStartWith(ActivityScreen.NotificationHistory(entry.eventKey))
+            }
+        }
+        return target
     }
 
     fun openScheduleTab() {

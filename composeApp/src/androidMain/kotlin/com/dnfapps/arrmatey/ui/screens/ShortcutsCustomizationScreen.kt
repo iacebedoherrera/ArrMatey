@@ -227,14 +227,14 @@ fun ShortcutsList(
                                 onClick = { onMoveEnabled(index, index - 1) },
                                 enabled = index > 0,
                             ) {
-                                Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up")
+                                Icon(Icons.Default.ArrowUpward, contentDescription = mokoString(MR.strings.queue_move_up))
                             }
 
                             IconButton(
                                 onClick = { onMoveEnabled(index, index + 1) },
                                 enabled = index < enabledItems.lastIndex,
                             ) {
-                                Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down")
+                                Icon(Icons.Default.ArrowDownward, contentDescription = mokoString(MR.strings.queue_move_down))
                             }
 
                             IconButton(
@@ -242,7 +242,7 @@ fun ShortcutsList(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Remove,
-                                    contentDescription = "Disable Shortcut",
+                                    contentDescription = mokoString(MR.strings.disable_shortcut),
                                     tint = MaterialTheme.colorScheme.error,
                                 )
                             }
@@ -298,7 +298,7 @@ fun ShortcutsList(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Enable Shortcut",
+                                contentDescription = mokoString(MR.strings.enable_shortcut),
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }

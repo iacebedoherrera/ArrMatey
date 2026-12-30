@@ -138,7 +138,7 @@ struct InteractiveSearchScreen: View {
                             Button(action: {
                                 UIPasteboard.general.string = item.title
                             }) {
-                                Label("Copy Title", systemImage: "doc.on.doc")
+                                Label(MR.strings().copy_title.localized(), systemImage: "doc.on.doc")
                             }
                             
                             if let infoUrl = item.infoUrl, let url = URL(string: infoUrl) {

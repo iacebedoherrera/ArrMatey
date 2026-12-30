@@ -10,12 +10,16 @@ import androidx.lifecycle.lifecycleScope
 import com.dnfapps.arrmatey.arr.service.ActivityQueueService
 import com.dnfapps.arrmatey.compose.TabItem
 import com.dnfapps.arrmatey.compose.TabManager
+import com.dnfapps.arrmatey.downloadclient.repository.DownloadClientRepository
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
+import com.dnfapps.arrmatey.navigation.ActivityScreen
 import com.dnfapps.arrmatey.navigation.NavigationManager
 import com.dnfapps.arrmatey.navigation.toDetails
 import com.dnfapps.arrmatey.navigation.toSearch
 import com.dnfapps.arrmatey.notifications.NotificationConstants
+import com.dnfapps.arrmatey.notifications.NotificationEventKey
+import com.dnfapps.arrmatey.notifications.NotificationHistoryRepository
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shortcuts.AppShortcutManager
 import kotlinx.coroutines.launch
@@ -26,6 +30,8 @@ class MainActivity : ComponentActivity() {
     private val shortcutManager: AppShortcutManager by inject()
     private val navigationManager: NavigationManager by inject()
     private val tabManager: TabManager by inject()
+    private val notificationHistoryRepository: NotificationHistoryRepository by inject()
+    private val downloadClientRepository: DownloadClientRepository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -114,6 +120,17 @@ class MainActivity : ComponentActivity() {
                 }
                 Intent.ACTION_VIEW -> {
                     val data = intent.data ?: return
+                    if (data.scheme == "arrmatey" && data.host == "notification") {
+                        val eventKey = data.pathSegments.singleOrNull()
+                            ?.takeIf { NotificationEventKey.isValid(it) }
+                        if (eventKey == null) {
+                            navigationManager.openActivityTab()
+                            navigationManager.activity.clearAndStartWith(ActivityScreen.NotificationHistory())
+                        } else {
+                            openNotification(eventKey)
+                        }
+                        return
+                    }
                     val pathSegments = data.pathSegments
                     if (pathSegments.size >= 2) {
                         val type = pathSegments[0] // "movie", "tv", or "person"
@@ -136,6 +153,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun openNotification(eventKey: String) {
+        lifecycleScope.launch {
+            val entry = notificationHistoryRepository.find(eventKey)
+            if (entry == null) {
+                navigationManager.openActivityTab()
+                navigationManager.activity.clearAndStartWith(ActivityScreen.NotificationHistory(eventKey))
+                return@launch
+            }
+            notificationHistoryRepository.setRead(eventKey, true)
+            val downloadClients = runCatching { downloadClientRepository.getAllDownloadClients() }
+                .getOrDefault(emptyList())
+            navigationManager.openNotification(entry, downloadClients)
         }
     }
 

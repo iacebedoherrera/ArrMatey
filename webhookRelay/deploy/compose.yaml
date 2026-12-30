@@ -1,0 +1,89 @@
+name: ${COMPOSE_PROJECT_NAME:-arrmatey-fcm-integration}
+
+services:
+  webhook-relay:
+    build:
+      context: ../..
+      dockerfile: webhookRelay/Dockerfile
+    restart: unless-stopped
+    environment:
+      WEBHOOK_INSTANCES: ${WEBHOOK_INSTANCES:-radarr:main}
+      WEBHOOK_RADARR_MAIN_USERNAME: ${WEBHOOK_RADARR_MAIN_USERNAME:?Set test-only Radarr webhook credentials}
+      WEBHOOK_RADARR_MAIN_PASSWORD: ${WEBHOOK_RADARR_MAIN_PASSWORD:?Set test-only Radarr webhook credentials}
+      WEBHOOK_SONARR_MAIN_USERNAME: ${WEBHOOK_SONARR_MAIN_USERNAME:?Set test-only Sonarr webhook credentials}
+      WEBHOOK_SONARR_MAIN_PASSWORD: ${WEBHOOK_SONARR_MAIN_PASSWORD:?Set test-only Sonarr webhook credentials}
+      WEBHOOK_DATABASE_PATH: /var/lib/arrmatey/webhook-events.sqlite
+      WEBHOOK_BIND_HOST: 0.0.0.0
+      WEBHOOK_PORT: "8080"
+      WEBHOOK_EVENT_RETENTION_DAYS: ${WEBHOOK_EVENT_RETENTION_DAYS:-30}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:?Set the Firebase project id}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/fcm-service-account.json
+      FCM_INSTALLATION_ENROLLMENT_KEY: ${FCM_INSTALLATION_ENROLLMENT_KEY:?Set the FCM installation enrollment key}
+      FCM_TOKEN_ENCRYPTION_KEY: ${FCM_TOKEN_ENCRYPTION_KEY:?Set the FCM token encryption key}
+      JAVA_TOOL_OPTIONS: >-
+        -Dhttp.proxyHost=fcm-egress-proxy
+        -Dhttp.proxyPort=3128
+        -Dhttps.proxyHost=fcm-egress-proxy
+        -Dhttps.proxyPort=3128
+        -Dhttp.nonProxyHosts=localhost|127.*|[::1]
+    volumes:
+      - relay-data:/var/lib/arrmatey
+    secrets:
+      - source: fcm_service_account
+        target: fcm-service-account.json
+    networks:
+      - integration
+    healthcheck:
+      test:
+        - CMD
+        - java
+        - -cp
+        - /opt/webhookRelay/lib/*
+        - com.dnfapps.arrmatey.webhookrelay.RelayHealthcheck
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  fcm-egress-proxy:
+    image: ${FCM_EGRESS_PROXY_IMAGE:-ubuntu/squid:7.2-26.04_stable}
+    restart: unless-stopped
+    volumes:
+      - ./squid-fcm-allowlist.conf:/etc/squid/squid.conf:ro
+    networks:
+      - integration
+      - fcm-egress
+
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2.11.9-alpine}
+    depends_on:
+      webhook-relay:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HTTPS_HOST_PORT:-18443}:443"
+      - "127.0.0.1:${TAILSCALE_PROXY_PORT:-18080}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - integration
+      - edge
+
+networks:
+  integration:
+    internal: true
+  fcm-egress:
+    driver: bridge
+  edge:
+    driver: bridge
+
+volumes:
+  relay-data:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  fcm_service_account:
+    file: ${FCM_SERVICE_ACCOUNT_FILE:?Set the protected host path to the Firebase service-account file}

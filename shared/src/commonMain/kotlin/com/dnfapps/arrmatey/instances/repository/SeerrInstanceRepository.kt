@@ -4,7 +4,10 @@ import com.dnfapps.arrmatey.client.paging.BasePagingSource
 import com.dnfapps.arrmatey.client.paging.PageInfo
 import com.dnfapps.arrmatey.client.paging.PageResult
 import com.dnfapps.arrmatey.client.paging.PagingSource
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogPagination
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogQuery
 import com.dnfapps.arrmatey.instances.model.Instance
+import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.model.OperationStatus
 import com.dnfapps.arrmatey.seerr.api.client.SeerrClient
 import com.dnfapps.arrmatey.seerr.api.client.SeerrClientImpl
@@ -44,25 +47,57 @@ import com.dnfapps.networking.asSuccess
 import com.dnfapps.networking.onError
 import com.dnfapps.networking.onSuccess
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+
+private val MEDIA_METADATA_CACHE_TTL = 24.hours
+
+private data class MediaDetailsCacheKey(
+    val mediaType: RequestType,
+    val tmdbId: Long,
+    val language: String,
+)
+
+private data class SeasonDetailsCacheKey(
+    val tmdbId: Long,
+    val seasonNumber: Int,
+    val language: String,
+)
+
+private data class CachedMediaMetadata<T>(
+    val value: T,
+    val cachedAt: Instant,
+) {
+    fun isFreshAt(now: Instant): Boolean = now >= cachedAt && now - cachedAt < MEDIA_METADATA_CACHE_TTL
+}
 
 class SeerrInstanceRepository(
     override var instance: Instance,
     private val httpClient: HttpClient,
+    private val now: () -> Instant = { Clock.System.now() },
 ) : InstanceScopedRepository {
     override fun close() {
+        metadataLanguageScope.cancel()
         httpClient.close()
     }
 
@@ -76,7 +111,24 @@ class SeerrInstanceRepository(
     private val _operationsState = MutableStateFlow(RequestOperationsState())
     val operationsState: StateFlow<RequestOperationsState> = _operationsState.asStateFlow()
 
-    private val _mediaDetailsCache = MutableStateFlow<Map<Long, RequestMediaDetails>>(emptyMap())
+    private val _mediaDetailsCache =
+        MutableStateFlow<Map<MediaDetailsCacheKey, CachedMediaMetadata<RequestMediaDetails>>>(emptyMap())
+    private val _seasonDetailsCache =
+        MutableStateFlow<Map<SeasonDetailsCacheKey, CachedMediaMetadata<Season>>>(emptyMap())
+    private val metadataLanguageScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var cachedMetadataLanguage = AppLanguageLocalization.currentSeerrLanguageCode
+
+    init {
+        metadataLanguageScope.launch {
+            AppLanguageLocalization.currentSeerrLanguageCodeFlow
+                .collect { language ->
+                    if (language == cachedMetadataLanguage) return@collect
+                    cachedMetadataLanguage = language
+                    _mediaDetailsCache.update { cache -> cache.filterKeys { it.language == language } }
+                    _seasonDetailsCache.update { cache -> cache.filterKeys { it.language == language } }
+                }
+        }
+    }
 
     private val _radarrServices = MutableStateFlow<List<Service>>(emptyList())
     val radarrServices: StateFlow<List<Service>> = _radarrServices.asStateFlow()
@@ -245,78 +297,62 @@ class SeerrInstanceRepository(
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
 
-    fun getDiscoverMoviesPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+    fun getDiscoverMoviesPaging(query: DiscoverCatalogQuery = DiscoverCatalogQuery()): PagingSource<DiscoverResult> = BasePagingSource(
         fetcher = { page ->
-            client.getDiscoverMovies(page = page)
+            client.getDiscoverMovies(page = page, query = query)
         },
         processor = { response ->
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
 
-    fun getDiscoverTvPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+    fun getDiscoverTvPaging(query: DiscoverCatalogQuery = DiscoverCatalogQuery()): PagingSource<DiscoverResult> = BasePagingSource(
         fetcher = { page ->
-            client.getDiscoverTv(page = page)
+            client.getDiscoverTv(page = page, query = query)
         },
         processor = { response ->
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
 
-    fun getUpcomingMoviesPaging(): PagingSource<DiscoverResult> {
-        val today =
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-                .toString()
-        return BasePagingSource(
-            fetcher = { page ->
-                client.getUpcomingMovies(page = page, today = today)
-            },
-            processor = { response ->
-                PageResult(
-                    items = response.results,
-                    totalItemCount = response.totalResults,
-                    hasNextPage = response.page < response.totalPages,
-                )
-            },
-        )
-    }
+    fun getUpcomingMoviesPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+        fetcher = { page ->
+            client.getUpcomingMovies(page = page)
+        },
+        processor = { response ->
+            PageResult(
+                items = response.results,
+                totalItemCount = response.totalResults,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
+            )
+        },
+    )
 
-    fun getUpcomingTvPaging(): PagingSource<DiscoverResult> {
-        val today =
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-                .toString()
-        return BasePagingSource(
-            fetcher = { page ->
-                client.getUpcomingTv(page = page, today = today)
-            },
-            processor = { response ->
-                PageResult(
-                    items = response.results,
-                    totalItemCount = response.totalResults,
-                    hasNextPage = response.page < response.totalPages,
-                )
-            },
-        )
-    }
+    fun getUpcomingTvPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+        fetcher = { page ->
+            client.getUpcomingTv(page = page)
+        },
+        processor = { response ->
+            PageResult(
+                items = response.results,
+                totalItemCount = response.totalResults,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
+            )
+        },
+    )
 
     suspend fun getMovieGenres(): NetworkResult<List<Genre>> = client.getMovieGenres()
 
@@ -490,48 +526,61 @@ class SeerrInstanceRepository(
     suspend fun refreshMediaDetails(
         tmdbId: Long,
         mediaType: RequestType,
+        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
     ) {
+        val key = MediaDetailsCacheKey(mediaType, tmdbId, language)
         val result =
             when (mediaType) {
-                RequestType.Movie -> client.getMovieDetails(tmdbId)
-                RequestType.Tv -> client.getTvDetails(tmdbId)
-                RequestType.Person -> client.getPersonDetails(tmdbId)
+                RequestType.Movie -> client.getMovieDetails(tmdbId, language)
+                RequestType.Tv -> client.getTvDetails(tmdbId, language)
+                RequestType.Person -> client.getPersonDetails(tmdbId, language)
             }
         if (result is NetworkResult.Success<*>) {
-            val currentCache = _mediaDetailsCache.value.toMutableMap()
             result.asSuccess()?.data?.let {
-                currentCache[tmdbId] = it
+                cacheMediaDetails(key, it)
             }
-            _mediaDetailsCache.value = currentCache
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeMediaDetails(
         tmdbId: Long,
         mediaType: RequestType,
+        language: String? = null,
+    ): Flow<NetworkResult<RequestMediaDetails>> = (language?.let { flowOf(it) } ?: AppLanguageLocalization.currentSeerrLanguageCodeFlow)
+        .distinctUntilChanged()
+        .flatMapLatest { activeLanguage ->
+            observeMediaDetailsForLanguage(tmdbId, mediaType, activeLanguage)
+        }
+
+    private fun observeMediaDetailsForLanguage(
+        tmdbId: Long,
+        mediaType: RequestType,
+        language: String,
     ): Flow<NetworkResult<RequestMediaDetails>> = flow {
+        val key = MediaDetailsCacheKey(mediaType, tmdbId, language)
         emit(NetworkResult.Loading)
 
-        _mediaDetailsCache.value[tmdbId]?.let {
+        getCachedMediaDetails(key)?.let {
             emit(NetworkResult.Success(it))
         }
 
         val result =
             when (mediaType) {
-                RequestType.Movie -> client.getMovieDetails(tmdbId)
-                RequestType.Tv -> client.getTvDetails(tmdbId)
-                RequestType.Person -> client.getPersonDetails(tmdbId)
+                RequestType.Movie -> client.getMovieDetails(tmdbId, language)
+                RequestType.Tv -> client.getTvDetails(tmdbId, language)
+                RequestType.Person -> client.getPersonDetails(tmdbId, language)
             }
         when (result) {
             is NetworkResult.Success<*> -> {
-                val currentCache = _mediaDetailsCache.value.toMutableMap()
-                currentCache[tmdbId] = (result as NetworkResult.Success<RequestMediaDetails>).data
-                _mediaDetailsCache.value = currentCache
+                cacheMediaDetails(key, (result as NetworkResult.Success<RequestMediaDetails>).data)
             }
 
             is NetworkResult.Error -> {
-                emit(result)
-                return@flow
+                if (getCachedMediaDetails(key) == null) {
+                    emit(result)
+                    return@flow
+                }
             }
 
             is NetworkResult.Loading -> {}
@@ -539,10 +588,24 @@ class SeerrInstanceRepository(
 
         _mediaDetailsCache
             .map { cache ->
-                cache[tmdbId]?.let { NetworkResult.Success(it) }
+                cache[key]?.takeIf { it.isFreshAt(now()) }?.let { NetworkResult.Success(it.value) }
                     ?: NetworkResult.Error(message = "Media not found in cache")
             }.collect { emit(it) }
     }
+
+    private fun getCachedMediaDetails(key: MediaDetailsCacheKey): RequestMediaDetails? = _mediaDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
+
+    private fun cacheMediaDetails(
+        key: MediaDetailsCacheKey,
+        value: RequestMediaDetails,
+    ) {
+        val currentTime = now()
+        _mediaDetailsCache.update { cache ->
+            cache.filterValues { it.isFreshAt(currentTime) } + (key to CachedMediaMetadata(value, currentTime))
+        }
+    }
+
+    private fun getCachedSeasonDetails(key: SeasonDetailsCacheKey): Season? = _seasonDetailsCache.value[key]?.takeIf { it.isFreshAt(now()) }?.value
 
     suspend fun getTvRatings(tmdbId: Long): NetworkResult<RottenTomatoesRating> = client.getTvRatings(tmdbId)
 
@@ -551,7 +614,23 @@ class SeerrInstanceRepository(
     suspend fun getSeasonDetails(
         tmdbId: Long,
         seasonNumber: Int,
-    ): NetworkResult<Season> = client.getSeasonDetails(tmdbId, seasonNumber)
+        language: String = AppLanguageLocalization.currentSeerrLanguageCode,
+    ): NetworkResult<Season> {
+        val key = SeasonDetailsCacheKey(tmdbId, seasonNumber, language)
+        getCachedSeasonDetails(key)?.let { return NetworkResult.Success(it) }
+
+        return when (val result = client.getSeasonDetails(tmdbId, seasonNumber, language)) {
+            is NetworkResult.Success -> {
+                val currentTime = now()
+                _seasonDetailsCache.update { cache ->
+                    cache.filterValues { it.isFreshAt(currentTime) } +
+                        (key to CachedMediaMetadata(result.data, currentTime))
+                }
+                result
+            }
+            else -> result
+        }
+    }
 
     suspend fun submitIssue(issue: IssueBody): NetworkResult<Issue> = client.submitIssue(issue)
 

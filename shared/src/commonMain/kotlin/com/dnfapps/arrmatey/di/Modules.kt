@@ -167,7 +167,9 @@ import com.dnfapps.arrmatey.monitoring.usecase.TerminatePlaybackStreamUseCase
 import com.dnfapps.arrmatey.monitoring.viewmodel.MonitoringHistoryViewModel
 import com.dnfapps.arrmatey.monitoring.viewmodel.MonitoringViewModel
 import com.dnfapps.arrmatey.notifications.NotificationCleanupUseCase
+import com.dnfapps.arrmatey.notifications.NotificationHistoryRepository
 import com.dnfapps.arrmatey.notifications.ScheduleNotificationUseCase
+import com.dnfapps.arrmatey.notifications.webhook.ConnectWebhookSetupViewModel
 import com.dnfapps.arrmatey.seerr.api.model.MediaIssuePackage
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.seerr.usecase.CancelRequestUseCase
@@ -201,6 +203,10 @@ import com.dnfapps.arrmatey.seerr.viewmodel.RequestsViewModel
 import com.dnfapps.arrmatey.seerr.viewmodel.SeerrMediaDetailsViewModel
 import com.dnfapps.arrmatey.tautulli.viewmodel.TautulliStatsViewModel
 import com.dnfapps.arrmatey.tautulli.viewmodel.TautulliUsersViewModel
+import com.dnfapps.arrmatey.tmdb.api.client.TmdbRatingsClient
+import com.dnfapps.arrmatey.tmdb.api.client.TmdbRatingsClientImpl
+import com.dnfapps.arrmatey.tmdb.repository.TmdbRatingsRepository
+import com.dnfapps.arrmatey.tmdb.usecase.GetTmdbRatingUseCase
 import com.dnfapps.arrmatey.tracearr.usecase.GetTracearrActivityUseCase
 import com.dnfapps.arrmatey.tracearr.usecase.GetTracearrHistoryUseCase
 import com.dnfapps.arrmatey.tracearr.usecase.GetTracearrStatsTodayUseCase
@@ -271,6 +277,8 @@ val databaseModule =
         single { get<ArrMateyDatabase>().getCustomWebpageDao() }
         single { get<ArrMateyDatabase>().getWolDeviceDao() }
         single { get<ArrMateyDatabase>().getMediaServerIntegrationDao() }
+        single { get<ArrMateyDatabase>().getNotificationHistoryDao() }
+        single { NotificationHistoryRepository(get()) }
     }
 
 val networkModule =
@@ -294,6 +302,8 @@ val networkModule =
         single<Logger> { DynamicLogger(get(), get()) }
 
         single { HttpClientFactory(get(), get(), get()) }
+        single<TmdbRatingsClient> { TmdbRatingsClientImpl(get<HttpClientFactory>().createTmdbClient()) }
+        single { TmdbRatingsRepository(get()) }
         single { GenericClient(get()) }
 
         single<TransportEncryptor> { AesTransportEncryptor() }
@@ -305,7 +315,7 @@ val networkModule =
 val preferencesModule =
     module {
         single { DataStoreFactory() }
-        single { PreferencesStore(get()) }
+        single { PreferencesStore(get(), credentialEncryptionManager = get()) }
     }
 
 val repositoryModule =
@@ -385,7 +395,8 @@ val useCaseModule =
         factory { UpdateCalendarFilterPreferenceUseCase(get()) }
         factory { GetSeerrInstanceRepositoryUseCase(get()) }
         factory { SmartAddMediaUseCase(get()) }
-        factory { GetUnifiedMediaDetailsUseCase(get(), get(), get(), get(), get(), get(), get()) }
+        factory { GetUnifiedMediaDetailsUseCase(get(), get(), get(), get(), get(), get(), get(), get()) }
+        factory { GetTmdbRatingUseCase(get(), get()) }
         factory { GetBazarrInstanceRepositoryUseCase(get()) }
         factory { GetTracearrInstanceRepositoryUseCase(get()) }
         factory { GetTautulliInstanceRepositoryUseCase(get()) }
@@ -615,6 +626,7 @@ val viewModelModule =
             )
         }
         viewModelOf(::MoreScreenViewModel)
+        viewModelOf(::ConnectWebhookSetupViewModel)
         viewModelOf(::AddInstanceViewModel)
         viewModel { (instanceId: Long) ->
             EditInstanceViewModel(instanceId, get(), get(), get(), get(), get(), get(), get())

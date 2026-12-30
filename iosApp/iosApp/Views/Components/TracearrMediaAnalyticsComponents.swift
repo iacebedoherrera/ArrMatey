@@ -67,7 +67,7 @@ struct TracearrAnalyticsSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Picker("Time Window", selection: Binding(
+            Picker(MR.strings().time_window.localized(), selection: Binding(
                 get: { uiState.selectedStatsWindow },
                 set: { onWindowSelected($0) }
             )) {
