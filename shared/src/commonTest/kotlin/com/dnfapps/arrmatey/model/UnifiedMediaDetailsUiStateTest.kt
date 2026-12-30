@@ -23,14 +23,14 @@ class UnifiedMediaDetailsUiStateTest {
             UnifiedMediaDetailsUiState.Success(
                 seerrMedia = MovieDetails(id = 550, voteAverage = 7.5, voteCount = 100),
                 tmdbRating =
-                    TmdbRating(
-                        tmdbId = 550,
-                        score = 8.433,
-                        voteCount = 31_000,
-                        mediaDate = "1999-10-15",
-                        sourceUpdatedAt = "2026-12-29",
-                        fetchedAt = Instant.parse("2026-12-30T12:00:00Z"),
-                    ),
+                TmdbRating(
+                    tmdbId = 550,
+                    score = 8.433,
+                    voteCount = 31_000,
+                    mediaDate = "1999-10-15",
+                    sourceUpdatedAt = "2026-12-29",
+                    fetchedAt = Instant.parse("2026-12-30T12:00:00Z"),
+                ),
             )
 
         val tmdb = state.ratings.single()

@@ -276,11 +276,11 @@ fun IntegrationsSettingsScreen(
                         icon = IconSource.Resource(MR.images.tmdb),
                         title = mokoString(MR.strings.tmdb_api_read_access_token_title),
                         subtitle =
-                            if (tmdbApiReadAccessToken.isNullOrBlank()) {
-                                mokoString(MR.strings.not_configured)
-                            } else {
-                                mokoString(MR.strings.tmdb_api_read_access_token_configured)
-                            },
+                        if (tmdbApiReadAccessToken.isNullOrBlank()) {
+                            mokoString(MR.strings.not_configured)
+                        } else {
+                            mokoString(MR.strings.tmdb_api_read_access_token_configured)
+                        },
                         onClick = {
                             tmdbTokenDraft = tmdbApiReadAccessToken.orEmpty()
                             showTmdbTokenDialog = true

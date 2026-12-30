@@ -275,10 +275,10 @@ private fun Double.formatTmdbScore(): String = if (this % 1.0 == 0.0) {
 
 private val RatingItem.provider: String?
     get() = source?.lowercase() ?: when (icon) {
-            MR.images.imdb -> "imdb"
-            MR.images.tmdb -> "tmdb"
-            MR.images.rt_fresh, MR.images.rt_rotten -> "rt_critics"
-            MR.images.rt_aud_fresh, MR.images.rt_aud_rotten -> "rt_audience"
-            MR.images.trakt -> "trakt"
-            else -> null
-        }
+        MR.images.imdb -> "imdb"
+        MR.images.tmdb -> "tmdb"
+        MR.images.rt_fresh, MR.images.rt_rotten -> "rt_critics"
+        MR.images.rt_aud_fresh, MR.images.rt_aud_rotten -> "rt_audience"
+        MR.images.trakt -> "trakt"
+        else -> null
+    }

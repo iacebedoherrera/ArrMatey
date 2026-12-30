@@ -106,11 +106,11 @@ class TmdbRatingsRepository(
                                 score = score,
                                 voteCount = votes,
                                 mediaDate =
-                                    when (mediaType) {
-                                        RequestType.Movie -> candidate.releaseDate
-                                        RequestType.Tv -> candidate.firstAirDate
-                                        RequestType.Person -> null
-                                    }?.takeIf { it.isNotBlank() },
+                                when (mediaType) {
+                                    RequestType.Movie -> candidate.releaseDate
+                                    RequestType.Tv -> candidate.firstAirDate
+                                    RequestType.Person -> null
+                                }?.takeIf { it.isNotBlank() },
                                 sourceUpdatedAt = sourceUpdatedAt,
                                 fetchedAt = currentTime,
                             )

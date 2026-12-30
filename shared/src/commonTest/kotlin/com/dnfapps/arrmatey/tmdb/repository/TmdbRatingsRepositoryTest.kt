@@ -21,27 +21,27 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults =
-                            listOf(
-                                TmdbFindResult(
-                                    id = 550,
-                                    voteAverage = 8.433,
-                                    voteCount = 31_000,
-                                    releaseDate = "1999-10-15",
-                                ),
-                            ),
-                        tvResults = listOf(TmdbFindResult(id = 1234, voteAverage = 2.0, voteCount = 1)),
+                TmdbFindResponse(
+                    movieResults =
+                    listOf(
+                        TmdbFindResult(
+                            id = 550,
+                            voteAverage = 8.433,
+                            voteCount = 31_000,
+                            releaseDate = "1999-10-15",
+                        ),
                     ),
+                    tvResults = listOf(TmdbFindResult(id = 1234, voteAverage = 2.0, voteCount = 1)),
+                ),
                 changesResponse =
-                    TmdbChangesResponse(
-                        changes =
-                            listOf(
-                                TmdbFieldChange("vote_average", listOf(TmdbFieldChangeItem("2026-12-28 09:00:00 UTC"))),
-                                TmdbFieldChange("overview", listOf(TmdbFieldChangeItem("2026-12-30 10:00:00 UTC"))),
-                                TmdbFieldChange("vote_count", listOf(TmdbFieldChangeItem("2026-12-29 12:00:00 UTC"))),
-                            ),
+                TmdbChangesResponse(
+                    changes =
+                    listOf(
+                        TmdbFieldChange("vote_average", listOf(TmdbFieldChangeItem("2026-12-28 09:00:00 UTC"))),
+                        TmdbFieldChange("overview", listOf(TmdbFieldChangeItem("2026-12-30 10:00:00 UTC"))),
+                        TmdbFieldChange("vote_count", listOf(TmdbFieldChangeItem("2026-12-29 12:00:00 UTC"))),
                     ),
+                ),
             )
         val fetchedAt = Instant.parse("2026-12-30T12:00:00Z")
         val repository = TmdbRatingsRepository(client) { fetchedAt }
@@ -64,18 +64,18 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults = listOf(TmdbFindResult(id = 100, voteAverage = 5.0, voteCount = 2)),
-                        tvResults =
-                            listOf(
-                                TmdbFindResult(
-                                    id = 1396,
-                                    voteAverage = 8.9,
-                                    voteCount = 12_000,
-                                    firstAirDate = "2008-01-20",
-                                ),
-                            ),
+                TmdbFindResponse(
+                    movieResults = listOf(TmdbFindResult(id = 100, voteAverage = 5.0, voteCount = 2)),
+                    tvResults =
+                    listOf(
+                        TmdbFindResult(
+                            id = 1396,
+                            voteAverage = 8.9,
+                            voteCount = 12_000,
+                            firstAirDate = "2008-01-20",
+                        ),
                     ),
+                ),
             )
         val repository = TmdbRatingsRepository(client) { Instant.parse("2026-12-30T12:00:00Z") }
 
@@ -93,14 +93,14 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults =
-                            listOf(
-                                TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000),
-                                TmdbFindResult(id = 551, voteAverage = 7.0, voteCount = 100),
-                            ),
-                        tvResults = listOf(TmdbFindResult(id = 1396, voteAverage = 8.9, voteCount = 12_000)),
+                TmdbFindResponse(
+                    movieResults =
+                    listOf(
+                        TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000),
+                        TmdbFindResult(id = 551, voteAverage = 7.0, voteCount = 100),
                     ),
+                    tvResults = listOf(TmdbFindResult(id = 1396, voteAverage = 8.9, voteCount = 12_000)),
+                ),
             )
         val repository = TmdbRatingsRepository(client)
 
@@ -109,14 +109,16 @@ class TmdbRatingsRepositoryTest {
     }
 
     @Test
-    fun invalidIdMissingMatchAndMissingTokenDoNotCallTmdb() = runTest {
+    fun invalidIdAndMissingTokenDoNotCallTmdbAndMissingMatchIsOmitted() = runTest {
         val client = FakeTmdbRatingsClient(response = TmdbFindResponse())
         val repository = TmdbRatingsRepository(client)
 
         assertNull(repository.findRating("550", RequestType.Movie, "personal-token"))
         assertNull(repository.findRating("tt0000000", RequestType.Movie, " "))
-        assertNull(repository.findRating("tt0000000", RequestType.Movie, "personal-token"))
         assertEquals(0, client.requests.size)
+
+        assertNull(repository.findRating("tt0000000", RequestType.Movie, "personal-token"))
+        assertEquals(1, client.requests.size)
     }
 
     @Test
@@ -124,10 +126,9 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults =
-                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
-                    ),
+                TmdbFindResponse(
+                    movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                ),
             )
         var currentTime = Instant.parse("2026-12-30T12:00:00Z")
         val repository = TmdbRatingsRepository(client) { currentTime }
@@ -139,8 +140,7 @@ class TmdbRatingsRepositoryTest {
 
         client.response =
             TmdbFindResponse(
-                movieResults =
-                    listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)),
+                movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)),
             )
         currentTime += 2.hours
         val refreshed = repository.findRating("tt0137523", RequestType.Movie, "personal-token")
@@ -153,18 +153,16 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults =
-                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
-                    ),
+                TmdbFindResponse(
+                    movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                ),
             )
         val repository = TmdbRatingsRepository(client)
 
         repository.findRating("tt0137523", RequestType.Movie, "first-token")
         client.response =
             TmdbFindResponse(
-                movieResults =
-                    listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)),
+                movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.6, voteCount = 31_000)),
             )
         val refreshed = repository.findRating("tt0137523", RequestType.Movie, "second-token")
 
@@ -177,20 +175,19 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults =
-                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
-                    ),
+                TmdbFindResponse(
+                    movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                ),
                 changesResponse =
-                    TmdbChangesResponse(
-                        changes =
-                            listOf(
-                                TmdbFieldChange(
-                                    "overview",
-                                    listOf(TmdbFieldChangeItem("2026-12-29 12:00:00 UTC")),
-                                ),
-                            ),
+                TmdbChangesResponse(
+                    changes =
+                    listOf(
+                        TmdbFieldChange(
+                            "overview",
+                            listOf(TmdbFieldChangeItem("2026-12-29 12:00:00 UTC")),
+                        ),
                     ),
+                ),
             )
         val repository = TmdbRatingsRepository(client) { Instant.parse("2026-12-30T12:00:00Z") }
 
@@ -206,10 +203,9 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults =
-                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
-                    ),
+                TmdbFindResponse(
+                    movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                ),
                 shouldFailChanges = true,
             )
         val repository = TmdbRatingsRepository(client)
@@ -226,10 +222,9 @@ class TmdbRatingsRepositoryTest {
         val client =
             FakeTmdbRatingsClient(
                 response =
-                    TmdbFindResponse(
-                        movieResults =
-                            listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
-                    ),
+                TmdbFindResponse(
+                    movieResults = listOf(TmdbFindResult(id = 550, voteAverage = 8.4, voteCount = 30_000)),
+                ),
                 shouldFail = true,
             )
         val repository = TmdbRatingsRepository(client)
