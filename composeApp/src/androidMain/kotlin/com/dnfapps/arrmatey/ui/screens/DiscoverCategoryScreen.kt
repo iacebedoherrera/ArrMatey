@@ -346,7 +346,7 @@ fun DiscoverCategoryScreen(
 }
 
 @Composable
-private fun DiscoverLoadNotice(
+internal fun DiscoverLoadNotice(
     isOffline: Boolean,
     onRetry: () -> Unit,
 ) {

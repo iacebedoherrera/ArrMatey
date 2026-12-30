@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 class UnifiedMediaDetailsSeerrHandler(
     private val submitRequestUseCase: SubmitRequestUseCase,
@@ -28,6 +29,8 @@ class UnifiedMediaDetailsSeerrHandler(
     private val clearSeerrMediaDataUseCase: ClearSeerrMediaDataUseCase,
     private val markSeerrMediaAsAvailableUseCase: MarkSeerrMediaAsAvailableUseCase,
 ) {
+    private val submitRequestMutex = Mutex()
+
     private val _isRequestSheetVisible = MutableStateFlow(false)
     val isRequestSheetVisible: StateFlow<Boolean> = _isRequestSheetVisible.asStateFlow()
 
@@ -74,8 +77,9 @@ class UnifiedMediaDetailsSeerrHandler(
         onFlowComplete: (() -> Unit)? = null,
     ) {
         scope.launch {
-            onFlowStart?.invoke()
+            if (!submitRequestMutex.tryLock()) return@launch
             try {
+                onFlowStart?.invoke()
                 val repository = repositoryProvider() ?: return@launch
                 val mediaType = resolvedRequestType ?: return@launch
                 val mediaId = tmdbId ?: return@launch
@@ -108,7 +112,11 @@ class UnifiedMediaDetailsSeerrHandler(
                         _requestStatus.value = OperationStatus.Error(code, message, cause)
                     }
             } finally {
-                onFlowComplete?.invoke()
+                try {
+                    onFlowComplete?.invoke()
+                } finally {
+                    submitRequestMutex.unlock()
+                }
             }
         }
     }
