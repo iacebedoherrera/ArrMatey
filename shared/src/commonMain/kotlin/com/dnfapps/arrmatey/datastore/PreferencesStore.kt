@@ -248,16 +248,15 @@ class DefaultPreferencesStore(
             DiscoverSectionPreferencesSerializer.deserialize(preferences[PreferenceKeys.DISCOVER_SECTION_PREFERENCES])
         }
 
-    override fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>> =
-        if (listScope.instanceId <= 0 || listScope.userId <= 0) {
-            flowOf(emptyList())
-        } else {
-            dataStore.data.map { preferences ->
-                SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
-                    .filter { it.scope == listScope }
-                    .sortedBy { it.position }
-            }
+    override fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>> = if (listScope.instanceId <= 0 || listScope.userId <= 0) {
+        flowOf(emptyList())
+    } else {
+        dataStore.data.map { preferences ->
+            SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+                .filter { it.scope == listScope }
+                .sortedBy { it.position }
         }
+    }
 
     override val showInfoCards: Flow<Map<InstanceType, Boolean>> =
         dataStore.data.map { preferences ->

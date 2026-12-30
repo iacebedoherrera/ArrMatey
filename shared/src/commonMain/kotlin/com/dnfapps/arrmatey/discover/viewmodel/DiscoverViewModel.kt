@@ -220,8 +220,7 @@ class DiscoverViewModel(
         updateFilterStateForCategory(category, DiscoverFilterState())
     }
 
-    fun getDiscoverListScope(category: DiscoverCategory): DiscoverListScope? =
-        currentSeerrAccount.value?.let { (instanceId, userId) -> DiscoverListScope(instanceId, userId, category) }
+    fun getDiscoverListScope(category: DiscoverCategory): DiscoverListScope? = currentSeerrAccount.value?.let { (instanceId, userId) -> DiscoverListScope(instanceId, userId, category) }
 
     fun applySavedDiscoverList(list: SavedDiscoverList): Boolean {
         if (getDiscoverListScope(list.scope.source) != list.scope) return false

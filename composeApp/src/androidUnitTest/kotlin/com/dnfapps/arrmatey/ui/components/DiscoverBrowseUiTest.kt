@@ -31,12 +31,12 @@ import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.screens.DiscoverLoadNotice
 import com.dnfapps.arrmatey.ui.sheets.DiscoverCategoryFilterSheet
 import com.dnfapps.arrmatey.ui.sheets.DiscoverSavedListEditorDialog
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)

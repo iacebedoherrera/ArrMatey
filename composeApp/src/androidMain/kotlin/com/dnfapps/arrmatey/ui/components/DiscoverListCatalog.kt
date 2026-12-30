@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -269,16 +268,15 @@ private fun SavedDiscoverListCard(
     }
 }
 
-private fun SavedDiscoverFilter.activeFilterCount(): Int =
-    listOf(
-        sortBy != SavedDiscoverSortBy.POPULARITY,
-        sortOrder != SortOrder.Desc,
-        selectedGenreId != null,
-        selectedYear != null,
-        selectedLanguage != null,
-        minimumVoteCount != null,
-        hideInLibrary,
-    ).count { it }
+private fun SavedDiscoverFilter.activeFilterCount(): Int = listOf(
+    sortBy != SavedDiscoverSortBy.POPULARITY,
+    sortOrder != SortOrder.Desc,
+    selectedGenreId != null,
+    selectedYear != null,
+    selectedLanguage != null,
+    minimumVoteCount != null,
+    hideInLibrary,
+).count { it }
 
 private fun DiscoverCategory.icon(): ImageVector = when (this) {
     DiscoverCategory.TRENDING -> Icons.AutoMirrored.Filled.TrendingUp
