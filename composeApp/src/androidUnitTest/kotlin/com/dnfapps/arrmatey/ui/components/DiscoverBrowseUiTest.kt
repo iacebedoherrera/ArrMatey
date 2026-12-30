@@ -26,6 +26,7 @@ import com.dnfapps.arrmatey.seerr.api.model.Genre
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
+import com.dnfapps.arrmatey.ui.screens.DiscoverLoadNotice
 import com.dnfapps.arrmatey.ui.sheets.DiscoverCategoryFilterSheet
 import org.junit.Rule
 import org.junit.Test
@@ -100,6 +101,26 @@ class DiscoverBrowseUiTest {
 
         composeRule.onNodeWithTag("discover-list-catalog-empty").assertIsDisplayed()
         composeRule.onNodeWithTag("discover-source-label").assertIsDisplayed()
+    }
+
+    @Test
+    fun providerFailureShowsErrorAndAllowsRetry() {
+        var retryCount = 0
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                MaterialTheme {
+                    DiscoverLoadNotice(
+                        isOffline = false,
+                        onRetry = { retryCount++ },
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("No se ha podido cargar esta lista.").assertIsDisplayed()
+        composeRule.onNodeWithText("Reintentar").performClick()
+        composeRule.runOnIdle { assertEquals(1, retryCount) }
     }
 
     @Test
