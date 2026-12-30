@@ -142,7 +142,7 @@ class DiscoverBrowseUiTest {
         }
 
         composeRule.onNodeWithTag("discover-create-personal-list").performClick()
-        composeRule.onNodeWithTag("discover-saved-list-first").performScrollTo().performClick()
+        composeRule.onNodeWithText(firstList.name).performScrollTo().performClick()
         composeRule.onNodeWithTag("discover-saved-list-edit-first").performScrollTo().performClick()
         composeRule.onNodeWithTag("discover-saved-list-up-second").performScrollTo().performClick()
         composeRule.onNodeWithTag("discover-saved-list-delete-first").performScrollTo().performClick()
