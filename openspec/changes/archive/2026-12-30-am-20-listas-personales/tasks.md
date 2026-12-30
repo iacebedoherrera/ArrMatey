@@ -3,7 +3,7 @@
 ## 1. Modelo de filtros y filtrado paginado
 
 - [x] 1.1 Definir la captura serializable de filtros y la identidad/fuente de una lista; verificar serialización y ámbitos con pruebas comunes.
-- [ ] 1.2 Implementar filtrado por género, idioma, año, votos, disponibilidad y orden; verificar que `PagedData` conserva sus metadatos de paginación.
+- [x] 1.2 Implementar filtrado por género, idioma, año, votos, disponibilidad y orden; verificar que `PagedData` conserva sus metadatos de paginación.
 
 ## 2. Persistencia local y operaciones de listas
 
@@ -12,11 +12,11 @@
 
 ## 3. Integración de interfaz
 
-- [ ] 3.1 Integrar selección, creación, edición, eliminación y reordenamiento en la sección «Listas»; aplicar los filtros guardados al abrir la categoría y verificar las acciones con pruebas Compose.
+- [x] 3.1 Integrar selección, creación, edición, eliminación y reordenamiento en la sección «Listas»; aplicar los filtros guardados al abrir la categoría y verificar las acciones con pruebas Compose.
 
 ## 4. Validación
 
-- [ ] 4.1 Ejecutar validación estricta de OpenSpec y los checks Android de los módulos afectados; registrar comandos y resultados en Jira.
+- [x] 4.1 Ejecutar validación estricta de OpenSpec y los checks Android de los módulos afectados; registrar comandos y resultados en Jira.
 
 ## Workflow follow-up
 
