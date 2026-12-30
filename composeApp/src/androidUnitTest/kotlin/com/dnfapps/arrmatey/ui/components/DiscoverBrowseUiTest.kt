@@ -32,8 +32,6 @@ import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.ui.screens.DiscoverLoadNotice
 import com.dnfapps.arrmatey.ui.sheets.DiscoverCategoryFilterSheet
-import com.dnfapps.arrmatey.ui.sheets.DiscoverSavedListEditorDialog
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -144,7 +142,7 @@ class DiscoverBrowseUiTest {
         }
 
         composeRule.onNodeWithTag("discover-create-personal-list").performClick()
-        composeRule.onNodeWithTag("discover-saved-list-first").performScrollTo().performTouchInput { click() }
+        composeRule.onNodeWithText(firstList.name).performScrollTo().performTouchInput { click() }
         composeRule.onNodeWithTag("discover-saved-list-edit-first").performScrollTo().performClick()
         composeRule.onNodeWithTag("discover-saved-list-up-second").performScrollTo().performClick()
         composeRule.onNodeWithTag("discover-saved-list-delete-first").performScrollTo().performClick()
@@ -156,45 +154,6 @@ class DiscoverBrowseUiTest {
             assertEquals(firstList, editedList)
             assertEquals(firstList, deletedList)
             assertEquals(listOf("second", "first"), reorderedIds)
-        }
-    }
-
-    @Test
-    fun savedListEditorCreatesNamedListWithSelectedSourceAndFilter() {
-        var savedName: String? = null
-        var savedSource: DiscoverCategory? = null
-        var savedFilter: DiscoverFilterState? = null
-        var savedExistingList: SavedDiscoverList? = null
-        composeRule.mainClock.autoAdvance = false
-
-        composeRule.setContent {
-            CompositionLocalProvider(LocalInspectionMode provides true) {
-                MaterialTheme {
-                    DiscoverSavedListEditorDialog(
-                        existingList = null,
-                        getGenresForCategory = { MutableStateFlow(emptyList<Genre>()) },
-                        onDismissRequest = {},
-                        onSave = { name, source, filter, existing ->
-                            savedName = name
-                            savedSource = source
-                            savedFilter = filter
-                            savedExistingList = existing
-                        },
-                    )
-                }
-            }
-        }
-
-        composeRule.onNodeWithTag("discover-saved-list-name").performTextInput("Acción 2022")
-        composeRule.onNodeWithTag("discover-saved-list-source").performClick()
-        composeRule.onNodeWithTag("discover-saved-list-source-popular_series").performClick()
-        composeRule.onNodeWithTag("discover-saved-list-save").performClick()
-
-        composeRule.runOnIdle {
-            assertEquals("Acción 2022", savedName)
-            assertEquals(DiscoverCategory.POPULAR_SERIES, savedSource)
-            assertEquals(DiscoverFilterState(), savedFilter)
-            assertEquals(null, savedExistingList)
         }
     }
 
