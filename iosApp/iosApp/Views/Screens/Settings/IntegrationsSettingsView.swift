@@ -12,6 +12,7 @@ struct IntegrationsSettingsView: View {
     @StateObject private var viewModel = MoreScreenViewModelS()
     @StateObject private var mediaServerViewModel = MediaServerSettingsViewModelS()
     @State private var serverSheetPresented: Bool = false
+    @State private var tmdbTokenDraft: String = ""
 
     var body: some View {
         Form {
@@ -38,6 +39,32 @@ struct IntegrationsSettingsView: View {
                 Text(MR.strings().seerr.localized())
             } footer: {
                 Text(MR.strings().smart_add_seerr_action_description.localized())
+            }
+
+            Section {
+                SecureField(MR.strings().tmdb_api_read_access_token_label.localized(), text: $tmdbTokenDraft)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+
+                Button(MR.strings().save.localized()) {
+                    viewModel.setTmdbApiReadAccessToken(tmdbTokenDraft)
+                }
+
+                if let token = viewModel.tmdbApiReadAccessToken, !token.isEmpty {
+                    Button(MR.strings().remove.localized(), role: .destructive) {
+                        tmdbTokenDraft = ""
+                        viewModel.setTmdbApiReadAccessToken(nil)
+                    }
+                }
+
+                Link(
+                    MR.strings().tmdb_api_read_access_token_get.localized(),
+                    destination: URL(string: "https://www.themoviedb.org/settings/api")!
+                )
+            } header: {
+                Text("TMDB")
+            } footer: {
+                Text(MR.strings().tmdb_api_read_access_token_description.localized())
             }
 
             Section {
@@ -71,6 +98,9 @@ struct IntegrationsSettingsView: View {
             }
         }
         .navigationTitle(MR.strings().integrations.localized())
+        .onAppear {
+            tmdbTokenDraft = viewModel.tmdbApiReadAccessToken ?? ""
+        }
         .sheet(isPresented: $serverSheetPresented) {
             MediaServerConfigurationSheet(viewModel: mediaServerViewModel)
         }

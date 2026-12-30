@@ -13,12 +13,15 @@ import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.datastore.DiscoverSectionPreferences
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.discover.model.CLEAN_TITLE_REGEX
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogFiltering
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogOrdering
 import com.dnfapps.arrmatey.discover.model.DiscoverCategory
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.DiscoverLibraryIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverMediaServerIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
 import com.dnfapps.arrmatey.discover.model.SearchResult
+import com.dnfapps.arrmatey.discover.model.toCatalogQuery
 import com.dnfapps.arrmatey.discover.usecase.GlobalSearchUseCase
 import com.dnfapps.arrmatey.extensions.mergeWithLibrary
 import com.dnfapps.arrmatey.instances.model.Instance
@@ -150,11 +153,29 @@ class DiscoverViewModel(
     fun getFilterStateForCategory(category: DiscoverCategory): StateFlow<DiscoverFilterState> = categoryFilterStates[category]?.asStateFlow() ?: MutableStateFlow(DiscoverFilterState()).asStateFlow()
 
     fun updateFilterStateForCategory(category: DiscoverCategory, state: DiscoverFilterState) {
-        categoryFilterStates[category]?.value = state
+        val filterState = categoryFilterStates[category] ?: return
+        val previousState = filterState.value
+        if (previousState == state) return
+
+        filterState.value = state
+        if (
+            previousState.selectedGenreId != state.selectedGenreId ||
+            previousState.selectedYear != state.selectedYear ||
+            previousState.sortBy != state.sortBy ||
+            previousState.sortOrder != state.sortOrder ||
+            previousState.minimumVoteCount != state.minimumVoteCount ||
+            previousState.selectedLanguage != state.selectedLanguage
+        ) {
+            when (category) {
+                DiscoverCategory.POPULAR_MOVIES -> moviesPagingController?.refresh()
+                DiscoverCategory.POPULAR_SERIES -> tvPagingController?.refresh()
+                else -> Unit
+            }
+        }
     }
 
     fun resetFilterStateForCategory(category: DiscoverCategory) {
-        categoryFilterStates[category]?.value = DiscoverFilterState()
+        updateFilterStateForCategory(category, DiscoverFilterState())
     }
 
     private fun enrichItems(
@@ -212,20 +233,7 @@ class DiscoverViewModel(
         items: List<DiscoverResult>,
         sortBy: DiscoverSortBy,
         sortOrder: SortOrder,
-    ): List<DiscoverResult> {
-        val comparator: Comparator<DiscoverResult> = when (sortBy) {
-            DiscoverSortBy.POPULARITY -> compareBy { it.popularity }
-            DiscoverSortBy.RATING -> compareBy<DiscoverResult> { it.voteAverage }.thenBy { it.voteCount }
-            DiscoverSortBy.RELEASE_DATE -> compareBy { it.releaseDate ?: it.firstAirDate ?: "" }
-            DiscoverSortBy.TITLE -> compareBy { it.title }
-        }
-
-        return if (sortOrder == SortOrder.Desc) {
-            items.sortedWith(comparator.reversed())
-        } else {
-            items.sortedWith(comparator)
-        }
-    }
+    ): List<DiscoverResult> = DiscoverCatalogOrdering.sort(items, sortBy, sortOrder)
 
     private fun enrichAndFilter(
         sourceFlow: StateFlow<PagedData<DiscoverResult>>,
@@ -239,27 +247,15 @@ class DiscoverViewModel(
     ) { pagedData, mediaServerItems, arrLibraries, prefs, categoryFilter ->
         val enrichedItems = enrichItems(pagedData.items, mediaServerItems, arrLibraries)
 
-        var filteredItems = enrichedItems.filter { item ->
+        val catalogFilteredItems = DiscoverCatalogFiltering.apply(enrichedItems, categoryFilter)
+        val filteredItems = catalogFilteredItems.filter { item ->
             val shouldHide = prefs.hideInLibraryContent || categoryFilter.hideInLibrary
             if (shouldHide && item.isAvailableInLibrary) return@filter false
             true
         }
+        val orderedItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
 
-        if (categoryFilter.selectedGenreId != null) {
-            filteredItems = filteredItems.filter { item ->
-                item.genreIds.contains(categoryFilter.selectedGenreId)
-            }
-        }
-
-        if (categoryFilter.selectedLanguage != null) {
-            filteredItems = filteredItems.filter { item ->
-                item.originalLanguage.equals(categoryFilter.selectedLanguage, ignoreCase = true)
-            }
-        }
-
-        filteredItems = sortDiscoverItems(filteredItems, categoryFilter.sortBy, categoryFilter.sortOrder)
-
-        pagedData.copy(items = filteredItems)
+        pagedData.copy(items = orderedItems)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -478,7 +474,9 @@ class DiscoverViewModel(
                     }
                     this@launch.launch {
                         val controller =
-                            getDiscoverMoviesUseCase.createPagingController(repo, viewModelScope)
+                            getDiscoverMoviesUseCase.createPagingController(repo, viewModelScope) {
+                                categoryFilterStates.getValue(DiscoverCategory.POPULAR_MOVIES).value.toCatalogQuery()
+                            }
                         moviesPagingController = controller
                         controller.loadInitialPage()
                         controller.state.collect {
@@ -487,7 +485,9 @@ class DiscoverViewModel(
                     }
                     this@launch.launch {
                         val controller =
-                            getDiscoverTvUseCase.createPagingController(repo, viewModelScope)
+                            getDiscoverTvUseCase.createPagingController(repo, viewModelScope) {
+                                categoryFilterStates.getValue(DiscoverCategory.POPULAR_SERIES).value.toCatalogQuery()
+                            }
                         tvPagingController = controller
                         controller.loadInitialPage()
                         controller.state.collect {
@@ -604,6 +604,16 @@ class DiscoverViewModel(
             DiscoverCategory.POPULAR_SERIES -> loadNextTvPage()
             DiscoverCategory.UPCOMING_MOVIES -> loadNextUpcomingMoviesPage()
             DiscoverCategory.UPCOMING_SERIES -> loadNextUpcomingTvPage()
+        }
+    }
+
+    fun retryCategory(category: DiscoverCategory) {
+        when (category) {
+            DiscoverCategory.TRENDING -> trendingPagingController?.retry()
+            DiscoverCategory.POPULAR_MOVIES -> moviesPagingController?.retry()
+            DiscoverCategory.POPULAR_SERIES -> tvPagingController?.retry()
+            DiscoverCategory.UPCOMING_MOVIES -> upcomingMoviesPagingController?.retry()
+            DiscoverCategory.UPCOMING_SERIES -> upcomingTvPagingController?.retry()
         }
     }
 

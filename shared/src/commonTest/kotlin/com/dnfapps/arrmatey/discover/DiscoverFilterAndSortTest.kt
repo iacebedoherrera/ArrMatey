@@ -1,6 +1,7 @@
 package com.dnfapps.arrmatey.discover
 
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogFiltering
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.DiscoverGenres
 import com.dnfapps.arrmatey.discover.model.DiscoverLanguages
@@ -65,7 +66,9 @@ class DiscoverFilterAndSortTest {
         assertTrue(DiscoverFilterState(sortBy = DiscoverSortBy.RATING).isActive)
         assertTrue(DiscoverFilterState(sortOrder = SortOrder.Asc).isActive)
         assertTrue(DiscoverFilterState(selectedGenreId = 28).isActive)
+        assertTrue(DiscoverFilterState(selectedYear = 2026).isActive)
         assertTrue(DiscoverFilterState(selectedLanguage = "en").isActive)
+        assertTrue(DiscoverFilterState(minimumVoteCount = 500).isActive)
         assertTrue(DiscoverFilterState(hideInLibrary = true).isActive)
     }
 
@@ -103,6 +106,33 @@ class DiscoverFilterAndSortTest {
         val frenchItems = allItems.filter { it.originalLanguage.equals("fr", ignoreCase = true) }
         assertEquals(1, frenchItems.size)
         assertEquals(item2, frenchItems.first())
+    }
+
+    @Test
+    fun filteringByYearUsesMovieReleaseDateAndTvFirstAirDate() {
+        val movie2026 = item1.copy(id = 10, releaseDate = "2026-01-01")
+        val movieWithoutDate = item2.copy(id = 11, releaseDate = null)
+        val series2026 = item3.copy(id = 12, mediaType = RequestType.Tv, firstAirDate = "2026-12-31", releaseDate = null)
+        val series2025 = item3.copy(id = 13, mediaType = RequestType.Tv, firstAirDate = "2025-12-31", releaseDate = null)
+        val filter = DiscoverFilterState(selectedYear = 2026)
+
+        val movies = DiscoverCatalogFiltering.apply(listOf(movie2026, movieWithoutDate), filter)
+        val series = DiscoverCatalogFiltering.apply(listOf(series2026, series2025), filter)
+
+        assertEquals(listOf(10L), movies.map { it.id })
+        assertEquals(listOf(12L), series.map { it.id })
+    }
+
+    @Test
+    fun ratingFilterUsesMinimumOfOneHundredVotesAndSelectedGenre() {
+        val lowVoteCount = item1.copy(id = 20, voteCount = 99)
+        val enoughVotesWrongGenre = item2.copy(id = 21, voteCount = 500)
+        val matching = item3.copy(id = 22, voteCount = 100)
+        val filter = DiscoverFilterState(sortBy = DiscoverSortBy.RATING, selectedGenreId = 28)
+
+        val result = DiscoverCatalogFiltering.apply(listOf(lowVoteCount, enoughVotesWrongGenre, matching), filter)
+
+        assertEquals(listOf(22L), result.map { it.id })
     }
 
     @Test

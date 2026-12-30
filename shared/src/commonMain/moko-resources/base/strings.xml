@@ -21,6 +21,10 @@
     <string name="home">Home</string>
     <string name="requests">Requests</string>
     <string name="discover">Discover</string>
+    <string name="discover_for_you">For You</string>
+    <string name="discover_lists">Lists</string>
+    <string name="discover_no_visible_categories">No visible categories in this section.</string>
+    <string name="discover_source_tmdb_seerr">Source: TMDB through Seerr</string>
     <string name="issues">Issues</string>
 
     <string name="type_series">series</string>
@@ -74,6 +78,15 @@
     <string name="setup_seerr_for_in_app_details">Setup Seerr (Overseerr/Jellyseerr) to view person and media details directly in the app.</string>
     <string name="services_description">Services, Download Clients, Custom Webpages, and Wake-on-LAN</string>
     <string name="integrations_description">Control how your services work together</string>
+    <string name="tmdb_api_read_access_token_title">TMDB API Read Access Token</string>
+    <string name="tmdb_api_read_access_token_configured">Configured</string>
+    <string name="tmdb_api_read_access_token_description">Use your own TMDB API Read Access Token for personal, non-commercial lookups by IMDb ID.</string>
+    <string name="tmdb_api_read_access_token_label">API Read Access Token</string>
+    <string name="tmdb_api_read_access_token_dialog_title">TMDB credentials</string>
+    <string name="tmdb_api_read_access_token_get">Get a token</string>
+    <string name="rating_votes_count">%1$d votes</string>
+    <string name="rating_checked_on">Checked %1$s</string>
+    <string name="rating_source_updated_on">TMDB rating fields changed %1$s</string>
     <string name="backup_restore_description">Save and restore your services and app configurations</string>
     <string name="user_interface_description">Theming and customization options</string>
     <string name="smart_add_seerr_title">Pending Request Found</string>
@@ -196,6 +209,14 @@
     <string name="title">Title</string>
     <string name="title_last_first">Name (Last, First)</string>
     <string name="year">Year</string>
+    <string name="discover_source_tmdb">Source: TMDB</string>
+    <string name="discover_minimum_votes">Minimum votes</string>
+    <string name="discover_load_error">This list could not be loaded.</string>
+    <string name="discover_offline_cached">Offline. Showing results cached for this session.</string>
+    <string name="discover_offline_empty">Offline. Connect and try again.</string>
+    <string name="discover_no_matches_loaded">No matching results on the loaded pages yet.</string>
+    <string name="discover_load_more">Load more results</string>
+    <string name="tmdb_attribution_notice">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="added">Added</string>
     <string name="rating">Rating</string>
     <string name="file_size">File Size</string>

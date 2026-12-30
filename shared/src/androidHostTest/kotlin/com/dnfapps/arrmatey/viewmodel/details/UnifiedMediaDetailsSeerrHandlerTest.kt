@@ -19,10 +19,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -98,6 +100,46 @@ class UnifiedMediaDetailsSeerrHandlerTest {
         assertTrue(handler.requestStatus.value is OperationStatus.Success)
         assertFalse(handler.isRequestSheetVisible.value)
         assertTrue(refreshed)
+    }
+
+    @Test
+    fun repeatedSubmitRequestWhileFirstIsInFlightSendsOnlyOneRequest() = runTest(UnconfinedTestDispatcher()) {
+        val mockRepo = mockk<SeerrInstanceRepository>()
+        every { mockRepo.loggedInUser } returns MutableStateFlow(null)
+        val requestStarted = CompletableDeferred<Unit>()
+        val finishRequest = CompletableDeferred<Unit>()
+        coEvery { submitRequestUseCase(any(), mockRepo) } coAnswers {
+            requestStarted.complete(Unit)
+            finishRequest.await()
+            NetworkResult.Success(mockk())
+        }
+        var startedFlows = 0
+        var completedFlows = 0
+
+        repeat(2) {
+            handler.submitRequest(
+                scope = this,
+                repositoryProvider = { mockRepo },
+                resolvedRequestType = RequestType.Movie,
+                tmdbId = 12345L,
+                onSuccessRefresh = {},
+                onFlowStart = { startedFlows++ },
+                onFlowComplete = { completedFlows++ },
+            )
+        }
+
+        requestStarted.await()
+        runCurrent()
+        coVerify(exactly = 1) { submitRequestUseCase(any(), mockRepo) }
+        assertTrue(handler.requestStatus.value is OperationStatus.InProgress)
+        kotlin.test.assertEquals(1, startedFlows)
+        kotlin.test.assertEquals(0, completedFlows)
+
+        finishRequest.complete(Unit)
+        runCurrent()
+        coVerify(exactly = 1) { submitRequestUseCase(any(), mockRepo) }
+        assertTrue(handler.requestStatus.value is OperationStatus.Success)
+        kotlin.test.assertEquals(1, completedFlows)
     }
 
     @Test

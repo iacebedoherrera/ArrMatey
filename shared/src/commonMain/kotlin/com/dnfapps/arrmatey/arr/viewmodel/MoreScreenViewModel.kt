@@ -192,6 +192,14 @@ class MoreScreenViewModel(
                 initialValue = SmartAddSeerrAction.default,
             )
 
+    val tmdbApiReadAccessToken =
+        preferencesStore.tmdbApiReadAccessToken
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = null,
+            )
+
     val combineSeerrArrMedia =
         preferencesStore.combineSeerrArrMedia
             .stateIn(
@@ -471,6 +479,10 @@ class MoreScreenViewModel(
 
     fun setSmartAddSeerrAction(action: SmartAddSeerrAction) {
         preferencesStore.setSmartAddSeerrAction(action)
+    }
+
+    fun setTmdbApiReadAccessToken(value: String?) {
+        preferencesStore.setTmdbApiReadAccessToken(value)
     }
 
     fun toggleCombineSeerrArrMedia() {

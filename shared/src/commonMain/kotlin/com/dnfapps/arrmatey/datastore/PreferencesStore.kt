@@ -22,6 +22,8 @@ import com.dnfapps.arrmatey.model.AppLanguage
 import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.model.AppTheme
 import com.dnfapps.arrmatey.model.SmartAddSeerrAction
+import com.dnfapps.arrmatey.utils.EncryptionManager
+import com.dnfapps.arrmatey.utils.SimpleEncryptionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -50,6 +52,7 @@ interface PreferencesStore {
     val dualPanelSupport: Flow<Boolean>
 
     val smartAddSeerrAction: Flow<SmartAddSeerrAction>
+    val tmdbApiReadAccessToken: Flow<String?>
     val combineSeerrArrMedia: Flow<Boolean>
     val bazarrDetailsIntegration: Flow<Boolean>
     val tracearrDetailsIntegration: Flow<Boolean>
@@ -112,6 +115,8 @@ interface PreferencesStore {
     fun setDualPanelSupport(value: Boolean)
 
     fun setSmartAddSeerrAction(action: SmartAddSeerrAction)
+
+    fun setTmdbApiReadAccessToken(value: String?)
 
     fun toggleCombineSeerrArrMedia()
 
@@ -217,7 +222,8 @@ interface PreferencesStore {
         operator fun invoke(
             dataStoreFactory: DataStoreFactory,
             scope: CoroutineScope = defaultPreferencesScope(),
-        ): PreferencesStore = DefaultPreferencesStore(dataStoreFactory, scope)
+            credentialEncryptionManager: EncryptionManager = SimpleEncryptionManager(),
+        ): PreferencesStore = DefaultPreferencesStore(dataStoreFactory, scope, credentialEncryptionManager)
     }
 }
 
@@ -227,11 +233,11 @@ internal fun defaultPreferencesScope(): CoroutineScope = CoroutineScope(Supervis
 class DefaultPreferencesStore(
     private val dataStoreFactory: DataStoreFactory,
     private val scope: CoroutineScope = defaultPreferencesScope(),
+    private val credentialEncryptionManager: EncryptionManager,
 ) : PreferencesStore {
     override val defaultAppColor: AppColor = dataStoreFactory.defaultAppColor
 
     private val dataStore: DataStore<Preferences> = dataStoreFactory.provideDataStore()
-
     override val tabPreferences: Flow<TabPreferences> =
         dataStore.data.map { preferences ->
             TabPreferencesSerializer.deserialize(preferences[PreferenceKeys.TAB_PREFERENCES])
@@ -307,6 +313,13 @@ class DefaultPreferencesStore(
             preferences[PreferenceKeys.SMART_ADD_SEERR_ACTION]?.let {
                 runCatching { SmartAddSeerrAction.valueOf(it) }.getOrNull()
             } ?: PreferenceDefaults.SMART_ADD_SEERR_ACTION
+        }
+
+    override val tmdbApiReadAccessToken: Flow<String?> =
+        dataStore.data.map { preferences ->
+            preferences[PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN]
+                ?.let(credentialEncryptionManager::decrypt)
+                ?.takeIf { it.isNotBlank() }
         }
 
     override val combineSeerrArrMedia: Flow<Boolean> =
@@ -503,6 +516,19 @@ class DefaultPreferencesStore(
     override fun setSmartAddSeerrAction(action: SmartAddSeerrAction) {
         scope.launch {
             dataStore.edit { it[PreferenceKeys.SMART_ADD_SEERR_ACTION] = action.name }
+        }
+    }
+
+    override fun setTmdbApiReadAccessToken(value: String?) {
+        val normalized = value?.trim().orEmpty()
+        scope.launch {
+            dataStore.edit { preferences ->
+                if (normalized.isEmpty()) {
+                    preferences.remove(PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN)
+                } else {
+                    preferences[PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN] = credentialEncryptionManager.encrypt(normalized)
+                }
+            }
         }
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -22,14 +23,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.discover.model.DiscoverFilterState
@@ -53,6 +62,11 @@ fun DiscoverCategoryFilterSheet(
     onResetFilterState: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    var yearInput by rememberSaveable { mutableStateOf(filterState.selectedYear?.toString().orEmpty()) }
+    LaunchedEffect(filterState.selectedYear) {
+        filterState.selectedYear?.let { yearInput = it.toString() }
+    }
+
     val displayGenres = remember(genres, rawItems) {
         if (genres.isNotEmpty()) {
             genres.map { it.id.toInt() to it.name }
@@ -91,7 +105,12 @@ fun DiscoverCategoryFilterSheet(
                     fontWeight = FontWeight.Bold,
                 )
                 if (filterState.isActive) {
-                    IconButton(onClick = onResetFilterState) {
+                    IconButton(
+                        onClick = {
+                            yearInput = ""
+                            onResetFilterState()
+                        },
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Restore,
                             contentDescription = mokoString(MR.strings.reset),
@@ -113,34 +132,36 @@ fun DiscoverCategoryFilterSheet(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
 
-                    FilterChip(
-                        selected = true,
-                        onClick = {
-                            val newOrder = if (filterState.sortOrder == SortOrder.Asc) {
-                                SortOrder.Desc
-                            } else {
-                                SortOrder.Asc
-                            }
-                            onFilterStateChanged(filterState.copy(sortOrder = newOrder))
-                        },
-                        label = {
-                            Text(
-                                mokoString(filterState.sortOrder.resource),
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = if (filterState.sortOrder == SortOrder.Asc) {
-                                    Icons.Default.ArrowUpward
+                    if (filterState.sortBy != DiscoverSortBy.RATING) {
+                        FilterChip(
+                            selected = true,
+                            onClick = {
+                                val newOrder = if (filterState.sortOrder == SortOrder.Asc) {
+                                    SortOrder.Desc
                                 } else {
-                                    Icons.Default.ArrowDownward
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
-                        shape = MaterialTheme.shapes.small,
-                    )
+                                    SortOrder.Asc
+                                }
+                                onFilterStateChanged(filterState.copy(sortOrder = newOrder))
+                            },
+                            label = {
+                                Text(
+                                    mokoString(filterState.sortOrder.resource),
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (filterState.sortOrder == SortOrder.Asc) {
+                                        Icons.Default.ArrowUpward
+                                    } else {
+                                        Icons.Default.ArrowDownward
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            shape = MaterialTheme.shapes.small,
+                        )
+                    }
                 }
 
                 FlowRow(
@@ -151,7 +172,16 @@ fun DiscoverCategoryFilterSheet(
                         val isSelected = filterState.sortBy == option
                         FilterChip(
                             selected = isSelected,
-                            onClick = { onFilterStateChanged(filterState.copy(sortBy = option)) },
+                            onClick = {
+                                onFilterStateChanged(
+                                    filterState.copy(
+                                        sortBy = option,
+                                        sortOrder = if (option == DiscoverSortBy.RATING) SortOrder.Desc else filterState.sortOrder,
+                                        minimumVoteCount = filterState.minimumVoteCount.takeIf { option == DiscoverSortBy.RATING },
+                                    ),
+                                )
+                            },
+                            modifier = Modifier.testTag("discover-filter-sort-${option.name.lowercase()}"),
                             label = { Text(mokoString(option.resource)) },
                             leadingIcon = if (isSelected) {
                                 { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
@@ -160,6 +190,58 @@ fun DiscoverCategoryFilterSheet(
                             },
                             shape = MaterialTheme.shapes.small,
                         )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = mokoString(MR.strings.year),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                OutlinedTextField(
+                    value = yearInput,
+                    onValueChange = { input ->
+                        yearInput = input.filter(Char::isDigit).take(4)
+                        val selectedYear = yearInput.toIntOrNull()?.takeIf { yearInput.length == 4 && it in 1000..9999 }
+                        onFilterStateChanged(filterState.copy(selectedYear = selectedYear))
+                    },
+                    label = { Text(mokoString(MR.strings.year)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("discover-filter-year"),
+                )
+            }
+
+            if (filterState.sortBy == DiscoverSortBy.RATING) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = mokoString(MR.strings.discover_minimum_votes),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        listOf(100, 500, 1000).forEach { voteCount ->
+                            val selectedVoteCount = filterState.minimumVoteCount ?: 100
+                            FilterChip(
+                                selected = selectedVoteCount == voteCount,
+                                onClick = { onFilterStateChanged(filterState.copy(minimumVoteCount = voteCount)) },
+                                modifier = Modifier.testTag("discover-filter-minimum-votes-$voteCount"),
+                                label = { Text(voteCount.toString()) },
+                                leadingIcon = if (selectedVoteCount == voteCount) {
+                                    { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }
+                                } else {
+                                    null
+                                },
+                                shape = MaterialTheme.shapes.small,
+                            )
+                        }
                     }
                 }
             }
@@ -198,6 +280,7 @@ fun DiscoverCategoryFilterSheet(
                                     val newGenre = if (isSelected) null else genreId
                                     onFilterStateChanged(filterState.copy(selectedGenreId = newGenre))
                                 },
+                                modifier = Modifier.testTag("discover-filter-genre-$genreId"),
                                 label = { Text(genreName) },
                                 leadingIcon = if (isSelected) {
                                     { Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }

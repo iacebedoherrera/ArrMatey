@@ -4,6 +4,8 @@ import com.dnfapps.arrmatey.client.paging.BasePagingSource
 import com.dnfapps.arrmatey.client.paging.PageInfo
 import com.dnfapps.arrmatey.client.paging.PageResult
 import com.dnfapps.arrmatey.client.paging.PagingSource
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogPagination
+import com.dnfapps.arrmatey.discover.model.DiscoverCatalogQuery
 import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.model.OperationStatus
@@ -295,33 +297,33 @@ class SeerrInstanceRepository(
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
 
-    fun getDiscoverMoviesPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+    fun getDiscoverMoviesPaging(query: DiscoverCatalogQuery = DiscoverCatalogQuery()): PagingSource<DiscoverResult> = BasePagingSource(
         fetcher = { page ->
-            client.getDiscoverMovies(page = page)
+            client.getDiscoverMovies(page = page, query = query)
         },
         processor = { response ->
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
 
-    fun getDiscoverTvPaging(): PagingSource<DiscoverResult> = BasePagingSource(
+    fun getDiscoverTvPaging(query: DiscoverCatalogQuery = DiscoverCatalogQuery()): PagingSource<DiscoverResult> = BasePagingSource(
         fetcher = { page ->
-            client.getDiscoverTv(page = page)
+            client.getDiscoverTv(page = page, query = query)
         },
         processor = { response ->
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
@@ -334,7 +336,7 @@ class SeerrInstanceRepository(
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
@@ -347,7 +349,7 @@ class SeerrInstanceRepository(
             PageResult(
                 items = response.results,
                 totalItemCount = response.totalResults,
-                hasNextPage = response.page < response.totalPages,
+                hasNextPage = DiscoverCatalogPagination.hasNextPage(response.page, response.totalPages),
             )
         },
     )
