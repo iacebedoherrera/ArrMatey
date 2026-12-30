@@ -10,6 +10,8 @@ import com.dnfapps.arrmatey.arr.state.ContentFilter
 import com.dnfapps.arrmatey.compose.DashboardCards
 import com.dnfapps.arrmatey.compose.utils.SortBy
 import com.dnfapps.arrmatey.compose.utils.SortOrder
+import com.dnfapps.arrmatey.discover.model.DiscoverListScope
+import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.downloadclient.model.DownloadGroupByMode
 import com.dnfapps.arrmatey.downloadclient.model.DownloadLayoutMode
 import com.dnfapps.arrmatey.downloadclient.state.DownloadQueueSortState
@@ -26,6 +28,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -132,6 +135,20 @@ interface PreferencesStore {
 
     fun resetDiscoverSectionPreferences()
 
+    fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>>
+
+    suspend fun saveDiscoverList(list: SavedDiscoverList)
+
+    suspend fun deleteDiscoverList(
+        listId: String,
+        listScope: DiscoverListScope,
+    )
+
+    suspend fun reorderDiscoverLists(
+        listScope: DiscoverListScope,
+        orderedIds: List<String>,
+    )
+
     fun markReleaseNotesAsSeen()
 
     fun markFirstLaunchComplete()
@@ -223,6 +240,17 @@ class DefaultPreferencesStore(
     override val discoverSectionPreferences: Flow<DiscoverSectionPreferences> =
         dataStore.data.map { preferences ->
             DiscoverSectionPreferencesSerializer.deserialize(preferences[PreferenceKeys.DISCOVER_SECTION_PREFERENCES])
+        }
+
+    override fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>> =
+        if (listScope.instanceId <= 0 || listScope.userId <= 0) {
+            flowOf(emptyList())
+        } else {
+            dataStore.data.map { preferences ->
+                SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+                    .filter { it.scope == listScope }
+                    .sortedBy { it.position }
+            }
         }
 
     override val showInfoCards: Flow<Map<InstanceType, Boolean>> =
@@ -559,6 +587,72 @@ class DefaultPreferencesStore(
             dataStore.edit { preferences ->
                 preferences.remove(PreferenceKeys.DISCOVER_SECTION_PREFERENCES)
             }
+        }
+    }
+
+    override suspend fun saveDiscoverList(list: SavedDiscoverList) {
+        require(list.id.isNotBlank()) { "Discover list id cannot be blank" }
+        require(list.name.isNotBlank()) { "Discover list name cannot be blank" }
+        require(list.scope.instanceId > 0) { "Discover list instance id must be positive" }
+        require(list.scope.userId > 0) { "Discover list user id must be positive" }
+        require(list.position >= 0) { "Discover list position cannot be negative" }
+        require(list.filter.selectedYear == null || list.filter.selectedYear in 1..9999) {
+            "Discover list year must be between 1 and 9999"
+        }
+        require(list.filter.minimumVoteCount == null || list.filter.minimumVoteCount >= 0) {
+            "Discover list minimum vote count cannot be negative"
+        }
+
+        dataStore.edit { preferences ->
+            val lists = SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+            val existing = lists.firstOrNull { it.id == list.id }
+            require(existing == null || existing.scope == list.scope) {
+                "Discover list id cannot be moved to another user, instance, or source"
+            }
+            val updated = if (existing == null) {
+                lists + list.copy(name = list.name.trim())
+            } else {
+                lists.map { saved ->
+                    if (saved.id == list.id) list.copy(name = list.name.trim()) else saved
+                }
+            }
+            preferences[PreferenceKeys.SAVED_DISCOVER_LISTS] = SavedDiscoverListsSerializer.serialize(updated)
+        }
+    }
+
+    override suspend fun deleteDiscoverList(
+        listId: String,
+        listScope: DiscoverListScope,
+    ) {
+        if (listScope.instanceId <= 0 || listScope.userId <= 0) return
+
+        dataStore.edit { preferences ->
+            val lists = SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+            val updated = lists.filterNot { it.id == listId && it.scope == listScope }
+            if (updated != lists) {
+                preferences[PreferenceKeys.SAVED_DISCOVER_LISTS] = SavedDiscoverListsSerializer.serialize(updated)
+            }
+        }
+    }
+
+    override suspend fun reorderDiscoverLists(
+        listScope: DiscoverListScope,
+        orderedIds: List<String>,
+    ) {
+        if (listScope.instanceId <= 0 || listScope.userId <= 0) return
+
+        dataStore.edit { preferences ->
+            val lists = SavedDiscoverListsSerializer.deserialize(preferences[PreferenceKeys.SAVED_DISCOVER_LISTS])
+            val scopedLists = lists.filter { it.scope == listScope }
+            if (orderedIds.size != scopedLists.size || orderedIds.toSet() != scopedLists.map { it.id }.toSet()) {
+                return@edit
+            }
+
+            val positions = orderedIds.withIndex().associate { it.value to it.index }
+            val updated = lists.map { list ->
+                if (list.scope == listScope) list.copy(position = positions.getValue(list.id)) else list
+            }
+            preferences[PreferenceKeys.SAVED_DISCOVER_LISTS] = SavedDiscoverListsSerializer.serialize(updated)
         }
     }
 

@@ -3,7 +3,9 @@ package com.dnfapps.arrmatey.discover.model
 import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import dev.icerock.moko.resources.StringResource
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class DiscoverCategory(
     val title: StringResource,
 ) {
