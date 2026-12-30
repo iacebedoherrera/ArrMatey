@@ -1,9 +1,11 @@
 package com.dnfapps.arrmatey.discover
 
+import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.discover.model.DiscoverCatalogOrdering
 import com.dnfapps.arrmatey.discover.model.DiscoverCatalogPagination
 import com.dnfapps.arrmatey.discover.model.DiscoverCatalogQuery
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
+import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.RequestType
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +21,7 @@ class DiscoverCatalogQueryTest {
                 genreId = 28,
                 year = 2026,
                 sortBy = DiscoverSortBy.RATING,
-                sortOrder = com.dnfapps.arrmatey.compose.utils.SortOrder.Asc,
+                sortOrder = SortOrder.Asc,
             ).toSeerrParameters(page = 2, mediaType = RequestType.Movie)
 
         assertEquals(2, parameters["page"])
@@ -82,7 +84,7 @@ class DiscoverCatalogQueryTest {
                 result(id = 2, rating = 9.0, votes = 100),
             )
 
-        val sorted = DiscoverCatalogOrdering.sort(items, DiscoverSortBy.RATING, com.dnfapps.arrmatey.compose.utils.SortOrder.Asc)
+        val sorted = DiscoverCatalogOrdering.sort(items, DiscoverSortBy.RATING, SortOrder.Asc)
 
         assertEquals(listOf(2L, 6L, 7L, 9L), sorted.map { it.id })
     }
@@ -92,7 +94,7 @@ class DiscoverCatalogQueryTest {
         rating: Double,
         votes: Int,
     ) =
-        com.dnfapps.arrmatey.seerr.api.model.DiscoverResult(
+        DiscoverResult(
             id = id,
             mediaType = RequestType.Movie,
             voteAverage = rating,

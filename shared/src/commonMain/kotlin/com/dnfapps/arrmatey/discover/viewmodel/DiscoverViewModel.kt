@@ -233,9 +233,7 @@ class DiscoverViewModel(
         items: List<DiscoverResult>,
         sortBy: DiscoverSortBy,
         sortOrder: SortOrder,
-    ): List<DiscoverResult> {
-        return DiscoverCatalogOrdering.sort(items, sortBy, sortOrder)
-    }
+    ): List<DiscoverResult> = DiscoverCatalogOrdering.sort(items, sortBy, sortOrder)
 
     private fun enrichAndFilter(
         sourceFlow: StateFlow<PagedData<DiscoverResult>>,

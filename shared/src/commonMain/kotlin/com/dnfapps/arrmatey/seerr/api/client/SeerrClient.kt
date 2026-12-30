@@ -249,16 +249,15 @@ interface SeerrClient {
     suspend fun closeIssue(issueId: Long): NetworkResult<Unit>
 }
 
-private fun invalidDiscoverPage(page: Int): NetworkResult.Error? =
-    if (DiscoverCatalogPagination.isValidPage(page)) {
-        null
-    } else {
-        NetworkResult.Error(
-            code = 400,
-            message = "TMDB discovery pages must be between 1 and ${DiscoverCatalogPagination.MAX_PAGE}",
-            errorType = ErrorType.Http,
-        )
-    }
+private fun invalidDiscoverPage(page: Int): NetworkResult.Error? = if (DiscoverCatalogPagination.isValidPage(page)) {
+    null
+} else {
+    NetworkResult.Error(
+        code = 400,
+        message = "TMDB discovery pages must be between 1 and ${DiscoverCatalogPagination.MAX_PAGE}",
+        errorType = ErrorType.Http,
+    )
+}
 
 class SeerrClientImpl(
     private val instance: Instance,

@@ -34,8 +34,7 @@ data class DiscoverFilterState(
             hideInLibrary
 }
 
-fun DiscoverFilterState.toCatalogQuery(): DiscoverCatalogQuery =
-    DiscoverCatalogQuery(
+fun DiscoverFilterState.toCatalogQuery(): DiscoverCatalogQuery = DiscoverCatalogQuery(
         genreId = selectedGenreId,
         year = selectedYear,
         sortBy = sortBy,

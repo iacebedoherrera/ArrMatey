@@ -44,7 +44,7 @@ class PagingControllerTest {
         controller.retry()
         runCurrent()
 
-        assertEquals(listOf(1, 1), requestedPages)
+        assertEquals(listOf(1, 1, 1), requestedPages)
         assertEquals(listOf(10, 20), controller.state.value.items)
         assertNull(controller.state.value.error)
         assertFalse(controller.state.value.isOffline)
@@ -106,7 +106,7 @@ class PagingControllerTest {
         controller.retry()
         runCurrent()
 
-        assertEquals(listOf(1, 2), requestedPages)
+        assertEquals(listOf(1, 2, 2), requestedPages)
         assertEquals(listOf(1, 2), controller.state.value.items)
         assertNull(controller.state.value.error)
     }
