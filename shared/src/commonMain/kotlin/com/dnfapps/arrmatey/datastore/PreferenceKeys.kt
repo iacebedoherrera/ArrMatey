@@ -61,6 +61,7 @@ internal object PreferenceKeys {
     val SEARCH_SHOW_BANNERS = booleanPreferencesKey("searchShowBanners")
     val DUAL_PANEL_SUPPORT = booleanPreferencesKey("dualPanelSupport")
     val SMART_ADD_SEERR_ACTION = stringPreferencesKey("smartAddSeerrAction")
+    val TMDB_API_READ_ACCESS_TOKEN = stringPreferencesKey("tmdbApiReadAccessToken")
     val COMBINE_SEERR_ARR_MEDIA = booleanPreferencesKey("combineSeerrArrMedia")
     val BAZARR_DETAILS_INTEGRATION = booleanPreferencesKey("bazarrDetailsIntegration")
     val TRACEARR_DETAILS_INTEGRATION = booleanPreferencesKey("tracearrDetailsIntegration")

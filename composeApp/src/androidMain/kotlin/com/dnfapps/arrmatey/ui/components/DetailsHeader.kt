@@ -52,6 +52,7 @@ import com.dnfapps.arrmatey.ui.theme.ArrOrange
 import com.dnfapps.arrmatey.utils.dp
 import com.dnfapps.arrmatey.utils.format
 import com.dnfapps.arrmatey.utils.mokoPlural
+import com.dnfapps.arrmatey.utils.mokoString
 import dev.icerock.moko.resources.compose.painterResource
 
 @Composable
@@ -153,30 +154,57 @@ fun RatingsSection(ratings: List<RatingItem>) {
                             rating.url?.let { context.openLink(it) }
                         },
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                     ) {
-                        rating.icon?.let { icon ->
-                            Icon(
-                                painter = painterResource(icon),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            rating.icon?.let { icon ->
+                                Icon(
+                                    painter = painterResource(icon),
+                                    contentDescription = rating.source,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            } ?: Icon(
+                                imageVector = Icons.Default.Star,
                                 contentDescription = null,
-                                tint = Color.Unspecified,
+                                tint = ArrOrange,
                                 modifier = Modifier.size(16.dp),
                             )
-                        } ?: Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = ArrOrange,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = rating.score,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                            rating.source?.let { source ->
+                                Text(
+                                    text = source,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = rating.score,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        val metadata =
+                            listOfNotNull(
+                                rating.voteCount?.let { mokoString(MR.strings.rating_votes_count, it) },
+                                rating.sourceUpdatedAt?.let { mokoString(MR.strings.rating_source_updated_on, it) }
+                                    ?: rating.fetchedAt?.let { mokoString(MR.strings.rating_checked_on, it) },
+                            )
+                        if (metadata.isNotEmpty()) {
+                            Text(
+                                text = metadata.joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

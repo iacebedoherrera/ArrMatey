@@ -60,19 +60,40 @@ struct MediaDetailsHeader: View {
                         if !ratings.isEmpty {
                             FlowLayout(spacing: 12) {
                                 ForEach(ratings, id: \.self) { rating in
-                                    HStack(spacing: 4) {
-                                        if let icon = rating.icon {
-                                            Image(resource: icon)
-                                                .resizable()
-                                                .frame(width: 16, height: 16)
-                                        } else {
-                                            Image(systemName: "star.fill")
-                                                .foregroundColor(.arrOrange)
-                                                .font(.system(size: 16))
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 4) {
+                                            if let icon = rating.icon {
+                                                Image(resource: icon)
+                                                    .resizable()
+                                                    .frame(width: 16, height: 16)
+                                            } else {
+                                                Image(systemName: "star.fill")
+                                                    .foregroundColor(.arrOrange)
+                                                    .font(.system(size: 16))
+                                            }
+                                            if let source = rating.source {
+                                                Text(source)
+                                                    .font(.system(size: 12, weight: .semibold))
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                            Text(rating.score)
+                                                .font(.system(size: 16, weight: .bold))
+                                                .fixedSize(horizontal: true, vertical: false)
                                         }
-                                        Text(rating.score)
-                                            .font(.system(size: 16, weight: .bold))
-                                            .fixedSize(horizontal: true, vertical: false)
+                                        if let voteCount = rating.voteCount {
+                                            Text(String(format: MR.strings().rating_votes_count.localized(), voteCount.intValue))
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        if let sourceUpdatedAt = rating.sourceUpdatedAt {
+                                            Text(String(format: MR.strings().rating_source_updated_on.localized(), sourceUpdatedAt))
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(.secondary)
+                                        } else if let fetchedAt = rating.fetchedAt {
+                                            Text(String(format: MR.strings().rating_checked_on.localized(), fetchedAt))
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
                                     .contentShape(Rectangle())
                                     .onTapGesture {

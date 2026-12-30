@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class PreferencesStoreTest {
@@ -37,6 +38,29 @@ class PreferencesStoreTest {
     private suspend fun CoroutineScope.awaitWrites() = coroutineContext.job.children
         .toList()
         .forEach { it.join() }
+
+    @Test
+    fun testTmdbApiReadAccessTokenCanBeSavedAndRemoved() = runBlocking {
+        val file = tmpFolder.newFile("test_tmdb_token.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create { file }
+
+        every { dataStoreFactory.provideDataStore() } returns dataStore
+        every { dataStoreFactory.defaultAppColor } returns AppColor.ArrMatey
+
+        val scope = defaultPreferencesScope()
+        val preferencesStore = PreferencesStore(dataStoreFactory, scope)
+
+        assertEquals(null, preferencesStore.tmdbApiReadAccessToken.first())
+
+        preferencesStore.setTmdbApiReadAccessToken(" personal-token ")
+        scope.awaitWrites()
+        assertEquals("personal-token", preferencesStore.tmdbApiReadAccessToken.first())
+        assertNotEquals("personal-token", dataStore.data.first()[PreferenceKeys.TMDB_API_READ_ACCESS_TOKEN])
+
+        preferencesStore.setTmdbApiReadAccessToken(null)
+        scope.awaitWrites()
+        assertEquals(null, preferencesStore.tmdbApiReadAccessToken.first())
+    }
 
     @Test
     fun testTabPreferencesMigration() = runTest {
