@@ -14,7 +14,7 @@
 ## 3. Validación y seguimiento
 
 - [x] 3.1 Ejecutar `openspec validate --strict` y `actionlint`; intentar el build Android de release y registrar los límites de JDK/secretos locales.
-- [ ] 3.2 Registrar en Jira el commit/PR, evidencias, decisiones y criterios que sigan pendientes; mantener Jira en curso mientras falten publicación autorizada, rollback instalable o prueba en dispositivo.
+- [x] 3.2 Registrar en Jira el commit/PR, evidencias, decisiones y criterios que sigan pendientes; mantener Jira en curso mientras falten publicación autorizada, rollback instalable o prueba en dispositivo.
 
 ## Workflow follow-up
 
