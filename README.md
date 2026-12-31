@@ -19,6 +19,10 @@
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/owenlejeune/ArrMatey/"><img src="https://github.com/ImranR98/Obtainium/blob/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" align="center" height="80"/></a>
 <a href="https://github.com/owenlejeune/ArrMatey/releases" target="_blank"><img src="https://github.com/machiav3lli/oandbackupx/blob/034b226cea5c1b30eb4f6a6f313e4dadcbb0ece4/badge_github.png" alt="Get it on Github" align="center" height="80"></a>
 
+### Android personalizado del fork
+
+La aplicación Android personalizada se distribuye por separado de la versión upstream. Consulta las [GitHub Releases del fork](https://github.com/iacebedoherrera/ArrMatey/releases) y la [guía de instalación, actualización, migración y rollback](docs/release/android-github-releases.md). La feed se activará cuando se autorice y publique la primera release personalizada.
+
 ## Features
 
 ### Combined Dashboard
