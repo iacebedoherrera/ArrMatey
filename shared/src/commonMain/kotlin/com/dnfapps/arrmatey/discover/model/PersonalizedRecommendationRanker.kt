@@ -156,7 +156,8 @@ object PersonalizedRecommendationRanker {
         while (remaining.isNotEmpty() && selected.size < limit) {
             val lastTwoPrimaryGenres = selected.takeLast(2).map { it.candidate.media.genreIds.firstOrNull() }
             val mustChangePrimaryGenre = lastTwoPrimaryGenres.size == 2 &&
-                lastTwoPrimaryGenres.first() != null && lastTwoPrimaryGenres.first() == lastTwoPrimaryGenres.last()
+                lastTwoPrimaryGenres.first() != null &&
+                lastTwoPrimaryGenres.first() == lastTwoPrimaryGenres.last()
             val alternatives = if (mustChangePrimaryGenre) {
                 remaining.filter { it.candidate.media.genreIds.firstOrNull() != lastTwoPrimaryGenres.last() }
             } else {
@@ -198,8 +199,7 @@ object PersonalizedRecommendationRanker {
             mediaInfo.status4k == SeerrMediaStatus.Processing.value
     }
 
-    private fun isAvailable(item: DiscoverResult): Boolean =
-        item.isAvailableInLibrary ||
+    private fun isAvailable(item: DiscoverResult): Boolean = item.isAvailableInLibrary ||
             item.mediaInfo?.status4k == SeerrMediaStatus.PartiallyAvailable.value ||
             item.mediaInfo?.status4k == SeerrMediaStatus.Available.value
 

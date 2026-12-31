@@ -11,6 +11,7 @@ import com.dnfapps.arrmatey.client.paging.PagingController
 import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.datastore.DiscoverSectionPreferences
+import com.dnfapps.arrmatey.datastore.PlexRecommendationConsent
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationRanker
 import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationsState
@@ -59,6 +60,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -821,6 +823,16 @@ class DiscoverViewModel(
                 return@launch
             }
 
+            val seerr = seerrRepository.value
+            if (seerr != null) {
+                if (_movieGenres.value.isEmpty()) {
+                    getGenresUseCase.getMovieGenres(seerr).onSuccess { _movieGenres.value = it }
+                }
+                if (_tvGenres.value.isEmpty()) {
+                    getGenresUseCase.getTvGenres(seerr).onSuccess { _tvGenres.value = it }
+                }
+            }
+
             val nowMillis = Clock.System.now().toEpochMilliseconds()
             val history = if (!forceRefresh && cachedRecommendationHistoryAt > 0L && nowMillis - cachedRecommendationHistoryAt < 15 * 60 * 1000L) {
                 cachedRecommendationHistory
@@ -857,7 +869,6 @@ class DiscoverViewModel(
             }
 
             val candidates = recommendationCandidates()
-            val seerr = seerrRepository.value
             val imdbRatings = if (seerr == null) emptyMap() else loadImdbRatings(seerr, candidates)
             val ranked = PersonalizedRecommendationRanker.rank(
                 candidates = candidates.map { candidate ->
@@ -900,6 +911,16 @@ class DiscoverViewModel(
             if (!enabled) {
                 recommendationRefreshPending = false
                 recommendationJob?.cancel()
+                val profileName = _personalizedRecommendations.value.profileDisplayName
+                val profileAccountId = _personalizedRecommendations.value.profileAccountId
+                clearCachedRecommendationHistory()
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.CONSENT_REQUIRED,
+                    profileDisplayName = profileName,
+                    profileAccountId = profileAccountId,
+                    canEnableConsent = repository != null,
+                )
+
                 val integrationId = repository?.integration?.id
                 if (integrationId != null && integrationId > 0) {
                     val currentAccountId = (repository.getValidatedAccountIdentity() as? NetworkResult.Success)?.data?.accountId
@@ -916,15 +937,6 @@ class DiscoverViewModel(
                             )
                         }
                 }
-                val profileName = _personalizedRecommendations.value.profileDisplayName
-                val profileAccountId = _personalizedRecommendations.value.profileAccountId
-                clearCachedRecommendationHistory()
-                _personalizedRecommendations.value = fallbackRecommendationState(
-                    reason = RecommendationFallbackReason.CONSENT_REQUIRED,
-                    profileDisplayName = profileName,
-                    profileAccountId = profileAccountId,
-                    canEnableConsent = repository != null,
-                )
                 return@launch
             }
 
@@ -935,6 +947,10 @@ class DiscoverViewModel(
                 )
                 return@launch
             }
+            _personalizedRecommendations.value = fallbackRecommendationState(
+                reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                canEnableConsent = true,
+            ).copy(isLoading = true)
             val identity = (repository.getValidatedAccountIdentity() as? NetworkResult.Success)?.data
             val accountId = identity?.accountId
             if (accountId == null) {
@@ -978,9 +994,6 @@ class DiscoverViewModel(
         }
         if (metadataResults.any { it == null }) return null
 
-        val genreLookup = (_movieGenres.value + _tvGenres.value)
-            .filter { it.id in 1..Int.MAX_VALUE.toLong() }
-            .associate { it.name.trim().lowercase() to it.id.toInt() }
         return metadataResults.mapNotNull { result ->
             result ?: return@mapNotNull null
             val (event, metadata) = result
@@ -993,7 +1006,7 @@ class DiscoverViewModel(
             val viewedAt = event.viewedAt ?: metadata.lastViewedAt?.toLong()
             if (tmdbId == null || tmdbId <= 0L || viewedAt == null) return@mapNotNull null
             val genreIds = metadata.genres.mapNotNull { genre ->
-                genre.tag?.trim()?.lowercase()?.let(genreLookup::get)
+                genre.tag?.let { genreIdFor(it, mediaType) }
             }.toSet()
             RecommendationHistoryItem(
                 mediaType = mediaType,
@@ -1008,6 +1021,18 @@ class DiscoverViewModel(
         guid.startsWith("tmdb://") -> guid.removePrefix("tmdb://").substringBefore('?').toLongOrNull()
         guid.contains("themoviedb://") -> guid.substringAfter("themoviedb://").substringBefore('?').toLongOrNull()
         else -> null
+    }
+
+    private fun genreIdFor(
+        genreName: String,
+        mediaType: RequestType,
+    ): Int? {
+        val normalizedName = genreName.trim().lowercase()
+        val genres = if (mediaType == RequestType.Movie) _movieGenres.value else _tvGenres.value
+        val currentGenreId = genres.firstOrNull { it.name.trim().equals(normalizedName, ignoreCase = true) }?.id
+        if (currentGenreId != null && currentGenreId in 1..Int.MAX_VALUE.toLong()) return currentGenreId.toInt()
+        val canonicalIds = if (mediaType == RequestType.Movie) PLEX_MOVIE_GENRE_IDS else PLEX_TV_GENRE_IDS
+        return canonicalIds[normalizedName]
     }
 
     private suspend fun loadImdbRatings(
@@ -1086,3 +1111,48 @@ class DiscoverViewModel(
         }
     }
 }
+
+private val PLEX_MOVIE_GENRE_IDS = mapOf(
+    "action" to 28,
+    "adventure" to 12,
+    "animation" to 16,
+    "comedy" to 35,
+    "crime" to 80,
+    "documentary" to 99,
+    "drama" to 18,
+    "family" to 10751,
+    "fantasy" to 14,
+    "history" to 36,
+    "horror" to 27,
+    "music" to 10402,
+    "mystery" to 9648,
+    "romance" to 10749,
+    "science fiction" to 878,
+    "sci-fi" to 878,
+    "tv movie" to 10770,
+    "thriller" to 53,
+    "war" to 10752,
+    "western" to 37,
+)
+
+private val PLEX_TV_GENRE_IDS = mapOf(
+    "action" to 10759,
+    "action & adventure" to 10759,
+    "adventure" to 10759,
+    "animation" to 16,
+    "comedy" to 35,
+    "crime" to 80,
+    "documentary" to 99,
+    "drama" to 18,
+    "family" to 10751,
+    "kids" to 10762,
+    "mystery" to 9648,
+    "news" to 10763,
+    "reality" to 10764,
+    "sci-fi & fantasy" to 10765,
+    "science fiction & fantasy" to 10765,
+    "soap" to 10766,
+    "talk" to 10767,
+    "war & politics" to 10768,
+    "western" to 37,
+)

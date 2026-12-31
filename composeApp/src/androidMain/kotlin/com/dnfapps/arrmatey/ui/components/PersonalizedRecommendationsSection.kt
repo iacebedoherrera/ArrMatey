@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -61,8 +61,11 @@ fun PersonalizedRecommendationsSection(
                 TextButton(onClick = { onConsentToggle(!state.consentEnabled) }) {
                     Text(
                         text = mokoString(
-                            if (state.consentEnabled) MR.strings.discover_recommendations_disable
-                            else MR.strings.discover_recommendations_enable,
+                            if (state.consentEnabled) {
+                                MR.strings.discover_recommendations_disable
+                            } else {
+                                MR.strings.discover_recommendations_enable
+                            },
                         ),
                     )
                 }
@@ -72,8 +75,11 @@ fun PersonalizedRecommendationsSection(
         if (!state.isPersonalized) {
             Text(
                 text = mokoString(
-                    if (state.isLoading) MR.strings.discover_recommendations_loading
-                    else state.fallbackReason.descriptionResource(),
+                    if (state.isLoading) {
+                        MR.strings.discover_recommendations_loading
+                    } else {
+                        state.fallbackReason.descriptionResource()
+                    },
                 ),
                 modifier = Modifier.padding(horizontal = 16.dp),
                 style = MaterialTheme.typography.bodySmall,

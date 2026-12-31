@@ -31,6 +31,7 @@ data class PlexPlaybackHistoryContainer(
 @Serializable
 data class PlexPlaybackHistoryItem(
     @SerialName("accountID") private val accountIdValue: JsonElement? = null,
+    @SerialName("viewedAt")
     private val viewedAtValue: JsonElement? = null,
     val ratingKey: String? = null,
     val type: String? = null,

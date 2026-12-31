@@ -13,12 +13,11 @@ internal object PlexRecommendationConsentSerializer {
     private val encodeJson = Json { encodeDefaults = true }
     private val decodeJson = Json { ignoreUnknownKeys = true }
 
-    fun serialize(consents: Set<PlexRecommendationConsent>): String =
-        encodeJson.encodeToString(
-            consents.sortedWith(
-                compareBy<PlexRecommendationConsent> { it.integrationId }.thenBy { it.accountId },
-            ),
-        )
+    fun serialize(consents: Set<PlexRecommendationConsent>): String = encodeJson.encodeToString(
+        consents.sortedWith(
+            compareBy<PlexRecommendationConsent> { it.integrationId }.thenBy { it.accountId },
+        ),
+    )
 
     fun deserialize(jsonString: String?): Set<PlexRecommendationConsent> {
         if (jsonString.isNullOrBlank()) return emptySet()
