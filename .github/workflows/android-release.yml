@@ -1,0 +1,200 @@
+name: Prepare or publish Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión X.Y.Z incluida en `versionName` y en el tag `vX.Y.Z`
+        required: true
+        type: string
+        default: "1.2.4"
+      publish:
+        description: Publicar la GitHub Release desde el tag existente seleccionado
+        required: true
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build and verify signed APK
+    runs-on: ubuntu-latest
+    environment: arrmatey-firebase-release
+    permissions:
+      contents: read
+    steps:
+      - name: Validate version and release reference
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          PUBLISH_RELEASE: ${{ inputs.publish }}
+        run: |
+          if [[ ! "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Invalid version. Use X.Y.Z, for example 1.2.4." >&2
+            exit 1
+          fi
+          if [[ "$PUBLISH_RELEASE" == "true" && "$GITHUB_REF" != "refs/tags/v${RELEASE_VERSION}" ]]; then
+            echo "Publishing requires the existing matching tag v${RELEASE_VERSION}." >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v${RELEASE_VERSION}" ]]; then
+            echo "The selected tag does not match the requested version." >&2
+            exit 1
+          fi
+
+      - name: Check out selected release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          java-version: "21"
+          distribution: temurin
+
+      - name: Validate release notes
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: test -s "docs/releases/v${RELEASE_VERSION}.md"
+
+      - name: Prepare temporary Firebase client config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          if not raw:
+              raise SystemExit("Missing GOOGLE_SERVICES_JSON environment secret")
+          try:
+              config = json.loads(raw)
+          except json.JSONDecodeError as exc:
+              raise SystemExit("GOOGLE_SERVICES_JSON is not valid JSON") from exc
+          expected_package = "io.github.iacebedoherrera.arrmatey"
+          clients = config.get("client", [])
+          if not any(
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              == expected_package
+              for client in clients
+          ):
+              raise SystemExit("GOOGLE_SERVICES_JSON does not contain the configured release application")
+          path = pathlib.Path("composeApp/src/release/google-services.json")
+          path.parent.mkdir(parents=True, exist_ok=True)
+          path.write_text(raw)
+          path.chmod(0o600)
+          print("Firebase client config prepared for the release variant (contents withheld).")
+          PY
+
+      - name: Prepare temporary release signing files
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib
+
+          values = {
+              "ANDROID_KEYSTORE_BASE64": os.environ.get("ANDROID_KEYSTORE_BASE64", ""),
+              "ANDROID_STORE_PASSWORD": os.environ.get("ANDROID_STORE_PASSWORD", ""),
+              "ANDROID_KEY_ALIAS": os.environ.get("ANDROID_KEY_ALIAS", ""),
+              "ANDROID_KEY_PASSWORD": os.environ.get("ANDROID_KEY_PASSWORD", ""),
+          }
+          missing = [key for key, value in values.items() if not value]
+          if missing:
+              raise SystemExit("Missing required environment secrets: " + ", ".join(missing))
+          try:
+              keystore = base64.b64decode(values["ANDROID_KEYSTORE_BASE64"], validate=True)
+          except Exception as exc:
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid base64") from exc
+          if len(keystore) < 100:
+              raise SystemExit("Decoded keystore is unexpectedly small; refusing to build")
+          key_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "arrmatey-release.jks"
+          key_path.write_bytes(keystore)
+          key_path.chmod(0o600)
+
+          def prop(value):
+              return (value.replace("\\", "\\\\").replace("\n", "\\n")
+                      .replace("\r", "\\r").replace("\t", "\\t")
+                      .replace("=", "\\=").replace(":", "\\:")
+                      .replace("#", "\\#").replace("!", "\\!"))
+
+          props = pathlib.Path("keystore.properties")
+          props.write_text("\n".join([
+              "storeFile=" + prop(str(key_path)),
+              "storePassword=" + prop(values["ANDROID_STORE_PASSWORD"]),
+              "keyAlias=" + prop(values["ANDROID_KEY_ALIAS"]),
+              "keyPassword=" + prop(values["ANDROID_KEY_PASSWORD"]),
+              "",
+          ]))
+          props.chmod(0o600)
+          PY
+
+      - name: Build release APK
+        run: ./gradlew --no-daemon :composeApp:assembleRelease
+
+      - name: Verify APK identity, version, signature, and hash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          APK="composeApp/build/outputs/apk/release/composeApp-release.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          BADGING="$("$BUILD_TOOLS/aapt" dump badging "$APK")"
+          grep -F "package: name='io.github.iacebedoherrera.arrmatey'" <<< "$BADGING"
+          grep -F "versionName='${RELEASE_VERSION}'" <<< "$BADGING"
+          grep -E "versionCode='[1-9][0-9]*'" <<< "$BADGING"
+
+          mkdir -p release-assets
+          cp "$APK" "release-assets/ArrMatey-v${RELEASE_VERSION}.apk"
+          cp "docs/releases/v${RELEASE_VERSION}.md" "release-assets/CHANGELOG-v${RELEASE_VERSION}.md"
+          cd release-assets
+          sha256sum "ArrMatey-v${RELEASE_VERSION}.apk" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+
+      - name: Upload signed release candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-release-v${{ inputs.version }}
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove temporary signing and Firebase files
+        if: always()
+        run: |
+          rm -f keystore.properties composeApp/src/release/google-services.json \
+            "$RUNNER_TEMP/arrmatey-release.jks"
+
+  publish:
+    name: Publish GitHub Release
+    if: ${{ inputs.publish }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified release candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-release-v${{ inputs.version }}
+          path: release-assets
+
+      - name: Publish assets for the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          RELEASE_TAG="v${RELEASE_VERSION}"
+          gh release create "$RELEASE_TAG" \
+            "release-assets/ArrMatey-${RELEASE_TAG}.apk" \
+            "release-assets/SHA256SUMS" \
+            "release-assets/CHANGELOG-${RELEASE_TAG}.md" \
+            --verify-tag \
+            --title "ArrMatey ${RELEASE_TAG}" \
+            --notes-file "release-assets/CHANGELOG-${RELEASE_TAG}.md"
