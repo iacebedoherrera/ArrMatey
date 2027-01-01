@@ -13,11 +13,6 @@ import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.datastore.DiscoverSectionPreferences
 import com.dnfapps.arrmatey.datastore.PlexRecommendationConsent
 import com.dnfapps.arrmatey.datastore.PreferencesStore
-import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationRanker
-import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationsState
-import com.dnfapps.arrmatey.discover.model.RecommendationCandidate
-import com.dnfapps.arrmatey.discover.model.RecommendationFallbackReason
-import com.dnfapps.arrmatey.discover.model.RecommendationHistoryItem
 import com.dnfapps.arrmatey.discover.model.CLEAN_TITLE_REGEX
 import com.dnfapps.arrmatey.discover.model.DiscoverCatalogFiltering
 import com.dnfapps.arrmatey.discover.model.DiscoverCatalogOrdering
@@ -27,6 +22,11 @@ import com.dnfapps.arrmatey.discover.model.DiscoverLibraryIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverListScope
 import com.dnfapps.arrmatey.discover.model.DiscoverMediaServerIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
+import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationRanker
+import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationsState
+import com.dnfapps.arrmatey.discover.model.RecommendationCandidate
+import com.dnfapps.arrmatey.discover.model.RecommendationFallbackReason
+import com.dnfapps.arrmatey.discover.model.RecommendationHistoryItem
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.discover.model.SearchResult
 import com.dnfapps.arrmatey.discover.model.toCatalogQuery
@@ -38,8 +38,8 @@ import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
-import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
+import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
 import com.dnfapps.arrmatey.mediaserver.repository.PlexRepository
@@ -71,9 +71,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -754,12 +754,10 @@ class DiscoverViewModel(
         }
     }
 
-    private fun recommendationCandidates(): List<DiscoverResult> =
-        (trendingState.value.items + moviesState.value.items + tvState.value.items)
-            .distinctBy { it.mediaType to it.id }
+    private fun recommendationCandidates(): List<DiscoverResult> = (trendingState.value.items + moviesState.value.items + tvState.value.items)
+        .distinctBy { it.mediaType to it.id }
 
-    private fun currentPlexRepository(): PlexRepository? =
-        mediaServerManager?.getRepository(MediaServerType.Plex) as? PlexRepository
+    private fun currentPlexRepository(): PlexRepository? = mediaServerManager?.getRepository(MediaServerType.Plex) as? PlexRepository
 
     fun refreshPersonalizedRecommendations(forceRefresh: Boolean = false) {
         if (recommendationJob?.isActive == true) {

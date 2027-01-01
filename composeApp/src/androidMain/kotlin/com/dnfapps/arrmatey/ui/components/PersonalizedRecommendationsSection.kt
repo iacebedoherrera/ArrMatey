@@ -21,6 +21,7 @@ import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationsState
 import com.dnfapps.arrmatey.discover.model.RecommendationFallbackReason
 import com.dnfapps.arrmatey.discover.model.RecommendationReason
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
+import com.dnfapps.arrmatey.shared.*
 import com.dnfapps.arrmatey.shared.MR
 import com.dnfapps.arrmatey.utils.mokoString
 

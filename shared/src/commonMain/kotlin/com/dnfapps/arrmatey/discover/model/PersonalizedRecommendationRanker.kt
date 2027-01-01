@@ -200,8 +200,8 @@ object PersonalizedRecommendationRanker {
     }
 
     private fun isAvailable(item: DiscoverResult): Boolean = item.isAvailableInLibrary ||
-            item.mediaInfo?.status4k == SeerrMediaStatus.PartiallyAvailable.value ||
-            item.mediaInfo?.status4k == SeerrMediaStatus.Available.value
+        item.mediaInfo?.status4k == SeerrMediaStatus.PartiallyAvailable.value ||
+        item.mediaInfo?.status4k == SeerrMediaStatus.Available.value
 
     private fun <T> jaccard(first: Set<T>, second: Set<T>): Double {
         if (first.isEmpty() || second.isEmpty()) return 0.0
