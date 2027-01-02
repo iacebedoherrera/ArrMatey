@@ -10,9 +10,24 @@ import com.dnfapps.arrmatey.seerr.api.model.SeerrMediaStatus
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PersonalizedRecommendationRankerTest {
+    @Test
+    fun imdbRatingsAreScopedToMediaTypeWhenTmdbIdsOverlap() {
+        val movie = candidate(id = 1, genres = listOf(10)).media
+        val tv = movie.copy(mediaType = RequestType.Tv)
+        val ratings = mapOf((RequestType.Movie to 1L) to (91.0 to 250))
+
+        val enriched = applyImdbRatingsToCandidates(listOf(movie, tv), ratings)
+
+        assertEquals(91.0, enriched[0].imdbScore)
+        assertEquals(250, enriched[0].imdbVoteCount)
+        assertNull(enriched[1].imdbScore)
+        assertNull(enriched[1].imdbVoteCount)
+    }
+
     @Test
     fun syntheticProfilesWithDifferentHistoryGetDifferentRecommendations() {
         val now = 1_767_139_200L

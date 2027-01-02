@@ -24,11 +24,11 @@ import com.dnfapps.arrmatey.discover.model.DiscoverMediaServerIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
 import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationRanker
 import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationsState
-import com.dnfapps.arrmatey.discover.model.RecommendationCandidate
 import com.dnfapps.arrmatey.discover.model.RecommendationFallbackReason
 import com.dnfapps.arrmatey.discover.model.RecommendationHistoryItem
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.discover.model.SearchResult
+import com.dnfapps.arrmatey.discover.model.applyImdbRatingsToCandidates
 import com.dnfapps.arrmatey.discover.model.toCatalogQuery
 import com.dnfapps.arrmatey.discover.model.toDiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.toSavedDiscoverFilter
@@ -869,14 +869,7 @@ class DiscoverViewModel(
             val candidates = recommendationCandidates()
             val imdbRatings = if (seerr == null) emptyMap() else loadImdbRatings(seerr, candidates)
             val ranked = PersonalizedRecommendationRanker.rank(
-                candidates = candidates.map { candidate ->
-                    val rating = imdbRatings[candidate.id]
-                    RecommendationCandidate(
-                        media = candidate,
-                        imdbScore = rating?.first,
-                        imdbVoteCount = rating?.second,
-                    )
-                },
+                candidates = applyImdbRatingsToCandidates(candidates, imdbRatings),
                 history = history,
                 nowEpochSeconds = Clock.System.now().epochSeconds,
             )
@@ -1036,7 +1029,7 @@ class DiscoverViewModel(
     private suspend fun loadImdbRatings(
         repository: SeerrInstanceRepository,
         candidates: List<DiscoverResult>,
-    ): Map<Long, Pair<Double?, Int?>> {
+    ): Map<Pair<RequestType, Long>, Pair<Double?, Int?>> {
         val topMovieCandidates = candidates
             .filter { it.mediaType == RequestType.Movie && !it.isAvailableInLibrary }
             .sortedByDescending { it.popularity }
@@ -1046,9 +1039,10 @@ class DiscoverViewModel(
         val results = coroutineScope {
             topMovieCandidates.map { candidate ->
                 async {
+                    val mediaKey = candidate.mediaType to candidate.id
                     val key = repository.instance.id to candidate.id
                     val cached = cachedImdbRatings[key]
-                    if (cached != null) return@async candidate.id to cached
+                    if (cached != null) return@async mediaKey to cached
                     val rating = semaphore.withPermit {
                         when (val response = repository.getMovieRatings(candidate.id)) {
                             is NetworkResult.Success -> response.data.imdb?.let {
@@ -1057,11 +1051,13 @@ class DiscoverViewModel(
                             else -> null to null
                         }
                     }
-                    candidate.id to rating
+                    mediaKey to rating
                 }
             }.awaitAll()
         }
-        results.forEach { (tmdbId, rating) -> cachedImdbRatings[repository.instance.id to tmdbId] = rating }
+        results.forEach { (mediaKey, rating) ->
+            cachedImdbRatings[repository.instance.id to mediaKey.second] = rating
+        }
         return results.toMap()
     }
 

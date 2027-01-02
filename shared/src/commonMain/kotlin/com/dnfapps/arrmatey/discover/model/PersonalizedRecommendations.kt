@@ -18,6 +18,18 @@ data class RecommendationCandidate(
     val personIds: Set<Long> = emptySet(),
 )
 
+internal fun applyImdbRatingsToCandidates(
+    candidates: List<DiscoverResult>,
+    ratings: Map<Pair<RequestType, Long>, Pair<Double?, Int?>>,
+): List<RecommendationCandidate> = candidates.map { media ->
+    val rating = ratings[media.mediaType to media.id]
+    RecommendationCandidate(
+        media = media,
+        imdbScore = rating?.first,
+        imdbVoteCount = rating?.second,
+    )
+}
+
 enum class RecommendationReason {
     GENRE,
     PEOPLE,
