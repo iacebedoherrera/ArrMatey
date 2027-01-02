@@ -69,6 +69,7 @@ import com.dnfapps.arrmatey.ui.components.DiscoverBrowseSectionTabs
 import com.dnfapps.arrmatey.ui.components.DiscoverListCatalog
 import com.dnfapps.arrmatey.ui.components.DiscoverSection
 import com.dnfapps.arrmatey.ui.components.NoInstanceView
+import com.dnfapps.arrmatey.ui.components.PersonalizedRecommendationsSection
 import com.dnfapps.arrmatey.ui.components.appbar.FloatingBarAction
 import com.dnfapps.arrmatey.ui.components.appbar.ProvideFloatingBarAction
 import com.dnfapps.arrmatey.ui.components.navigation.NavigationDrawerButton
@@ -106,6 +107,7 @@ fun DiscoverHomeScreen(
     val sectionPreferences by viewModel.discoverSectionPreferences.collectAsStateWithLifecycle()
     val savedDiscoverLists by viewModel.savedDiscoverLists.collectAsStateWithLifecycle()
     val canManageSavedDiscoverLists by viewModel.canManageSavedDiscoverLists.collectAsStateWithLifecycle()
+    val personalizedRecommendations by viewModel.personalizedRecommendations.collectAsStateWithLifecycle()
 
     var showMenu by remember { mutableStateOf(false) }
     var showCustomizationSheet by remember { mutableStateOf(false) }
@@ -120,6 +122,12 @@ fun DiscoverHomeScreen(
 
     LaunchedEffect(textFieldState.text) {
         viewModel.updateSearchQuery(textFieldState.text.toString())
+    }
+
+    LaunchedEffect(selectedBrowseSection, trendingState.items, moviesState.items, tvState.items) {
+        if (selectedBrowseSection == DiscoverBrowseSection.FOR_YOU) {
+            viewModel.refreshPersonalizedRecommendations()
+        }
     }
 
     val showFab = !wideRailIsVisible && selectedInstance != null && !searchBarState.isExpanded()
@@ -301,22 +309,29 @@ fun DiscoverHomeScreen(
                             else -> {
                                 val visibleCategories =
                                     selectedBrowseSection.categories(sectionPreferences.visibleCategories)
-                                if (visibleCategories.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = mokoString(MR.strings.discover_no_visible_categories),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            textAlign = TextAlign.Center,
+                                Column(
+                                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    if (selectedBrowseSection == DiscoverBrowseSection.FOR_YOU) {
+                                        PersonalizedRecommendationsSection(
+                                            state = personalizedRecommendations,
+                                            onConsentToggle = viewModel::setPersonalizedRecommendationsEnabled,
+                                            onItemClick = handleDiscoverItemClick,
                                         )
                                     }
-                                } else {
-                                    Column(
-                                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                                        verticalArrangement = Arrangement.spacedBy(24.dp),
-                                    ) {
+                                    if (visibleCategories.isEmpty()) {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = mokoString(MR.strings.discover_no_visible_categories),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                textAlign = TextAlign.Center,
+                                            )
+                                        }
+                                    } else {
                                         visibleCategories.forEach { category ->
                                             when (category) {
                                                 DiscoverCategory.TRENDING -> {
@@ -376,9 +391,9 @@ fun DiscoverHomeScreen(
                                                 }
                                             }
                                         }
-
-                                        Spacer(modifier = Modifier.height(LocalFloatingBarBottomPadding.current))
                                     }
+
+                                    Spacer(modifier = Modifier.height(LocalFloatingBarBottomPadding.current))
                                 }
                             }
                         }

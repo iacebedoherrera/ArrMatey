@@ -1,8 +1,10 @@
 package com.dnfapps.arrmatey.mediaserver.client
 
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerIntegration
+import com.dnfapps.arrmatey.mediaserver.model.PlexAccountIdentity
 import com.dnfapps.arrmatey.mediaserver.model.PlexDirectoryListing
 import com.dnfapps.arrmatey.mediaserver.model.PlexMediaListing
+import com.dnfapps.arrmatey.mediaserver.model.PlexPlaybackHistoryContainer
 import com.dnfapps.arrmatey.mediaserver.model.PlexRootContainer
 import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.safeGet
@@ -25,6 +27,38 @@ class PlexClient(
 
     private val clientIdentifier: String
         get() = integration.clientIdentifier
+
+    suspend fun getAuthenticatedAccount(): NetworkResult<PlexAccountIdentity> = httpClient.safeGet("https://plex.tv/api/v2/user") {
+        header("X-Plex-Token", token)
+        header("X-Plex-Client-Identifier", clientIdentifier)
+        header("X-Plex-Product", "ArrMatey")
+        header("Accept", "application/json")
+    }
+
+    suspend fun getPlaybackHistory(
+        accountId: Long,
+        start: Int = 0,
+        size: Int = 100,
+    ): NetworkResult<PlexRootContainer<PlexPlaybackHistoryContainer>> {
+        if (accountId <= 0) return NetworkResult.Error(message = "Plex accountID must be positive")
+        if (start < 0 || size !in 1..100) return NetworkResult.Error(message = "Invalid Plex playback history page")
+
+        return withDirectIpFallback {
+            httpClient.safeGet("$baseUrl/status/sessions/history/all") {
+                header("X-Plex-Token", token)
+                header("X-Plex-Client-Identifier", clientIdentifier)
+                header("X-Plex-Container-Start", start.toString())
+                header("X-Plex-Container-Size", size.toString())
+                header("Accept", "application/json")
+                parameter("X-Plex-Token", token)
+                parameter("X-Plex-Client-Identifier", clientIdentifier)
+                parameter("accountID", accountId)
+                parameter("X-Plex-Container-Start", start)
+                parameter("X-Plex-Container-Size", size)
+                parameter("includeGuids", 1)
+            }
+        }
+    }
 
     private suspend fun <T> withDirectIpFallback(
         block: suspend () -> NetworkResult<T>,

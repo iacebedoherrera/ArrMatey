@@ -36,6 +36,7 @@ internal object PreferenceKeys {
     val APP_COLOR = stringPreferencesKey("appColor")
     val TAB_PREFERENCES = stringPreferencesKey("tabPreferences")
     val DISCOVER_SECTION_PREFERENCES = stringPreferencesKey("discoverSectionPreferences")
+    val PLEX_RECOMMENDATION_CONSENTS = stringPreferencesKey("plexRecommendationConsents")
     val SAVED_DISCOVER_LISTS = stringPreferencesKey("savedDiscoverLists")
 
     val LAST_RELEASE_NOTES = intPreferencesKey("lastReleaseNotes")

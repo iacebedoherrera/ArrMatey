@@ -43,6 +43,79 @@ class PlexRepositoryTest {
     }
 
     @Test
+    fun validatesAuthenticatedPlexAccountIdentity() = runTest {
+        val mockEngine = MockEngine { request ->
+            assertEquals("plex.tv", request.url.host)
+            assertEquals("/api/v2/user", request.url.encodedPath)
+            assertEquals("plex-token-123", request.headers["X-Plex-Token"])
+            respond(
+                content = """{"id":"123456789","username":"fixture-user"}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        val result = PlexRepository(createClient(mockEngine)).getValidatedAccountIdentity()
+
+        assertTrue(result is NetworkResult.Success)
+        assertEquals(123456789L, result.data.accountId)
+        assertEquals("fixture-user", result.data.displayName)
+
+        val invalidIdentityClient = createClient(
+            MockEngine {
+                respond(
+                    content = """{"id":"not-a-number","username":"fixture-user"}""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            },
+        )
+        val invalidIdentity = PlexRepository(invalidIdentityClient).getValidatedAccountIdentity()
+        assertTrue(invalidIdentity is NetworkResult.Error)
+    }
+
+    @Test
+    fun readsHistoryPageFilteredByAccountIdAndRejectsMixedProfiles() = runTest {
+        val acceptedClient = createClient(
+            MockEngine { request ->
+                assertEquals("/status/sessions/history/all", request.url.encodedPath)
+                assertEquals("123456789", request.url.parameters["accountID"])
+                assertEquals("0", request.url.parameters["X-Plex-Container-Start"])
+                assertEquals("100", request.url.parameters["X-Plex-Container-Size"])
+                respond(
+                    content = """
+                        {"MediaContainer":{"size":1,"totalSize":5,"Metadata":[
+                          {"accountID":123456789,"viewedAt":1767139200,"ratingKey":"501","type":"movie"}
+                        ]}}
+                    """.trimIndent(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            },
+        )
+        val accepted = PlexRepository(acceptedClient).getPlaybackHistoryPage(accountId = 123456789)
+        assertTrue(accepted is NetworkResult.Success)
+        assertEquals(5, accepted.data.totalSize)
+        assertEquals(1767139200L, accepted.data.events.single().viewedAt)
+
+        val mixedClient = createClient(
+            MockEngine {
+                respond(
+                    content = """
+                        {"MediaContainer":{"size":1,"Metadata":[
+                          {"accountID":987654321,"viewedAt":1767139200,"ratingKey":"501","type":"movie"}
+                        ]}}
+                    """.trimIndent(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            },
+        )
+        val rejected = PlexRepository(mixedClient).getPlaybackHistoryPage(accountId = 123456789)
+        assertTrue(rejected is NetworkResult.Error)
+    }
+
+    @Test
     fun getLibrariesParsesSectionsCorrectly() = runTest {
         val mockEngine = MockEngine { request ->
             assertEquals("/library/sections", request.url.encodedPath)

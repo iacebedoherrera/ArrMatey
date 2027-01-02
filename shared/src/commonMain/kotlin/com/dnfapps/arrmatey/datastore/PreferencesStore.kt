@@ -39,6 +39,7 @@ interface PreferencesStore {
 
     val tabPreferences: Flow<TabPreferences>
     val discoverSectionPreferences: Flow<DiscoverSectionPreferences>
+    val plexRecommendationConsents: Flow<Set<PlexRecommendationConsent>>
     val showInfoCards: Flow<Map<InstanceType, Boolean>>
 
     val httpLogLevel: Flow<LoggerLevel>
@@ -139,6 +140,12 @@ interface PreferencesStore {
     fun saveDiscoverSectionPreferences(prefs: DiscoverSectionPreferences)
 
     fun resetDiscoverSectionPreferences()
+
+    suspend fun setPlexRecommendationConsent(
+        integrationId: Long,
+        accountId: Long,
+        enabled: Boolean,
+    )
 
     fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>>
 
@@ -246,6 +253,11 @@ class DefaultPreferencesStore(
     override val discoverSectionPreferences: Flow<DiscoverSectionPreferences> =
         dataStore.data.map { preferences ->
             DiscoverSectionPreferencesSerializer.deserialize(preferences[PreferenceKeys.DISCOVER_SECTION_PREFERENCES])
+        }
+
+    override val plexRecommendationConsents: Flow<Set<PlexRecommendationConsent>> =
+        dataStore.data.map { preferences ->
+            PlexRecommendationConsentSerializer.deserialize(preferences[PreferenceKeys.PLEX_RECOMMENDATION_CONSENTS])
         }
 
     override fun observeDiscoverLists(listScope: DiscoverListScope): Flow<List<SavedDiscoverList>> = if (listScope.instanceId <= 0 || listScope.userId <= 0) {
@@ -611,6 +623,25 @@ class DefaultPreferencesStore(
         scope.launch {
             dataStore.edit { preferences ->
                 preferences.remove(PreferenceKeys.DISCOVER_SECTION_PREFERENCES)
+            }
+        }
+    }
+
+    override suspend fun setPlexRecommendationConsent(
+        integrationId: Long,
+        accountId: Long,
+        enabled: Boolean,
+    ) {
+        require(integrationId > 0) { "Plex integration id must be positive" }
+        require(accountId > 0) { "Plex account id must be positive" }
+        val consent = PlexRecommendationConsent(integrationId, accountId)
+        dataStore.edit { preferences ->
+            val current = PlexRecommendationConsentSerializer.deserialize(preferences[PreferenceKeys.PLEX_RECOMMENDATION_CONSENTS])
+            val updated = if (enabled) current + consent else current - consent
+            if (updated.isEmpty()) {
+                preferences.remove(PreferenceKeys.PLEX_RECOMMENDATION_CONSENTS)
+            } else {
+                preferences[PreferenceKeys.PLEX_RECOMMENDATION_CONSENTS] = PlexRecommendationConsentSerializer.serialize(updated)
             }
         }
     }

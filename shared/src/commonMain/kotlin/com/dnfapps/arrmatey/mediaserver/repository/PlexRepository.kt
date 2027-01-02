@@ -5,7 +5,9 @@ import com.dnfapps.arrmatey.mediaserver.client.PlexConnectionUtils
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerIntegration
 import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
+import com.dnfapps.arrmatey.mediaserver.model.PlexAccountIdentity
 import com.dnfapps.arrmatey.mediaserver.model.PlexMetadataItem
+import com.dnfapps.arrmatey.mediaserver.model.PlexPlaybackHistoryPage
 import com.dnfapps.arrmatey.mediaserver.model.PlexServerResource
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaLibrary
@@ -24,6 +26,57 @@ class PlexRepository(
 
     private val baseUrl: String
         get() = client.baseUrl
+
+    suspend fun getValidatedAccountIdentity(): NetworkResult<PlexAccountIdentity> = when (val result = client.getAuthenticatedAccount()) {
+        is NetworkResult.Success -> {
+            if (result.data.accountId != null) {
+                result
+            } else {
+                NetworkResult.Error(message = "Plex did not return a valid accountID")
+            }
+        }
+        is NetworkResult.Error -> result
+        is NetworkResult.Loading -> result
+    }
+
+    suspend fun getPlaybackHistoryPage(
+        accountId: Long,
+        start: Int = 0,
+        size: Int = 100,
+    ): NetworkResult<PlexPlaybackHistoryPage> = when (val result = client.getPlaybackHistory(accountId, start, size)) {
+        is NetworkResult.Success -> {
+            val container = result.data.mediaContainer
+            if (container.metadata.any { it.accountId != accountId }) {
+                NetworkResult.Error(message = "Plex playback history accountID mismatch")
+            } else {
+                NetworkResult.Success(
+                    PlexPlaybackHistoryPage(
+                        events = container.metadata,
+                        totalSize = container.totalSize,
+                    ),
+                )
+            }
+        }
+        is NetworkResult.Error -> result
+        is NetworkResult.Loading -> result
+    }
+
+    suspend fun getPlaybackMetadata(ratingKey: String): NetworkResult<PlexMetadataItem> {
+        if (ratingKey.isBlank()) return NetworkResult.Error(message = "Plex ratingKey is required")
+        return when (val result = client.getItemMetadata(ratingKey)) {
+            is NetworkResult.Success -> {
+                val metadata = result.data.mediaContainer.metadata.orEmpty()
+                val matchingItem = metadata.firstOrNull { it.ratingKey == ratingKey } ?: metadata.singleOrNull()
+                if (matchingItem == null) {
+                    NetworkResult.Error(message = "Plex did not return metadata for the playback history item")
+                } else {
+                    NetworkResult.Success(matchingItem)
+                }
+            }
+            is NetworkResult.Error -> result
+            is NetworkResult.Loading -> result
+        }
+    }
 
     override suspend fun getLibraries(forceRefresh: Boolean): NetworkResult<List<UnifiedMediaLibrary>> {
         if (!forceRefresh) {

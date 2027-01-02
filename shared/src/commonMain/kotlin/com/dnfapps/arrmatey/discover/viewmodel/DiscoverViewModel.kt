@@ -11,6 +11,7 @@ import com.dnfapps.arrmatey.client.paging.PagingController
 import com.dnfapps.arrmatey.compose.utils.SortOrder
 import com.dnfapps.arrmatey.database.InstanceRepository
 import com.dnfapps.arrmatey.datastore.DiscoverSectionPreferences
+import com.dnfapps.arrmatey.datastore.PlexRecommendationConsent
 import com.dnfapps.arrmatey.datastore.PreferencesStore
 import com.dnfapps.arrmatey.discover.model.CLEAN_TITLE_REGEX
 import com.dnfapps.arrmatey.discover.model.DiscoverCatalogFiltering
@@ -21,8 +22,13 @@ import com.dnfapps.arrmatey.discover.model.DiscoverLibraryIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverListScope
 import com.dnfapps.arrmatey.discover.model.DiscoverMediaServerIndex
 import com.dnfapps.arrmatey.discover.model.DiscoverSortBy
+import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationRanker
+import com.dnfapps.arrmatey.discover.model.PersonalizedRecommendationsState
+import com.dnfapps.arrmatey.discover.model.RecommendationFallbackReason
+import com.dnfapps.arrmatey.discover.model.RecommendationHistoryItem
 import com.dnfapps.arrmatey.discover.model.SavedDiscoverList
 import com.dnfapps.arrmatey.discover.model.SearchResult
+import com.dnfapps.arrmatey.discover.model.applyImdbRatingsToCandidates
 import com.dnfapps.arrmatey.discover.model.toCatalogQuery
 import com.dnfapps.arrmatey.discover.model.toDiscoverFilterState
 import com.dnfapps.arrmatey.discover.model.toSavedDiscoverFilter
@@ -32,9 +38,11 @@ import com.dnfapps.arrmatey.instances.model.Instance
 import com.dnfapps.arrmatey.instances.model.InstanceType
 import com.dnfapps.arrmatey.instances.repository.InstanceManager
 import com.dnfapps.arrmatey.instances.repository.SeerrInstanceRepository
+import com.dnfapps.arrmatey.mediaserver.model.MediaServerType
 import com.dnfapps.arrmatey.mediaserver.model.MediaType
 import com.dnfapps.arrmatey.mediaserver.model.UnifiedMediaItem
 import com.dnfapps.arrmatey.mediaserver.repository.MediaServerManager
+import com.dnfapps.arrmatey.mediaserver.repository.PlexRepository
 import com.dnfapps.arrmatey.model.AppLanguageLocalization
 import com.dnfapps.arrmatey.seerr.api.model.DiscoverResult
 import com.dnfapps.arrmatey.seerr.api.model.Genre
@@ -45,11 +53,15 @@ import com.dnfapps.arrmatey.seerr.usecase.GetGenresUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetTrendingUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetUpcomingMoviesUseCase
 import com.dnfapps.arrmatey.seerr.usecase.GetUpcomingTvUseCase
+import com.dnfapps.networking.NetworkResult
 import com.dnfapps.networking.asSuccess
 import com.dnfapps.networking.onSuccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,13 +71,17 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlin.random.Random
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -111,6 +127,18 @@ class DiscoverViewModel(
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private val _personalizedRecommendations = MutableStateFlow(PersonalizedRecommendationsState())
+    val personalizedRecommendations: StateFlow<PersonalizedRecommendationsState> = _personalizedRecommendations.asStateFlow()
+
+    private data class RecommendationProfileKey(val integrationId: Long, val accountId: Long)
+
+    private var recommendationJob: Job? = null
+    private var recommendationRefreshPending = false
+    private var cachedRecommendationProfile: RecommendationProfileKey? = null
+    private var cachedRecommendationHistory: List<RecommendationHistoryItem> = emptyList()
+    private var cachedRecommendationHistoryAt: Long = 0L
+    private val cachedImdbRatings = mutableMapOf<Pair<Long, Long>, Pair<Double?, Int?>>()
 
     private var trendingPagingController: PagingController<DiscoverResult>? = null
     private var moviesPagingController: PagingController<DiscoverResult>? = null
@@ -511,6 +539,25 @@ class DiscoverViewModel(
         observeRepository()
         observeSearchQuery()
         observeLanguageChanges()
+        observeRecommendationIntegration()
+    }
+
+    private fun observeRecommendationIntegration() {
+        val manager = mediaServerManager ?: return
+        viewModelScope.launch {
+            manager.activeRepositories
+                .map { repositories -> repositories.firstOrNull { it.serverType == MediaServerType.Plex }?.integration }
+                .distinctUntilChanged()
+                .collect { integration ->
+                    recommendationRefreshPending = false
+                    recommendationJob?.cancel()
+                    clearCachedRecommendationHistory()
+                    _personalizedRecommendations.value = fallbackRecommendationState(
+                        reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                        canEnableConsent = integration != null,
+                    )
+                }
+        }
     }
 
     private fun observeLanguageChanges() {
@@ -707,6 +754,336 @@ class DiscoverViewModel(
         }
     }
 
+    private fun recommendationCandidates(): List<DiscoverResult> = (trendingState.value.items + moviesState.value.items + tvState.value.items)
+        .distinctBy { it.mediaType to it.id }
+
+    private fun currentPlexRepository(): PlexRepository? = mediaServerManager?.getRepository(MediaServerType.Plex) as? PlexRepository
+
+    fun refreshPersonalizedRecommendations(forceRefresh: Boolean = false) {
+        if (recommendationJob?.isActive == true) {
+            if (!forceRefresh) {
+                if (!recommendationRefreshPending) {
+                    recommendationRefreshPending = true
+                    recommendationJob?.invokeOnCompletion {
+                        if (recommendationRefreshPending) {
+                            recommendationRefreshPending = false
+                            refreshPersonalizedRecommendations()
+                        }
+                    }
+                }
+                return
+            }
+            recommendationRefreshPending = false
+            recommendationJob?.cancel()
+        }
+        recommendationJob = viewModelScope.launch {
+            val repository = currentPlexRepository()
+            if (repository == null) {
+                clearCachedRecommendationHistory()
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                    canEnableConsent = false,
+                )
+                return@launch
+            }
+
+            _personalizedRecommendations.value = fallbackRecommendationState(
+                reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                canEnableConsent = true,
+            ).copy(isLoading = true)
+            val identityResult = repository.getValidatedAccountIdentity()
+            val identity = (identityResult as? NetworkResult.Success)?.data
+            val accountId = identity?.accountId
+            if (accountId == null) {
+                clearCachedRecommendationHistory()
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                    canEnableConsent = true,
+                )
+                return@launch
+            }
+
+            val profileKey = RecommendationProfileKey(repository.integration.id, accountId)
+            if (cachedRecommendationProfile != profileKey) {
+                clearCachedRecommendationHistory()
+                cachedRecommendationProfile = profileKey
+            }
+            val consent = PlexRecommendationConsent(repository.integration.id, accountId) in
+                preferencesStore.plexRecommendationConsents.first()
+            if (!consent) {
+                clearCachedRecommendationHistory()
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.CONSENT_REQUIRED,
+                    profileDisplayName = identity.displayName,
+                    profileAccountId = accountId,
+                    canEnableConsent = true,
+                )
+                return@launch
+            }
+
+            val seerr = seerrRepository.value
+            if (seerr != null) {
+                if (_movieGenres.value.isEmpty()) {
+                    getGenresUseCase.getMovieGenres(seerr).onSuccess { _movieGenres.value = it }
+                }
+                if (_tvGenres.value.isEmpty()) {
+                    getGenresUseCase.getTvGenres(seerr).onSuccess { _tvGenres.value = it }
+                }
+            }
+
+            val nowMillis = Clock.System.now().toEpochMilliseconds()
+            val history = if (!forceRefresh && cachedRecommendationHistoryAt > 0L && nowMillis - cachedRecommendationHistoryAt < 15 * 60 * 1000L) {
+                cachedRecommendationHistory
+            } else {
+                val loadedHistory = readRecommendationHistory(repository, accountId)
+                if (loadedHistory == null) {
+                    clearCachedRecommendationHistory()
+                    _personalizedRecommendations.value = fallbackRecommendationState(
+                        reason = RecommendationFallbackReason.HISTORY_UNAVAILABLE,
+                        profileDisplayName = identity.displayName,
+                        profileAccountId = accountId,
+                        consentEnabled = true,
+                        canEnableConsent = true,
+                    )
+                    return@launch
+                }
+                cachedRecommendationHistory = loadedHistory
+                cachedRecommendationHistoryAt = nowMillis
+                loadedHistory
+            }
+
+            if (history.size < PersonalizedRecommendationRanker.MIN_HISTORY_ITEMS ||
+                history.none { it.genreIds.isNotEmpty() || it.personIds.isNotEmpty() }
+            ) {
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.INSUFFICIENT_HISTORY,
+                    profileDisplayName = identity.displayName,
+                    profileAccountId = accountId,
+                    consentEnabled = true,
+                    canEnableConsent = true,
+                    history = history,
+                )
+                return@launch
+            }
+
+            val candidates = recommendationCandidates()
+            val imdbRatings = if (seerr == null) emptyMap() else loadImdbRatings(seerr, candidates)
+            val ranked = PersonalizedRecommendationRanker.rank(
+                candidates = applyImdbRatingsToCandidates(candidates, imdbRatings),
+                history = history,
+                nowEpochSeconds = Clock.System.now().epochSeconds,
+            )
+            _personalizedRecommendations.value = if (ranked.isEmpty()) {
+                fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.GENERAL_CATALOG,
+                    profileDisplayName = identity.displayName,
+                    profileAccountId = accountId,
+                    consentEnabled = true,
+                    canEnableConsent = true,
+                    history = history,
+                )
+            } else {
+                PersonalizedRecommendationsState(
+                    items = ranked,
+                    isPersonalized = true,
+                    profileDisplayName = identity.displayName,
+                    profileAccountId = accountId,
+                    consentEnabled = true,
+                    canEnableConsent = true,
+                    fallbackReason = RecommendationFallbackReason.GENERAL_CATALOG,
+                )
+            }
+        }
+    }
+
+    fun setPersonalizedRecommendationsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            val repository = currentPlexRepository()
+            if (!enabled) {
+                recommendationRefreshPending = false
+                recommendationJob?.cancel()
+                val profileName = _personalizedRecommendations.value.profileDisplayName
+                val profileAccountId = _personalizedRecommendations.value.profileAccountId
+                clearCachedRecommendationHistory()
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.CONSENT_REQUIRED,
+                    profileDisplayName = profileName,
+                    profileAccountId = profileAccountId,
+                    canEnableConsent = repository != null,
+                )
+
+                val integrationId = repository?.integration?.id
+                if (integrationId != null && integrationId > 0) {
+                    val currentAccountId = (repository.getValidatedAccountIdentity() as? NetworkResult.Success)?.data?.accountId
+                    preferencesStore.plexRecommendationConsents.first()
+                        .filter {
+                            it.integrationId == integrationId &&
+                                (currentAccountId == null || it.accountId == currentAccountId)
+                        }
+                        .forEach { consent ->
+                            preferencesStore.setPlexRecommendationConsent(
+                                integrationId = consent.integrationId,
+                                accountId = consent.accountId,
+                                enabled = false,
+                            )
+                        }
+                }
+                return@launch
+            }
+
+            if (repository == null) {
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                    canEnableConsent = false,
+                )
+                return@launch
+            }
+            _personalizedRecommendations.value = fallbackRecommendationState(
+                reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                canEnableConsent = true,
+            ).copy(isLoading = true)
+            val identity = (repository.getValidatedAccountIdentity() as? NetworkResult.Success)?.data
+            val accountId = identity?.accountId
+            if (accountId == null) {
+                _personalizedRecommendations.value = fallbackRecommendationState(
+                    reason = RecommendationFallbackReason.IDENTITY_UNVERIFIED,
+                    canEnableConsent = true,
+                )
+                return@launch
+            }
+            preferencesStore.setPlexRecommendationConsent(repository.integration.id, accountId, true)
+            refreshPersonalizedRecommendations(forceRefresh = true)
+        }
+    }
+
+    private suspend fun readRecommendationHistory(
+        repository: PlexRepository,
+        accountId: Long,
+    ): List<RecommendationHistoryItem>? {
+        val page = (repository.getPlaybackHistoryPage(accountId = accountId, size = 100) as? NetworkResult.Success)?.data
+            ?: return null
+        val supportedEvents = page.events
+            .filter {
+                (it.type == "movie" || it.type == "episode" || it.type == "show") &&
+                    !it.metadataRatingKey.isNullOrBlank()
+            }
+            .distinctBy { it.metadataRatingKey }
+            .take(40)
+        if (supportedEvents.isEmpty()) return emptyList()
+
+        val semaphore = Semaphore(5)
+        val metadataResults = coroutineScope {
+            supportedEvents.map { event ->
+                async {
+                    val ratingKey = event.metadataRatingKey ?: return@async null
+                    val metadata = semaphore.withPermit {
+                        (repository.getPlaybackMetadata(ratingKey) as? NetworkResult.Success)?.data
+                    } ?: return@async null
+                    event to metadata
+                }
+            }.awaitAll()
+        }
+        if (metadataResults.any { it == null }) return null
+
+        return metadataResults.mapNotNull { result ->
+            result ?: return@mapNotNull null
+            val (event, metadata) = result
+            val mediaType = when (metadata.type ?: event.type) {
+                "movie" -> RequestType.Movie
+                "episode", "show" -> RequestType.Tv
+                else -> return@mapNotNull null
+            }
+            val tmdbId = metadata.extractTmdbId() ?: event.guid?.let(::parseTmdbGuid)
+            val viewedAt = event.viewedAt ?: metadata.lastViewedAt?.toLong()
+            if (tmdbId == null || tmdbId <= 0L || viewedAt == null) return@mapNotNull null
+            val genreIds = metadata.genres.mapNotNull { genre ->
+                genre.tag?.let { genreIdFor(it, mediaType) }
+            }.toSet()
+            RecommendationHistoryItem(
+                mediaType = mediaType,
+                tmdbId = tmdbId,
+                genreIds = genreIds,
+                viewedAtEpochSeconds = viewedAt,
+            )
+        }.distinctBy { it.mediaType to it.tmdbId }
+    }
+
+    private fun parseTmdbGuid(guid: String): Long? = when {
+        guid.startsWith("tmdb://") -> guid.removePrefix("tmdb://").substringBefore('?').toLongOrNull()
+        guid.contains("themoviedb://") -> guid.substringAfter("themoviedb://").substringBefore('?').toLongOrNull()
+        else -> null
+    }
+
+    private fun genreIdFor(
+        genreName: String,
+        mediaType: RequestType,
+    ): Int? {
+        val normalizedName = genreName.trim().lowercase()
+        val genres = if (mediaType == RequestType.Movie) _movieGenres.value else _tvGenres.value
+        val currentGenreId = genres.firstOrNull { it.name.trim().equals(normalizedName, ignoreCase = true) }?.id
+        if (currentGenreId != null && currentGenreId in 1..Int.MAX_VALUE.toLong()) return currentGenreId.toInt()
+        val canonicalIds = if (mediaType == RequestType.Movie) PLEX_MOVIE_GENRE_IDS else PLEX_TV_GENRE_IDS
+        return canonicalIds[normalizedName]
+    }
+
+    private suspend fun loadImdbRatings(
+        repository: SeerrInstanceRepository,
+        candidates: List<DiscoverResult>,
+    ): Map<Pair<RequestType, Long>, Pair<Double?, Int?>> {
+        val topMovieCandidates = candidates
+            .filter { it.mediaType == RequestType.Movie && !it.isAvailableInLibrary }
+            .sortedByDescending { it.popularity }
+            .distinctBy { it.id }
+            .take(8)
+        val semaphore = Semaphore(4)
+        val results = coroutineScope {
+            topMovieCandidates.map { candidate ->
+                async {
+                    val mediaKey = candidate.mediaType to candidate.id
+                    val key = repository.instance.id to candidate.id
+                    val cached = cachedImdbRatings[key]
+                    if (cached != null) return@async mediaKey to cached
+                    val rating = semaphore.withPermit {
+                        when (val response = repository.getMovieRatings(candidate.id)) {
+                            is NetworkResult.Success -> response.data.imdb?.let {
+                                it.criticsScore.toDouble() to it.criticsScoreCount
+                            } ?: (null to null)
+                            else -> null to null
+                        }
+                    }
+                    mediaKey to rating
+                }
+            }.awaitAll()
+        }
+        results.forEach { (mediaKey, rating) ->
+            cachedImdbRatings[repository.instance.id to mediaKey.second] = rating
+        }
+        return results.toMap()
+    }
+
+    private fun clearCachedRecommendationHistory() {
+        cachedRecommendationProfile = null
+        cachedRecommendationHistory = emptyList()
+        cachedRecommendationHistoryAt = 0L
+    }
+
+    private fun fallbackRecommendationState(
+        reason: RecommendationFallbackReason,
+        profileDisplayName: String? = null,
+        profileAccountId: Long? = null,
+        consentEnabled: Boolean = false,
+        canEnableConsent: Boolean,
+        history: List<RecommendationHistoryItem> = emptyList(),
+    ): PersonalizedRecommendationsState = PersonalizedRecommendationsState(
+        items = PersonalizedRecommendationRanker.fallback(recommendationCandidates(), history = history),
+        isPersonalized = false,
+        profileDisplayName = profileDisplayName,
+        profileAccountId = profileAccountId,
+        consentEnabled = consentEnabled,
+        canEnableConsent = canEnableConsent,
+        fallbackReason = reason,
+    )
+
     fun updateDiscoverSectionPreferences(prefs: DiscoverSectionPreferences) {
         preferencesStore.saveDiscoverSectionPreferences(prefs)
     }
@@ -728,3 +1105,48 @@ class DiscoverViewModel(
         }
     }
 }
+
+private val PLEX_MOVIE_GENRE_IDS = mapOf(
+    "action" to 28,
+    "adventure" to 12,
+    "animation" to 16,
+    "comedy" to 35,
+    "crime" to 80,
+    "documentary" to 99,
+    "drama" to 18,
+    "family" to 10751,
+    "fantasy" to 14,
+    "history" to 36,
+    "horror" to 27,
+    "music" to 10402,
+    "mystery" to 9648,
+    "romance" to 10749,
+    "science fiction" to 878,
+    "sci-fi" to 878,
+    "tv movie" to 10770,
+    "thriller" to 53,
+    "war" to 10752,
+    "western" to 37,
+)
+
+private val PLEX_TV_GENRE_IDS = mapOf(
+    "action" to 10759,
+    "action & adventure" to 10759,
+    "adventure" to 10759,
+    "animation" to 16,
+    "comedy" to 35,
+    "crime" to 80,
+    "documentary" to 99,
+    "drama" to 18,
+    "family" to 10751,
+    "kids" to 10762,
+    "mystery" to 9648,
+    "news" to 10763,
+    "reality" to 10764,
+    "sci-fi & fantasy" to 10765,
+    "science fiction & fantasy" to 10765,
+    "soap" to 10766,
+    "talk" to 10767,
+    "war & politics" to 10768,
+    "western" to 37,
+)

@@ -31,6 +31,7 @@ data class PlexMetadataItem(
     @SerialName("originallyAvailableAt") val originallyAvailableAt: String? = null,
     @SerialName("studio") val studio: String? = null,
     @SerialName("Guid") val guids: List<PlexGuid>? = null,
+    @SerialName("Genre") val genres: List<PlexGenreTag> = emptyList(),
     @SerialName("Media") val media: List<PlexMediaItem>? = null,
 ) {
     fun extractTmdbId(): Long? {
@@ -63,3 +64,8 @@ data class PlexMetadataItem(
         return legacy?.substringAfter("imdb://")?.substringBefore("?")
     }
 }
+
+@Serializable
+data class PlexGenreTag(
+    @SerialName("tag") val tag: String? = null,
+)
